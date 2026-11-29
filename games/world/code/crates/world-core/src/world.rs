@@ -539,6 +539,38 @@ impl World {
         }
     }
 
+    fn set_zone_resources(
+        &mut self,
+        zone: &str,
+        battery_kwh: f32,
+        water_m3: f32,
+    ) -> Result<(), String> {
+        if !battery_kwh.is_finite() || !water_m3.is_finite() {
+            return Err("资源量必须是有限数值".to_string());
+        }
+        let Some(def) = self
+            .pack
+            .zones
+            .get(zone)
+            .and_then(|z| z.local_grid.as_ref())
+        else {
+            return Err(format!("Zone 没有 local_grid: {zone}"));
+        };
+        let Some(grid) = self.zone_grids.get_mut(zone) else {
+            return Err(format!("Zone 电网尚未初始化: {zone}"));
+        };
+        grid.battery_kwh = battery_kwh.clamp(0.0, def.battery_kwh.max(1.0));
+        grid.water_m3 = water_m3.clamp(0.0, def.water_m3.max(1.0));
+        let battery = grid.battery_kwh;
+        let water = grid.water_m3;
+        self.emit(
+            "zone_resources_set",
+            None,
+            json!({"zone": zone, "battery_kwh": battery, "water_m3": water}),
+        );
+        Ok(())
+    }
+
     fn repair_grid_link(&mut self, link: &str) -> Result<(), String> {
         let Some(state) = self.grid_links.get(link) else {
             return Err(format!("联络线不存在或未故障: {link}"));
@@ -1446,6 +1478,11 @@ impl World {
                 amount,
             } => self.transfer_resource(&from_zone, &to_zone, resource, amount, false),
             Command::RepairGridLink { link } => self.repair_grid_link(&link),
+            Command::SetZoneResources {
+                zone,
+                battery_kwh,
+                water_m3,
+            } => self.set_zone_resources(&zone, battery_kwh, water_m3),
             Command::AdjustFactionTrust { faction, delta } => {
                 let Some(social) = self.social.as_mut() else {
                     return Err("当前内容包未启用 L4 社会层".to_string());
@@ -1984,6 +2021,7 @@ impl World {
             "entities": snapshot.entities,
             "player": snapshot.player,
             "zone_id": snapshot.zone_id,
+            "metrics": self.metrics,
         }))
         .map_err(|e| format!("脚本上下文序列化失败: {e}"))
     }

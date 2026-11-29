@@ -98,4 +98,9 @@ pub enum Command {
     RepairGridLink {
         link: String,
     },
+    SetZoneResources {
+        zone: String,
+        battery_kwh: f32,
+        water_m3: f32,
+    },
 }

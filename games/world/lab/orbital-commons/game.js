@@ -510,9 +510,12 @@ function nextCycle() {
   if (!current) return;
   const prior = current.state.social;
   const trust = Object.fromEntries(Object.entries(prior?.factions ?? {}).map(([id, f]) => [id, f.trust]));
+  const previousGrids = current.state.zone_grids ?? {};
+  const previousPressure = current.state.zone_pressure ?? {};
+  const crisis = Boolean(current.state.flags["flag.orbital.crisis"]);
   const [title] = outcome();
   try {
-    localStorage.setItem(LEGACY_KEY, JSON.stringify({ cycle, outcome: title, trust, at: Date.now() }));
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({ cycle, outcome: title, trust, grids: previousGrids, pressure: previousPressure, at: Date.now() }));
   } catch {}
   cycle += 1;
   world.reset();
@@ -528,12 +531,23 @@ function nextCycle() {
     if (value) world.command(JSON.stringify({ op: "adjust_faction_trust", faction, delta: value }));
   }
   advance(1);
+  const avgPressure = Object.values(previousPressure).reduce((sum, value) => sum + Number(value), 0) / Math.max(1, Object.values(previousPressure).length);
+  const factor = crisis ? 0.5 : avgPressure >= 50 ? 0.65 : 0.75;
+  for (const [zoneId, grid] of Object.entries(previousGrids)) {
+    world.command(JSON.stringify({
+      op: "set_zone_resources",
+      zone: zoneId,
+      battery_kwh: Number(grid.battery_kwh ?? 0) * factor,
+      water_m3: Number(grid.water_m3 ?? 0) * factor,
+    }));
+  }
+  advance(1);
   lastSaveTick = current.state.tick;
   lastSaveWall = 0;
   el.endScreen.hidden = true;
   el.startScreen.hidden = true;
   el.dialogue.hidden = true;
-  el.cityNote.textContent = `上一周期：${title}。派系信任被带入周期 ${cycle}。`;
+  el.cityNote.textContent = `上一周期：${title}。派系信任与局部资源按压力继承到周期 ${cycle}（×${factor.toFixed(2)}）。`;
   toast(`周期 ${cycle} 开始 · 上一周期：${title}`);
   saveGame(true);
 }
@@ -544,10 +558,29 @@ function checkEnd() {
   if ((current.state.clock_minutes ?? 0) >= CYCLE_END) return showEnd("timeout");
 }
 
+function civicScore() {
+  const m = current?.state?.metrics ?? {};
+  return Number(m["dispatch.transfers"] ?? 0) * 2 + Number(m["repair.links"] ?? 0) * 3;
+}
+function policyWeight(policy) {
+  const m = current?.state?.metrics ?? {};
+  const power = Number(m["dispatch.power"] ?? 0);
+  const water = Number(m["dispatch.water"] ?? 0);
+  const manual = Number(m["dispatch.manual"] ?? 0);
+  const repairs = Number(m["repair.links"] ?? 0);
+  return {
+    commons: power * 2 + water * 2 + repairs * 2,
+    irrigate: water * 3 + repairs,
+    compute: power * 2,
+    profit: manual * 2,
+    balance: power + water,
+  }[policy] ?? 0;
+}
+
 function outcome() {
   const f = current?.state?.flags ?? {};
-  const civic = f["flag.orbital.dispatch_seen"] || f["flag.orbital.repair_seen"];
-  const suffix = civic ? " · 互助环带" : "";
+  const score = civicScore();
+  const suffix = score >= 8 ? " · 互助典范" : score >= 1 ? " · 互助环带" : "";
   if (f["flag.orbital.outcome.commons"]) return [`公共公约${suffix}`, "居民优先，账本公开。食堂的灯亮到很晚；机务环保留了维修预算，但不再拥有配给权。"];
   if (f["flag.orbital.outcome.irrigate"]) return [`绿洲协议${suffix}`, "水培层优先获得水与电。城市在下一个周期会有食物，但公共环要接受更严格的配给。"];
   if (f["flag.orbital.outcome.compute"]) return [`冷光秩序${suffix}`, "AI 与机务环接管调度。效率最高，走廊里却少了人声。"];
@@ -569,8 +602,9 @@ function showEnd(kind) {
   }
   el.endTitle.textContent = title;
   const metrics = current?.state?.metrics ?? {};
+  const weight = policyWeight(current?.state?.systems?.policy);
   const civicNote = metrics["dispatch.transfers"] || metrics["repair.links"]
-    ? ` 跨区调度 ${metrics["dispatch.transfers"] ?? 0} 次，抢修 ${metrics["repair.links"] ?? 0} 次。`
+    ? ` 跨区调度 ${metrics["dispatch.transfers"] ?? 0} 次，抢修 ${metrics["repair.links"] ?? 0} 次；政策互助权重 ${weight}。`
     : "";
   el.endCopy.textContent = copy + civicNote + (current?.state?.flags?.["flag.orbital.crisis"] ? " 连锁故障让城市进入降级运行；下一周期将更冷、更慢。" : "");
   const social = current?.state?.social;

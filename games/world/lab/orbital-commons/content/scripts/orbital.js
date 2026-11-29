@@ -70,11 +70,14 @@ function onEvent(ctx) {
   }
   if (ctx.event.kind === "orbital.assembly") {
     const calm = ctx.flags["flag.orbital.conflict_resolved"];
-    const civic = ctx.flags["flag.orbital.dispatch_seen"] || ctx.flags["flag.orbital.repair_seen"];
-    const delta = calm ? (civic ? 2 : 1) : -1;
+    const dispatches = Number(ctx.metrics?.["dispatch.transfers"] ?? 0);
+    const repairs = Number(ctx.metrics?.["repair.links"] ?? 0);
+    const tier = dispatches >= 5 || repairs >= 3 ? 3 : dispatches >= 2 || repairs >= 1 ? 2 : 1;
+    const civic = dispatches > 0 || repairs > 0;
+    const delta = calm ? tier : -1;
     const changed = [reaction("faction.commons", delta), reaction("faction.ringworks", delta), reaction("faction.verdant", delta), reaction("faction.dock", delta)];
     const note = calm
-      ? (civic ? "派系大会召开。跨区互助被记入城市账本。" : "派系大会召开。城市仍有共识。")
+      ? (civic ? `派系大会召开。互助等级 ${tier} 被记入城市账本。` : "派系大会召开。城市仍有共识。")
       : "派系大会在争吵中召开，城市裂痕加深。";
     return [{ op: "set_flag", flag: "flag.orbital.assembly", value: true },
       { op: "toast", text: note }].concat(changed);
