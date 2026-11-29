@@ -92,6 +92,8 @@ pub struct Snapshot {
     pub dispatch_usage: BTreeMap<String, f32>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub grid_links: BTreeMap<String, GridLinkSnapshot>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub metrics: BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_state: Option<String>,
 }
@@ -127,6 +129,7 @@ pub struct World {
     zone_grids: BTreeMap<String, ZoneGridSnapshot>,
     dispatch_usage: BTreeMap<String, f32>,
     grid_links: BTreeMap<String, GridLinkSnapshot>,
+    metrics: BTreeMap<String, u64>,
     pending_script_state: Option<String>,
     pub max_catchup: u32,
     pub interaction_range: f32,
@@ -171,6 +174,7 @@ impl World {
             zone_grids: BTreeMap::new(),
             dispatch_usage: BTreeMap::new(),
             grid_links: BTreeMap::new(),
+            metrics: BTreeMap::new(),
             pending_script_state: None,
             max_catchup: 4,
             interaction_range: pack.world.interaction_range.unwrap_or(f32::INFINITY),
@@ -556,6 +560,7 @@ impl World {
                 self.apply_social(events);
             }
         }
+        *self.metrics.entry("repair.links".to_string()).or_insert(0) += 1;
         self.emit(
             "grid_link_event",
             None,
@@ -671,6 +676,31 @@ impl World {
                 }
             }
         }
+        *self
+            .metrics
+            .entry("dispatch.transfers".to_string())
+            .or_insert(0) += 1;
+        *self
+            .metrics
+            .entry(
+                if automatic {
+                    "dispatch.automatic"
+                } else {
+                    "dispatch.manual"
+                }
+                .to_string(),
+            )
+            .or_insert(0) += 1;
+        *self
+            .metrics
+            .entry(
+                match resource {
+                    ResourceKind::Power => "dispatch.power",
+                    ResourceKind::Water => "dispatch.water",
+                }
+                .to_string(),
+            )
+            .or_insert(0) += 1;
         self.emit(
             "resource_transferred",
             None,
@@ -2033,6 +2063,7 @@ impl World {
             zone_grids: self.zone_grids.clone(),
             dispatch_usage: self.dispatch_usage.clone(),
             grid_links: self.grid_links.clone(),
+            metrics: self.metrics.clone(),
             script_state: self.narrative.script_state(),
         }
     }
@@ -2078,6 +2109,7 @@ impl World {
         self.zone_grids = snap.zone_grids;
         self.dispatch_usage = snap.dispatch_usage;
         self.grid_links = snap.grid_links;
+        self.metrics = snap.metrics;
         self.pending_script_state = snap.script_state;
         self.events.clear();
         self.event_seq = 0;

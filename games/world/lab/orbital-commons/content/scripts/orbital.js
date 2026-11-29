@@ -70,11 +70,20 @@ function onEvent(ctx) {
   }
   if (ctx.event.kind === "orbital.assembly") {
     const calm = ctx.flags["flag.orbital.conflict_resolved"];
-    const changed = calm
-      ? [reaction("faction.commons", 1), reaction("faction.ringworks", 1), reaction("faction.verdant", 1), reaction("faction.dock", 1)]
-      : [reaction("faction.commons", -1), reaction("faction.ringworks", -1), reaction("faction.verdant", -1), reaction("faction.dock", -1)];
+    const civic = ctx.flags["flag.orbital.dispatch_seen"] || ctx.flags["flag.orbital.repair_seen"];
+    const delta = calm ? (civic ? 2 : 1) : -1;
+    const changed = [reaction("faction.commons", delta), reaction("faction.ringworks", delta), reaction("faction.verdant", delta), reaction("faction.dock", delta)];
+    const note = calm
+      ? (civic ? "派系大会召开。跨区互助被记入城市账本。" : "派系大会召开。城市仍有共识。")
+      : "派系大会在争吵中召开，城市裂痕加深。";
     return [{ op: "set_flag", flag: "flag.orbital.assembly", value: true },
-      { op: "toast", text: calm ? "派系大会召开。城市仍有共识。" : "派系大会在争吵中召开，城市裂痕加深。" }].concat(changed);
+      { op: "toast", text: note }].concat(changed);
+  }
+  if (ctx.event.kind === "resource_transferred") {
+    return [{ op: "set_flag", flag: "flag.orbital.dispatch_seen", value: true }];
+  }
+  if (ctx.event.kind === "grid_link_event" && ctx.event.data?.repaired) {
+    return [{ op: "set_flag", flag: "flag.orbital.repair_seen", value: true }];
   }
   if (ctx.event.kind === "orbital.crisis.check") {
     const unresolved = ctx.flags["flag.orbital.fault.coolant"] || ctx.flags["flag.orbital.fault.relay"];

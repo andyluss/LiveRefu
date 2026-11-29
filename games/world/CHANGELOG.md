@@ -6,6 +6,7 @@
 ## [未发布]
 
 ### 新增
+- **调度/抢修进入结局权重**：World 增加 metrics；调度/抢修写 civic flags；派系大会按互助记录提升 trust；结局标题/文案显示互助环带与调度/抢修次数。
 - **联络线抢修**：`repair_grid_link` 命令；消耗当前 Zone 2 kWh、提升机务 trust、立即恢复故障线路；UI 提供抢修按钮。
 - **联络线故障/降级**：每 1800 tick 轮换一条 Zone 联络线故障 300 tick；故障期间调度拒绝、容量降为 50%；UI 显示 OFFLINE/降级。
 - **调度线路容量**：每对 Zone/资源每 600 tick 限电力 10 kWh、水 4 m³；超限拒绝；`resource_transferred` 带 capacity/remaining，UI 显示剩余额度。

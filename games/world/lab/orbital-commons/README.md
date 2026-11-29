@@ -65,7 +65,8 @@ node lab/orbital-commons/test/game.test.cjs
 - 自动互济会同步提升公共/码头/机务/水培等派系 trust；手动调度不刷信任；
 - 每对 Zone 每 600 tick 线路容量：电力 10 kWh、水 4 m³，UI 显示剩余额度；
 - 每 1800 tick 轮换一条联络线故障 300 tick，期间调度被拒绝、容量降级；
-- 可在本区抢修故障线路，消耗 2 kWh 并提升机务 trust。
+- 可在本区抢修故障线路，消耗 2 kWh 并提升机务 trust；
+- 调度/抢修会写入 civic flags 与 metrics，派系大会和结局会读取。
 - 非活动 Zone 压力从本地电池/水短缺累积，跨阈值发 `zone_pressure`/`zone_event`；
 - 压力事件会覆盖 NPC behavior（shelter/ration/repair）并临时关闭压力敏感设施（泄放阀）。
 - 定时故障链（冷却回路 / 信号继电）与城市压力面板；

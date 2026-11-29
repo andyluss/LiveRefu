@@ -24,6 +24,8 @@ assert.ok(autoEvent, "commons should auto-dispatch");
 assert.ok(autoEvent.data.factions.length > 0, "auto dispatch should move faction trust");
 const autoState = JSON.parse(auto.state());
 assert.ok(autoState.state.social.factions["faction.commons"].trust > 0);
+assert.equal(autoState.state.flags["flag.orbital.dispatch_seen"], true);
+assert.ok(autoState.state.metrics["dispatch.transfers"] >= 1);
 const capped = new PreviewWorld(text);
 capped.tick(16666);
 const cmd = { op: "transfer_resource", from_zone: "zone.orbital", to_zone: "zone.orbital.lower", resource: "power", amount: 5 };

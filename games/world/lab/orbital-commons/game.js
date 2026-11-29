@@ -546,11 +546,13 @@ function checkEnd() {
 
 function outcome() {
   const f = current?.state?.flags ?? {};
-  if (f["flag.orbital.outcome.commons"]) return ["公共公约", "居民优先，账本公开。食堂的灯亮到很晚；机务环保留了维修预算，但不再拥有配给权。"];
-  if (f["flag.orbital.outcome.irrigate"]) return ["绿洲协议", "水培层优先获得水与电。城市在下一个周期会有食物，但公共环要接受更严格的配给。"];
-  if (f["flag.orbital.outcome.compute"]) return ["冷光秩序", "AI 与机务环接管调度。效率最高，走廊里却少了人声。"];
-  if (f["flag.orbital.outcome.profit"]) return ["夜班市场", "配给被交给价格。城市没有停摆，但有些人开始用别的东西支付。"];
-  return ["环带共识", "折中方案。没有派系完全满意，但灯、水和人都还在。"];
+  const civic = f["flag.orbital.dispatch_seen"] || f["flag.orbital.repair_seen"];
+  const suffix = civic ? " · 互助环带" : "";
+  if (f["flag.orbital.outcome.commons"]) return [`公共公约${suffix}`, "居民优先，账本公开。食堂的灯亮到很晚；机务环保留了维修预算，但不再拥有配给权。"];
+  if (f["flag.orbital.outcome.irrigate"]) return [`绿洲协议${suffix}`, "水培层优先获得水与电。城市在下一个周期会有食物，但公共环要接受更严格的配给。"];
+  if (f["flag.orbital.outcome.compute"]) return [`冷光秩序${suffix}`, "AI 与机务环接管调度。效率最高，走廊里却少了人声。"];
+  if (f["flag.orbital.outcome.profit"]) return [`夜班市场${suffix}`, "配给被交给价格。城市没有停摆，但有些人开始用别的东西支付。"];
+  return [`环带共识${suffix}`, "折中方案。没有派系完全满意，但灯、水和人都还在。"];
 }
 
 function showEnd(kind) {
@@ -566,7 +568,11 @@ function showEnd(kind) {
     [title, copy] = outcome();
   }
   el.endTitle.textContent = title;
-  el.endCopy.textContent = copy + (current?.state?.flags?.["flag.orbital.crisis"] ? " 连锁故障让城市进入降级运行；下一周期将更冷、更慢。" : "");
+  const metrics = current?.state?.metrics ?? {};
+  const civicNote = metrics["dispatch.transfers"] || metrics["repair.links"]
+    ? ` 跨区调度 ${metrics["dispatch.transfers"] ?? 0} 次，抢修 ${metrics["repair.links"] ?? 0} 次。`
+    : "";
+  el.endCopy.textContent = copy + civicNote + (current?.state?.flags?.["flag.orbital.crisis"] ? " 连锁故障让城市进入降级运行；下一周期将更冷、更慢。" : "");
   const social = current?.state?.social;
   el.endFactions.innerHTML = social ? Object.entries(social.factions).map(([id, f]) => `<span>${translate(f.name)} <b>${f.trust}</b></span>`).join("") + `<span>声望 <b>${social.reputation?.player ?? 0}</b></span>` : "";
   el.pause.textContent = "继续";
