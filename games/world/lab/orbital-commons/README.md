@@ -1,0 +1,62 @@
+# ORBITAL COMMONS · 环带公社
+
+![ORBITAL COMMONS](screenshot.png)
+
+一座失电轨道城的 **2.5D 叙事 + 系统模拟** 垂直切片。你是外部审计员，要在长夜里恢复电力与水、听三个派系说话，并签署下一周期的公民指令。
+
+- 引擎：RefuWorld **L0–L5** 全栈
+- 表现：Canvas 2D 等距渲染，无外部美术/模型依赖
+- 入口：[`index.html`](index.html)
+- 设计文档：[`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md)
+
+## 运行
+
+```bash
+cd games/world
+node tools/serve-web.mjs --port 8787
+# http://127.0.0.1:8787/lab/orbital-commons/
+```
+
+不能直接双击打开：ES modules / wasm 需要 HTTP(S)。
+
+## 玩法
+
+- WASD / 方向键移动，点击地面寻路；
+- 点击人物或设施选中，右侧执行交谈 / 调查 / 拾取 / 支持 / 质询；
+- 与 Mara、Ivo、Sana 交谈，恢复电力与水循环；
+- 在议事终端选择政策：均衡 / 公共 / 水培 / 算力 / 市场；
+- 时间加速：×1 / ×60 / ×300；
+- 一轮 6 小时，政策决定结局；R 重开，Space 暂停。
+
+## 六层使用
+
+| 层 | 用法 |
+| --- | --- |
+| L0 | 2.5D 移动、碰撞、点击寻路 |
+| L1 | 距离门槛、设施调查、审计印、交谈 |
+| L2 | 三个 NPC 的日程与换班 |
+| L3 | 主线任务、分支对话、规则、政策结局 ScriptHost |
+| L4 | 三派系、关系、声望、支持/质询 |
+| L5 | 电池、水、AI 负载、城市政策 |
+
+## 构建与测试
+
+```bash
+./lab/orbital-commons/build.sh
+node lab/orbital-commons/test/static.test.mjs
+node lab/orbital-commons/test/game.test.cjs
+```
+
+内容包源：`lab/orbital-commons/content/`  
+构建产物：`lab/orbital-commons/pack.data`
+
+## 当前范围
+
+这是垂直切片：
+
+- 一个 Zone、五个功能扇区；
+- 3 个主要 NPC、3 个设施、1 条主线；
+- 5 种政策、5 种结局；
+- 不做战斗、建造、多 Zone、存档槽 UI、Godot 版。
+
+后续里程碑见设计文档第十四节。

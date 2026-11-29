@@ -6,6 +6,7 @@
 ## [未发布]
 
 ### 新增
+- **ORBITAL COMMONS · 环带公社**：新增 `lab/orbital-commons/` 2.5D 太空城叙事/系统模拟垂直切片；L0–L5 全栈、三派系、日程 NPC、政策与结局；含设计文档、内容包、wasm 端到端测试与 R-016 页面。
 - **分层适配分析**：新增 `docs/19_分层适配与游戏类型.md`，按 L0–L5 总结各层适合的游戏类型、最小栈、实现成熟度、不适用边界与研究问题。
 - **函数型 timer 跨 reload**：`ctx.setTimeout(fn, ticks)` 的自包含函数按源码迁移；闭包函数仍明确不支持。
 - **ScriptHost 文件 watcher**：新增 `worldc watch-scripts`，在 headless 世界里轮询 `scripts/**/*.js`，热重载并保留状态/命令 timer；加入 M1 smoke。

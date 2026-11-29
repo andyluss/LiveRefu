@@ -1,0 +1,7 @@
+{
+  "id": "lab.orbital.seal",
+  "name": "loc:item.seal.name",
+  "stack": 1,
+  "tags": ["audit", "orbital"],
+  "visual": null
+}

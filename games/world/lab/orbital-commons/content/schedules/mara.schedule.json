@@ -1,0 +1,8 @@
+{
+  "id": "schedule.mara",
+  "entries": [
+    { "from": "18:00", "to": "20:00", "behavior": "commons", "at": "zone.orbital", "target": [-3, 2] },
+    { "from": "20:00", "to": "22:00", "behavior": "council", "at": "zone.orbital", "target": [0, 4] },
+    { "from": "22:00", "to": "06:00", "behavior": "commons", "at": "zone.orbital", "target": [-3, 2] }
+  ]
+}

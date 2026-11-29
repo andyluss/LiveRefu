@@ -1,0 +1,1 @@
+{"id":"dialogue.ivo","start":"intro","nodes":{"intro":{"speaker":"lab.orbital.ivo","text":"loc:dlg.ivo.intro","choices":[{"text":"loc:dlg.ivo.power","next":"power"},{"text":"loc:dlg.ivo.people","next":"people"}]},"power":{"speaker":"lab.orbital.ivo","text":"loc:dlg.ivo.power_reply","end":true},"people":{"speaker":"lab.orbital.ivo","text":"loc:dlg.ivo.people_reply","end":true}}}

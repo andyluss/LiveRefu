@@ -1,0 +1,27 @@
+{
+  "name": "long_night_vertical_slice",
+  "ticks": 160,
+  "steps": [
+    { "tick": 5, "command": { "op": "talk", "actor": "player", "target": "lab.orbital.mara" } },
+    { "tick": 10, "command": { "op": "choose_dialogue", "dialogue": "dialogue.mara", "node": "intro", "choice": 0 } },
+    { "tick": 15, "command": { "op": "talk", "actor": "player", "target": "lab.orbital.ivo" } },
+    { "tick": 20, "command": { "op": "choose_dialogue", "dialogue": "dialogue.ivo", "node": "intro", "choice": 0 } },
+    { "tick": 25, "command": { "op": "talk", "actor": "player", "target": "lab.orbital.sana" } },
+    { "tick": 30, "command": { "op": "choose_dialogue", "dialogue": "dialogue.sana", "node": "intro", "choice": 0 } },
+    { "tick": 35, "command": { "op": "interact", "actor": "player", "target": "lab.orbital.power" } },
+    { "tick": 40, "command": { "op": "interact", "actor": "player", "target": "lab.orbital.water" } },
+    { "tick": 45, "command": { "op": "set_system_policy", "policy": "commons" } }
+  ],
+  "expect": {
+    "flags": {
+      "flag.orbital.power": true,
+      "flag.orbital.water": true,
+      "flag.orbital.resolved": true,
+      "flag.orbital.outcome.commons": true,
+      "flag.orbital.done": true
+    },
+    "quests": { "quest.orbital.long_night": "completed" },
+    "inventory": {},
+    "events": ["dialogue_started", "dialogue_node", "orbital.power.restored", "orbital.water.restored", "system_policy_changed", "quest_completed"]
+  }
+}

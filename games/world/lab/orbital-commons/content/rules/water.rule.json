@@ -1,0 +1,12 @@
+{
+  "id": "rule.orbital.water",
+  "on": "interact",
+  "target": "lab.orbital.water",
+  "when": [],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.water", "value": true },
+    { "kind": "toast", "text": "loc:toast.water" },
+    { "kind": "emit", "event": "orbital.water.restored" }
+  ],
+  "else": []
+}

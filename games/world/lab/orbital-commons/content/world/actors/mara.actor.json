@@ -1,0 +1,11 @@
+{
+  "id": "lab.orbital.mara",
+  "name": "loc:actor.mara.name",
+  "tags": ["l3", "orbital", "mara"],
+  "body": { "shape": "capsule", "radius": 0.35, "height": 1.7, "size": null },
+  "stats": { "health": 100, "speed": 1.4 },
+  "brain": { "profile": "schedule", "schedule": "schedule.mara" },
+  "inventory": null,
+  "dialogue": "dialogue.mara",
+  "visual": null
+}

@@ -1,0 +1,11 @@
+{
+  "id": "lab.orbital.sana",
+  "name": "loc:actor.sana.name",
+  "tags": ["l3", "orbital", "sana"],
+  "body": { "shape": "capsule", "radius": 0.35, "height": 1.7, "size": null },
+  "stats": { "health": 100, "speed": 1.4 },
+  "brain": { "profile": "schedule", "schedule": "schedule.sana" },
+  "inventory": null,
+  "dialogue": "dialogue.sana",
+  "visual": null
+}

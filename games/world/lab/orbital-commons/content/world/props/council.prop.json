@@ -1,0 +1,9 @@
+{
+  "id": "lab.orbital.council",
+  "name": "loc:prop.council.name",
+  "tags": ["prop", "terminal", "orbital", "council"],
+  "body": { "shape": "aabb", "size": [2.4, 1.2, 1.4] },
+  "interactable": { "verbs": ["inspect"] },
+  "locked_by": null,
+  "visual": null
+}

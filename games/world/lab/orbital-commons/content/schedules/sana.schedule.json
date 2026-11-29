@@ -1,0 +1,8 @@
+{
+  "id": "schedule.sana",
+  "entries": [
+    { "from": "18:00", "to": "20:00", "behavior": "verdant", "at": "zone.orbital", "target": [-4, -4] },
+    { "from": "20:00", "to": "22:00", "behavior": "commons", "at": "zone.orbital", "target": [-2, 2] },
+    { "from": "22:00", "to": "06:00", "behavior": "verdant", "at": "zone.orbital", "target": [-4, -4] }
+  ]
+}

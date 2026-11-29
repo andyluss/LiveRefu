@@ -1,0 +1,8 @@
+{
+  "id": "schedule.ivo",
+  "entries": [
+    { "from": "18:00", "to": "20:00", "behavior": "ringworks", "at": "zone.orbital", "target": [4, -4] },
+    { "from": "20:00", "to": "22:00", "behavior": "council", "at": "zone.orbital", "target": [1, 4] },
+    { "from": "22:00", "to": "06:00", "behavior": "ringworks", "at": "zone.orbital", "target": [4, -4] }
+  ]
+}

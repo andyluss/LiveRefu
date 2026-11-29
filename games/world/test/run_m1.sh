@@ -15,6 +15,8 @@ echo "== 0.1 Lab 游戏逻辑 =="
 node "$ROOT/lab/tetris/test/logic.test.mjs"
 node "$ROOT/lab/tetris/test/static.test.mjs"
 node "$ROOT/lab/tetris/test/refuworld.test.mjs"
+node "$ROOT/lab/orbital-commons/test/static.test.mjs"
+node "$ROOT/lab/orbital-commons/test/game.test.cjs"
 
 echo "== 0. TypeScript 类型检查 =="
 if [ -x "$ROOT/node_modules/.bin/tsc" ]; then
@@ -63,7 +65,7 @@ node "$ROOT/test/demo3d_static.mjs"
 node "$ROOT/test/demos_static.mjs"
 
 echo "== 9. R-016 三态主题检查 =="
-node "$ROOT/../../design/tools/check_html_theme.ts" "$ROOT/web/index.html" "$ROOT/web/editor.html" "$ROOT/web/demo3d.html" "$ROOT/web/iso.html" "$ROOT/web/orbit3d.html" "$ROOT/web/scene3d.html" "$ROOT/web/dock3d.html" "$ROOT/web/solarfarm3d.html" "$ROOT/web/cybercity3d.html" "$ROOT/web/whale.html" "$ROOT/web/demos.html" "$ROOT/brief/HUB.html" "$ROOT/brief/GUIDE.html" "$ROOT/lab/tetris/index.html" "$ROOT/lab/tetris/refuworld.html" "$ROOT/web/spacetime.html" "$ROOT/web/subject.html" "$ROOT/web/agency.html" "$ROOT/web/narrative.html" "$ROOT/web/society.html" "$ROOT/web/systems.html"
+node "$ROOT/../../design/tools/check_html_theme.ts" "$ROOT/web/index.html" "$ROOT/web/editor.html" "$ROOT/web/demo3d.html" "$ROOT/web/iso.html" "$ROOT/web/orbit3d.html" "$ROOT/web/scene3d.html" "$ROOT/web/dock3d.html" "$ROOT/web/solarfarm3d.html" "$ROOT/web/cybercity3d.html" "$ROOT/web/whale.html" "$ROOT/web/demos.html" "$ROOT/brief/HUB.html" "$ROOT/brief/GUIDE.html" "$ROOT/lab/tetris/index.html" "$ROOT/lab/tetris/refuworld.html" "$ROOT/web/spacetime.html" "$ROOT/web/subject.html" "$ROOT/web/agency.html" "$ROOT/web/narrative.html" "$ROOT/web/society.html" "$ROOT/web/systems.html" "$ROOT/lab/orbital-commons/index.html"
 
 echo "== 9.5 ScriptHost 文件 watcher smoke =="
 "$CODE/run.sh" run -q -p world-cli -- watch-scripts --pack "$ROOT/data/demo.orbit" --ticks 5 --interval-ms 0

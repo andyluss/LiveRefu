@@ -1,0 +1,16 @@
+{
+  "id": "quest.orbital.long_night",
+  "title": "loc:quest.long_night.title",
+  "auto_start": true,
+  "objectives": [
+    { "kind": "talk", "target": "lab.orbital.mara" },
+    { "kind": "talk", "target": "lab.orbital.ivo" },
+    { "kind": "talk", "target": "lab.orbital.sana" },
+    { "kind": "flag", "flag": "flag.orbital.power", "value": true },
+    { "kind": "flag", "flag": "flag.orbital.water", "value": true },
+    { "kind": "flag", "flag": "flag.orbital.resolved", "value": true }
+  ],
+  "rewards": [
+    { "kind": "flag", "flag": "flag.orbital.done", "value": true }
+  ]
+}

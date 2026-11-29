@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ORBITAL COMMONS · 环带公社</title>
+  <meta name="description" content="ORBITAL COMMONS：一座失电轨道城的 2.5D 叙事/系统模拟。恢复电力与水，调解三个派系，签署下一周期的公民指令。" />
+  <meta name="theme-color" content="#050a10" />
+  <meta property="og:title" content="ORBITAL COMMONS · 环带公社" />
+  <meta property="og:description" content="RefuWorld Lab · 2.5D 叙事 + 派系政治 + 城市资源模拟" />
+  <meta property="og:type" content="website" />
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        var stored = localStorage.getItem('lrds-theme');
+        var mode = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+        var dark = mode === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : mode === 'dark';
+        root.dataset.themeMode = mode;
+        root.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) { root.dataset.themeMode = 'system'; root.dataset.theme = 'dark'; }
+      root.classList.add('js');
+    })();
+  </script>
+  <link rel="stylesheet" href="./game.css" />
+</head>
+<body>
+  <div class="space" aria-hidden="true"><i></i><i></i><i></i></div>
+  <header class="top">
+    <a class="brand" href="../../lab/README.md" aria-label="RefuWorld Lab">
+      <span class="mark">OC</span>
+      <span><b>ORBITAL COMMONS</b><small>HELIX-9 / CIVIC AUDIT</small></span>
+    </a>
+    <div class="cycle">
+      <span class="eyebrow">CYCLE 01 · 长夜</span>
+      <b id="clock">18:00</b>
+      <span id="phase">等待审计员</span>
+    </div>
+    <div class="top-actions">
+      <a class="quiet-link" href="./docs/GAME_DESIGN.md">设计文档</a>
+      <button id="pause" class="quiet-button" type="button">暂停</button>
+      <button id="speed" class="quiet-button" type="button">×1</button>
+      <div class="theme-switch" role="group" aria-label="主题">
+        <button type="button" data-theme-choice="system">系统</button>
+        <button type="button" data-theme-choice="light">浅色</button>
+        <button type="button" data-theme-choice="dark">深色</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="game">
+    <aside class="rail left">
+      <section class="panel mission">
+        <p class="eyebrow">MISSION / L3</p>
+        <h1 id="quest-title">长夜协议</h1>
+        <p id="quest-state" class="micro">进行中</p>
+        <div id="objectives" class="objectives"></div>
+      </section>
+      <section class="panel factions">
+        <p class="eyebrow">FACTIONS / L4</p>
+        <div id="factions"></div>
+        <div class="rep-line"><span>审计员声望</span><b id="reputation">0</b></div>
+      </section>
+      <section class="panel city-note">
+        <p class="eyebrow">CITY NOTE</p>
+        <p id="city-note">长夜不是天灾，是分配问题。</p>
+      </section>
+    </aside>
+
+    <section class="stage" id="stage">
+      <canvas id="scene" aria-label="HELIX-9 环带城的 2.5D 等距视图"></canvas>
+      <div class="stage-top"><span>HELIX-9 · RING HABITAT</span><span id="sector">DOCK / 环闸</span></div>
+      <div class="scanlines" aria-hidden="true"></div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="hint" class="hint">WASD 移动 · 点击设施/人物 · 右侧动作面板</div>
+      <div id="dialogue" class="dialogue" hidden>
+        <p id="dialogue-speaker" class="speaker"></p>
+        <p id="dialogue-text" class="line"></p>
+        <div id="dialogue-choices" class="choices"></div>
+      </div>
+      <div id="start-screen" class="screen">
+        <p class="eyebrow">REFUWORLD LAB · HELIX-9</p>
+        <h2>环带公社<br><em>ORBITAL COMMONS</em></h2>
+        <p class="screen-copy">日冕放电后的第 6 小时。轨道城进入长夜，电力与水循环停摆，三个派系都在等你表态。你是外部审计员，不是工程师，也不是救世主。</p>
+        <div class="screen-actions"><button id="start" class="primary" type="button">进入环带 <kbd>↵</kbd></button></div>
+        <div class="screen-keys"><span>WASD / 点击移动</span><span>点击人物或设施</span><span>Space 暂停</span><span>R 重开</span></div>
+      </div>
+      <div id="end-screen" class="screen end" hidden>
+        <p class="eyebrow">CYCLE 01 · 结算</p>
+        <h2 id="end-title">—</h2>
+        <p id="end-copy" class="screen-copy"></p>
+        <div id="end-factions" class="end-factions"></div>
+        <div class="screen-actions"><button id="again" class="primary" type="button">再来一轮</button><button id="review" class="secondary" type="button">查看城市</button></div>
+      </div>
+    </section>
+
+    <aside class="rail right">
+      <section class="panel systems">
+        <p class="eyebrow">HELIX SYSTEMS / L5</p>
+        <div class="resource"><div><span>BATTERY</span><b id="battery-pct">—</b></div><div class="bar"><i id="battery-bar"></i></div><small id="battery-value">—</small></div>
+        <div class="resource"><div><span>WATER</span><b id="water-pct">—</b></div><div class="bar water"><i id="water-bar"></i></div><small id="water-value">—</small></div>
+        <div class="sys-grid"><span>LOAD <b id="load">—</b></span><span>NET <b id="net">—</b></span><span>AI <b id="ai">—</b></span><span>POLICY <b id="policy-label">balance</b></span></div>
+      </section>
+      <section class="panel policy-panel">
+        <p class="eyebrow">CIVIC DIRECTIVE <span id="directive-lock" class="lock">需恢复电力/水</span></p>
+        <div id="policies" class="policies">
+          <button type="button" data-policy="balance"><b>均衡</b><small>最低风险</small></button>
+          <button type="button" data-policy="commons"><b>公共</b><small>居民优先</small></button>
+          <button type="button" data-policy="irrigate"><b>水培</b><small>长期食物</small></button>
+          <button type="button" data-policy="compute"><b>算力</b><small>机务优先</small></button>
+          <button type="button" data-policy="profit"><b>市场</b><small>效率优先</small></button>
+        </div>
+      </section>
+      <section class="panel target-panel">
+        <p class="eyebrow">TARGET</p>
+        <h2 id="target-name">未选择</h2>
+        <p id="target-meta" class="micro">点击一位人物或一座设施</p>
+        <div id="actions" class="actions">
+          <button id="act-talk" type="button" hidden>交谈</button>
+          <button id="act-inspect" type="button" hidden>调查</button>
+          <button id="act-pickup" type="button" hidden>拾取</button>
+          <button id="act-support" type="button" hidden>支持</button>
+          <button id="act-insult" type="button" hidden>质询</button>
+        </div>
+      </section>
+      <section class="panel log-panel">
+        <p class="eyebrow">EVENTS</p>
+        <pre id="events">—</pre>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span>ORBITAL COMMONS · RefuWorld Lab · L0–L5</span>
+    <span>固定 60Hz · 状态哈希 · 点击/键盘</span>
+  </footer>
+  <noscript><p class="noscript">这个游戏需要 JavaScript 与 WebAssembly。</p></noscript>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var media = window.matchMedia('(prefers-color-scheme: dark)');
+      function apply(mode, persist) {
+        var dark = mode === 'system' ? media.matches : mode === 'dark';
+        root.dataset.themeMode = mode;
+        root.dataset.theme = dark ? 'dark' : 'light';
+        if (persist) { try { localStorage.setItem('lrds-theme', mode); } catch (e) {} }
+        document.querySelectorAll('[data-theme-choice]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-choice') === mode)); });
+      }
+      document.querySelectorAll('[data-theme-choice]').forEach(function (b) {
+        b.addEventListener('click', function () { apply(b.getAttribute('data-theme-choice'), true); });
+      });
+      media.addEventListener('change', function () { if (root.dataset.themeMode === 'system') apply('system', false); });
+      apply(root.dataset.themeMode || 'system', false);
+    })();
+  </script>
+  <script type="importmap">
+    {"imports":{"env":"../../web/vendor/quickjs-env.js"}}
+  </script>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

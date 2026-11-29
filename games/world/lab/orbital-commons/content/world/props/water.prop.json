@@ -1,0 +1,9 @@
+{
+  "id": "lab.orbital.water",
+  "name": "loc:prop.water.name",
+  "tags": ["prop", "terminal", "orbital"],
+  "body": { "shape": "aabb", "size": [1.8, 1.4, 1.0] },
+  "interactable": { "verbs": ["inspect"] },
+  "locked_by": null,
+  "visual": null
+}

@@ -1,0 +1,1 @@
+{"id":"dialogue.sana","start":"intro","nodes":{"intro":{"speaker":"lab.orbital.sana","text":"loc:dlg.sana.intro","choices":[{"text":"loc:dlg.sana.water","next":"water"},{"text":"loc:dlg.sana.long","next":"long"}]},"water":{"speaker":"lab.orbital.sana","text":"loc:dlg.sana.water_reply","end":true},"long":{"speaker":"lab.orbital.sana","text":"loc:dlg.sana.long_reply","end":true}}}

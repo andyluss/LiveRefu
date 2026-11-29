@@ -1,0 +1,12 @@
+{
+  "id": "rule.orbital.power",
+  "on": "interact",
+  "target": "lab.orbital.power",
+  "when": [],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.power", "value": true },
+    { "kind": "toast", "text": "loc:toast.power" },
+    { "kind": "emit", "event": "orbital.power.restored" }
+  ],
+  "else": []
+}
