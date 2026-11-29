@@ -258,7 +258,7 @@ Web 入口：`lab/orbital-commons/index.html`
 - **非活动 Zone 低频推进**：每 60 tick 更新缓存 actor 的日程/behavior，并按速度做粗略直线位移；不跑碰撞/A*；
 - **每 Zone local_grid**：`battery_kwh / water_m3 / solar_kw / wind_kw / base_load_kw`，独立充放与耗水；
 - **Zone 压力**：优先从当前 Zone 的 local_grid 短缺累积 0–100；无 local_grid 时退回全局 L5；跨 20/50% 发 `zone_pressure`，每 600 tick 发一次 `zone_event`；
-- **跨 Zone 调度**：`transfer_resource` 手动转移；commons 政策下每 600 tick 自动从高水位 Zone 向低水位 Zone 输电/输水，损耗 5%；自动互济同步提升派系 trust，手动调度不刷信任；每对 Zone 每 600 tick 电力 10 kWh / 水 4 m³ 线路容量；每 1800 tick 轮换一条联络线故障 300 tick，容量降级为 50%；可花 2 kWh 抢修并恢复，提升机务 trust；调度/抢修写 civic flags/metrics，派系大会按调度/抢修次数分档加权；结局评分 = 政策权重×2 + civic×2 + 平均信任×0.5 - 平均压力×0.2 - 危机×10；核心读取 `world.ending.policy_weights/grades/formula/source_registry`；自定义 source 映射 metrics；开局/结算均可选初始政策；
+- **跨 Zone 调度**：`transfer_resource` 手动转移；commons 政策下每 600 tick 自动从高水位 Zone 向低水位 Zone 输电/输水，损耗 5%；自动互济同步提升派系 trust，手动调度不刷信任；每对 Zone 每 600 tick 电力 10 kWh / 水 4 m³ 线路容量；每 1800 tick 轮换一条联络线故障 300 tick，容量降级为 50%；可花 2 kWh 抢修并恢复，提升机务 trust；调度/抢修写 civic flags/metrics，派系大会按调度/抢修次数分档加权；结局评分 = 政策权重×2 + civic×2 + 平均信任×0.5 - 平均压力×0.2 - 危机×10；核心读取 `world.ending.policy_weights/grades/formula/source_registry`；自定义 source 可组合多个 metrics；开局/结算均可选初始政策并与 legacy 推荐联动；线路有持续 kW 测量/拥塞损耗；
 - **压力事件影响**：brownout/vent 让 NPC `shelter`/`evacuate` 并关闭压力敏感设施（泄放阀；核心终端不被锁死以避免软锁）；ration/repair 覆盖 behavior，持续 300 tick；
 - 返回活动 Zone 时恢复路径/碰撞；L5 资源仍每 tick 全局演化。
 

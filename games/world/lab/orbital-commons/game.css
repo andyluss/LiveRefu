@@ -195,6 +195,7 @@ html[data-theme="light"] .screen { background: radial-gradient(circle at 50% 40%
 .network-meta { display:flex; gap:8px; flex-wrap:wrap; font-size:9px; color:var(--muted); }
 .network-link { text-align:center; font-size:9px; color:var(--faint); letter-spacing:.08em; }
 .network-link.offline { color:var(--danger); }
+.network-link.congested { color:var(--amber); }
 
 .next-policy { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0; font-size:11px; color:var(--muted); }
 .next-policy select { font:inherit; font-size:11px; color:var(--ink); background:var(--panel); border:1px solid var(--line); padding:5px 8px; }

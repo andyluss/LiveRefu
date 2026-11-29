@@ -6,6 +6,9 @@
 ## [未发布]
 
 ### 新增
+- **多 metric source**：source_registry 支持 metrics 数组（metric+weight）与 scale。
+- **开局政策联动**：上次选择/legacy 推荐写入 next-policy，开局下拉默认读取。
+- **线路 kW 测量/拥塞**：每 60 tick 从 dispatch_usage 计算 kW；≥80% 容量标记 congested，损耗升至 12%，UI 显示 CONGESTED。
 - **source 注册表**：`ending.source_registry` 把自定义 source 映射到 metrics+scale，公式项可引用。
 - **开局预设政策**：开始页 select 选择新周期初始政策；静默设置，不触发签署。
 - **网络 kW 动画**：资源网络按 dispatch_usage/最近转移计算实际 kW，并据此调整流动点速度与标签。

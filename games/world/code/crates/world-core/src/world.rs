@@ -30,6 +30,12 @@ pub struct NpcPath {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct GridFlowSnapshot {
+    pub power_kw: f32,
+    pub congested: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GridLinkSnapshot {
     pub offline: bool,
     pub until_tick: u64,
@@ -99,6 +105,8 @@ pub struct Snapshot {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub grid_links: BTreeMap<String, GridLinkSnapshot>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub grid_flows: BTreeMap<String, GridFlowSnapshot>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub metrics: BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ending: Option<EndingSnapshot>,
@@ -137,6 +145,7 @@ pub struct World {
     zone_grids: BTreeMap<String, ZoneGridSnapshot>,
     dispatch_usage: BTreeMap<String, f32>,
     grid_links: BTreeMap<String, GridLinkSnapshot>,
+    grid_flows: BTreeMap<String, GridFlowSnapshot>,
     metrics: BTreeMap<String, u64>,
     pending_script_state: Option<String>,
     pub max_catchup: u32,
@@ -182,6 +191,7 @@ impl World {
             zone_grids: BTreeMap::new(),
             dispatch_usage: BTreeMap::new(),
             grid_links: BTreeMap::new(),
+            grid_flows: BTreeMap::new(),
             metrics: BTreeMap::new(),
             pending_script_state: None,
             max_catchup: 4,
@@ -492,6 +502,7 @@ impl World {
         self.update_systems();
         self.update_zone_grids();
         self.update_grid_links();
+        self.update_grid_flows();
         self.reset_dispatch_usage();
         self.dispatch_zone_resources();
         self.expire_zone_conditions();
@@ -499,6 +510,26 @@ impl World {
         self.update_zone_pressure();
         self.advance_inactive_zones();
         self.run_script_tick();
+    }
+
+    fn update_grid_flows(&mut self) {
+        if self.spacetime.tick % 60 != 0 {
+            return;
+        }
+        self.grid_flows.clear();
+        for (key, used) in &self.dispatch_usage {
+            let Some(link) = key.strip_suffix(":power") else {
+                continue;
+            };
+            let power_kw = used * 6.0;
+            self.grid_flows.insert(
+                link.to_string(),
+                GridFlowSnapshot {
+                    power_kw,
+                    congested: power_kw >= 48.0,
+                },
+            );
+        }
     }
 
     fn update_grid_links(&mut self) {
@@ -679,8 +710,15 @@ impl World {
         if used + moved > limit {
             return Err(format!("线路容量不足：本窗口已用 {used:.1}/{limit:.1}"));
         }
+        let congested = used / limit >= 0.8
+            || self
+                .grid_flows
+                .get(&link_key)
+                .map(|flow| flow.congested)
+                .unwrap_or(false);
         self.dispatch_usage.insert(key, used + moved);
-        let loss = moved * 0.05;
+        let loss_rate = if congested { 0.12 } else { 0.05 };
+        let loss = moved * loss_rate;
         let delivered = moved - loss;
         if let Some(grid) = self.zone_grids.get_mut(from_zone) {
             match resource {
@@ -757,6 +795,8 @@ impl World {
                 "remaining": (limit - (used + moved)).max(0.0),
                 "link": link_key,
                 "link_factor": factor,
+                "congested": congested,
+                "loss_rate": loss_rate,
             }),
         );
         Ok(())
@@ -2171,11 +2211,26 @@ impl World {
                     .iter()
                     .map(|term| {
                         let registered = ending.source_registry.get(&term.source).map(|source| {
-                            self.metrics
-                                .get(&source.metric)
-                                .map(|value| *value as f32)
-                                .unwrap_or(0.0)
-                                * source.scale
+                            let total: f32 = if source.metrics.is_empty() {
+                                source
+                                    .metric
+                                    .as_ref()
+                                    .and_then(|metric| self.metrics.get(metric))
+                                    .map(|value| *value as f32)
+                                    .unwrap_or(0.0)
+                            } else {
+                                source
+                                    .metrics
+                                    .iter()
+                                    .map(|part| {
+                                        self.metrics
+                                            .get(&part.metric)
+                                            .map(|value| *value as f32 * part.weight)
+                                            .unwrap_or(0.0)
+                                    })
+                                    .sum()
+                            };
+                            total * source.scale
                         });
                         let value = if let Some(value) = registered {
                             value
@@ -2251,6 +2306,7 @@ impl World {
             zone_grids: self.zone_grids.clone(),
             dispatch_usage: self.dispatch_usage.clone(),
             grid_links: self.grid_links.clone(),
+            grid_flows: self.grid_flows.clone(),
             metrics: self.metrics.clone(),
             ending: self.ending_snapshot(),
             script_state: self.narrative.script_state(),
@@ -2298,6 +2354,7 @@ impl World {
         self.zone_grids = snap.zone_grids;
         self.dispatch_usage = snap.dispatch_usage;
         self.grid_links = snap.grid_links;
+        self.grid_flows = snap.grid_flows;
         self.metrics = snap.metrics;
         self.pending_script_state = snap.script_state;
         self.events.clear();

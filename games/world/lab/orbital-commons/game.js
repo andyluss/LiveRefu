@@ -66,6 +66,7 @@ let lastFlow = null;
 const POLICY_LABELS = { balance: "均衡", commons: "公共", irrigate: "水培", compute: "算力", profit: "市场" };
 const SAVE_KEY = "orbital-commons.save.v1";
 const LEGACY_KEY = "orbital-commons.legacy.v1";
+const NEXT_POLICY_KEY = "orbital-commons.next-policy.v1";
 let W = 900;
 let H = 700;
 let S = 30;
@@ -489,12 +490,28 @@ function continueGame() {
     clearSave();
   }
 }
+function readLegacy() {
+  try {
+    const raw = localStorage.getItem(LEGACY_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function saveNextPolicy(policy) {
+  if (!POLICY_LABELS[policy]) return;
+  try { localStorage.setItem(NEXT_POLICY_KEY, policy); } catch {}
+}
+
 function populateStartPolicies() {
   if (!el.startPolicySelect) return;
   el.startPolicySelect.innerHTML = Object.entries(POLICY_LABELS)
     .map(([id, label]) => `<option value="${id}">${label}</option>`)
     .join("");
-  el.startPolicySelect.value = "balance";
+  let saved = null;
+  try { saved = localStorage.getItem(NEXT_POLICY_KEY); } catch {}
+  const legacy = readLegacy();
+  const fallback = legacy?.grade ? recommendedPolicy(legacy.policy, legacy.grade) : "balance";
+  el.startPolicySelect.value = POLICY_LABELS[saved] ? saved : fallback;
 }
 
 function startNewGame() {
@@ -504,6 +521,7 @@ function startNewGame() {
   const startPolicy = el.startPolicySelect?.value;
   const initialPolicy = POLICY_LABELS[startPolicy] ? startPolicy : "balance";
   world.command(JSON.stringify({ op: "set_initial_policy", policy: initialPolicy }));
+  saveNextPolicy(initialPolicy);
   advance(1);
   current = JSON.parse(world.state());
   cycle = 1;
@@ -535,6 +553,7 @@ function nextCycle() {
   const grade = endingGrade();
   const selected = el.nextPolicySelect?.value;
   const nextPolicy = POLICY_LABELS[selected] ? selected : recommendedPolicy(previousPolicy, grade.grade);
+  saveNextPolicy(nextPolicy);
   const factionBonus = grade.grade === "典范" ? 2 : grade.grade === "稳定" ? 1 : grade.grade === "失衡" ? -2 : 0;
   const [title] = outcome();
   const legacyGrade = endingGrade();
@@ -656,6 +675,7 @@ function populateNextPolicies(grade) {
     .map(([id, label]) => `<option value="${id}">${label}</option>`)
     .join("");
   el.nextPolicySelect.value = recommendedPolicy(previous, grade);
+  saveNextPolicy(el.nextPolicySelect.value);
 }
 
 function showEnd(kind) {
@@ -874,11 +894,13 @@ function renderNetwork() {
     const reverse = recent && lastFlow.from === nextId;
     const usedDirect = Number(state.dispatch_usage?.[`${id}>${nextId}:power`] ?? 0);
     const usedReverse = Number(state.dispatch_usage?.[`${nextId}>${id}:power`] ?? 0);
-    const flowKw = link?.offline ? 0 : Math.max((usedDirect + usedReverse) * 6, recent ? lastFlow.amount * 6 : 0);
+    const measured = state.grid_flows?.[`${id}>${nextId}`] ?? state.grid_flows?.[`${nextId}>${id}`];
+    const flowKw = link?.offline ? 0 : Math.max(Number(measured?.power_kw ?? 0), (usedDirect + usedReverse) * 6, recent ? lastFlow.amount * 6 : 0);
     const flowing = flowKw > 0;
+    const congested = Boolean(measured?.congested);
     const duration = Math.max(0.35, 1.8 / Math.max(1, flowKw / 5)).toFixed(2);
-    return node + `<div class="network-link ${link?.offline ? "offline" : ""} ${flowing ? "flowing" : ""}">
-      <span>${link?.offline ? "LINE OFFLINE" : flowing ? `GRID LINK · ${flowKw.toFixed(0)} kW` : "GRID LINK"}</span>
+    return node + `<div class="network-link ${link?.offline ? "offline" : ""} ${flowing ? "flowing" : ""} ${congested ? "congested" : ""}">
+      <span>${link?.offline ? "LINE OFFLINE" : flowing ? `GRID LINK · ${flowKw.toFixed(0)} kW${congested ? " · CONGESTED" : ""}` : "GRID LINK"}</span>
       <span class="network-flow ${reverse ? "reverse" : ""}" style="--flow-duration:${duration}s"><i></i><i></i><i></i></span>
     </div>`;
   }).join("");
@@ -1036,6 +1058,8 @@ function bind() {
   el.dispatchPower.addEventListener("click", () => dispatchResource("power"));
   el.dispatchWater.addEventListener("click", () => dispatchResource("water"));
   el.repairLink.addEventListener("click", repairLink);
+  el.nextPolicySelect.addEventListener("change", () => saveNextPolicy(el.nextPolicySelect.value));
+  el.startPolicySelect.addEventListener("change", () => saveNextPolicy(el.startPolicySelect.value));
   el.again.addEventListener("click", resetGame);
   el.review.addEventListener("click", () => { el.endScreen.hidden = true; paused = true; });
   document.querySelectorAll("[data-theme-choice]").forEach((b) => b.addEventListener("click", () => draw()));

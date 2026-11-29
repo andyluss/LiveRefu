@@ -71,9 +71,20 @@ pub struct EndingDef {
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct EndingSourceDef {
-    pub metric: String,
+    #[serde(default)]
+    pub metric: Option<String>,
+    #[serde(default)]
+    pub metrics: Vec<EndingMetricDef>,
     #[serde(default = "default_scale")]
     pub scale: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct EndingMetricDef {
+    pub metric: String,
+    #[serde(default = "default_scale")]
+    pub weight: f32,
 }
 
 fn default_scale() -> f32 {

@@ -40,4 +40,18 @@ for (let i = 0; i < 600; i++) capped.tick(16666);
 capped.command(JSON.stringify(cmd));
 capped.tick(16666);
 assert.ok(JSON.parse(capped.state()).state.zone_grids["zone.orbital.lower"].battery_kwh > 0);
+
+const flowWorld = new PreviewWorld(text);
+flowWorld.tick(16666);
+flowWorld.command(JSON.stringify({ op: "transfer_resource", from_zone: "zone.orbital", to_zone: "zone.orbital.lower", resource: "power", amount: 8 }));
+flowWorld.tick(16666);
+flowWorld.command(JSON.stringify({ op: "transfer_resource", from_zone: "zone.orbital", to_zone: "zone.orbital.lower", resource: "power", amount: 1 }));
+flowWorld.tick(16666);
+const flowEvents = JSON.parse(flowWorld.poll_events());
+assert.ok(flowEvents.some((e) => e.kind === "resource_transferred" && e.data.congested));
+for (let i = 0; i < 60; i++) flowWorld.tick(16666);
+const flowState = JSON.parse(flowWorld.state());
+assert.ok(flowState.state.grid_flows["zone.orbital>zone.orbital.lower"].congested);
+assert.ok(flowState.state.grid_flows["zone.orbital>zone.orbital.lower"].power_kw >= 48);
+
 console.log("orbital transfer PASS: manual + commons auto dispatch + L4 trust + line capacity");

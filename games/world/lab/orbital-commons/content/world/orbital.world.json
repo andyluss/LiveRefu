@@ -145,11 +145,25 @@
     ],
     "source_registry": {
       "grid_effort": {
-        "metric": "dispatch.transfers",
+        "metrics": [
+          {
+            "metric": "dispatch.transfers",
+            "weight": 1.0
+          },
+          {
+            "metric": "repair.links",
+            "weight": 0.5
+          }
+        ],
         "scale": 1.5
       },
       "water_steward": {
-        "metric": "dispatch.water",
+        "metrics": [
+          {
+            "metric": "dispatch.water",
+            "weight": 1.0
+          }
+        ],
         "scale": 2.0
       }
     }
