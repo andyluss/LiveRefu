@@ -1,0 +1,46 @@
+{
+  "name": "fault_chain",
+  "ticks": 5600,
+  "steps": [
+    {
+      "tick": 5,
+      "command": {
+        "op": "talk",
+        "actor": "player",
+        "target": "lab.orbital.mara"
+      }
+    },
+    {
+      "tick": 2800,
+      "command": {
+        "op": "interact",
+        "actor": "player",
+        "target": "lab.orbital.coolant"
+      }
+    },
+    {
+      "tick": 5500,
+      "command": {
+        "op": "interact",
+        "actor": "player",
+        "target": "lab.orbital.relay"
+      }
+    }
+  ],
+  "expect": {
+    "flags": {
+      "flag.orbital.fault.coolant": false,
+      "flag.orbital.fault.coolant_fixed": true,
+      "flag.orbital.fault.relay": false,
+      "flag.orbital.fault.relay_fixed": true
+    },
+    "quests": {},
+    "inventory": {},
+    "events": [
+      "orbital.fault.coolant",
+      "orbital.fault.relay",
+      "orbital.coolant.fixed",
+      "orbital.relay.fixed"
+    ]
+  }
+}

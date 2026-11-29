@@ -1,0 +1,9 @@
+{
+  "id": "lab.orbital.coolant",
+  "name": "loc:prop.coolant.name",
+  "tags": ["prop", "terminal", "orbital", "fault"],
+  "body": { "shape": "aabb", "size": [1.4, 1.3, 1.0] },
+  "interactable": { "verbs": ["inspect"] },
+  "locked_by": null,
+  "visual": null
+}

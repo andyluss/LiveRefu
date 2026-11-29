@@ -3,20 +3,69 @@
   "start_zone": "zone.orbital",
   "start_time": "18:00",
   "seed": 20261129,
-  "player": { "at": [0, 0, 0], "inventory": [] },
+  "player": {
+    "at": [
+      0,
+      0,
+      0
+    ],
+    "inventory": []
+  },
   "interaction_range": 6.0,
   "social": {
     "factions": {
-      "faction.commons": { "name": "loc:faction.commons.name", "color": "#ffc36a", "members": ["lab.orbital.mara"] },
-      "faction.ringworks": { "name": "loc:faction.ringworks.name", "color": "#5ee7ff", "members": ["lab.orbital.ivo"] },
-      "faction.verdant": { "name": "loc:faction.verdant.name", "color": "#83edac", "members": ["lab.orbital.sana"] }
+      "faction.commons": {
+        "name": "loc:faction.commons.name",
+        "color": "#ffc36a",
+        "members": [
+          "lab.orbital.mara"
+        ]
+      },
+      "faction.ringworks": {
+        "name": "loc:faction.ringworks.name",
+        "color": "#5ee7ff",
+        "members": [
+          "lab.orbital.ivo"
+        ]
+      },
+      "faction.verdant": {
+        "name": "loc:faction.verdant.name",
+        "color": "#83edac",
+        "members": [
+          "lab.orbital.sana"
+        ]
+      },
+      "faction.dock": {
+        "name": "loc:faction.dock.name",
+        "color": "#b8a7ff",
+        "members": [
+          "lab.orbital.rusk"
+        ]
+      }
     },
     "relationships": [
-      { "a": "lab.orbital.mara", "b": "lab.orbital.ivo", "trust": -6, "affinity": -3 },
-      { "a": "lab.orbital.ivo", "b": "lab.orbital.sana", "trust": 5, "affinity": 4 },
-      { "a": "lab.orbital.mara", "b": "lab.orbital.sana", "trust": 4, "affinity": 6 }
+      {
+        "a": "lab.orbital.mara",
+        "b": "lab.orbital.ivo",
+        "trust": -6,
+        "affinity": -3
+      },
+      {
+        "a": "lab.orbital.ivo",
+        "b": "lab.orbital.sana",
+        "trust": 5,
+        "affinity": 4
+      },
+      {
+        "a": "lab.orbital.mara",
+        "b": "lab.orbital.sana",
+        "trust": 4,
+        "affinity": 6
+      }
     ],
-    "reputations": { "player": 0 }
+    "reputations": {
+      "player": 0
+    }
   },
   "systems": {
     "solar_kw": 140.0,

@@ -55,7 +55,8 @@ node lab/orbital-commons/test/game.test.cjs
 这是垂直切片：
 
 - 一个 Zone、五个功能扇区；
-- 3 个主要 NPC、3 个设施、1 条主线；
+- 4 个 NPC、5 个设施、1 条主线 + 1 条支线；
+- 定时故障链（冷却回路 / 信号继电）与城市压力面板；
 - 5 种政策、5 种结局；
 - 不做战斗、建造、多 Zone、存档槽 UI、Godot 版。
 

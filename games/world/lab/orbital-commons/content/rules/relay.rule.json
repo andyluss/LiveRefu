@@ -1,0 +1,17 @@
+{
+  "id": "rule.orbital.relay",
+  "on": "interact",
+  "target": "lab.orbital.relay",
+  "when": [
+    { "kind": "flag", "flag": "flag.orbital.fault.relay", "value": true }
+  ],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.fault.relay", "value": false },
+    { "kind": "set_flag", "flag": "flag.orbital.fault.relay_fixed", "value": true },
+    { "kind": "toast", "text": "loc:toast.relay_fixed" },
+    { "kind": "emit", "event": "orbital.relay.fixed" }
+  ],
+  "else": [
+    { "kind": "toast", "text": "loc:toast.no_fault" }
+  ]
+}

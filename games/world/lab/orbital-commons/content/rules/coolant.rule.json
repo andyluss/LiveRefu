@@ -1,0 +1,17 @@
+{
+  "id": "rule.orbital.coolant",
+  "on": "interact",
+  "target": "lab.orbital.coolant",
+  "when": [
+    { "kind": "flag", "flag": "flag.orbital.fault.coolant", "value": true }
+  ],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.fault.coolant", "value": false },
+    { "kind": "set_flag", "flag": "flag.orbital.fault.coolant_fixed", "value": true },
+    { "kind": "toast", "text": "loc:toast.coolant_fixed" },
+    { "kind": "emit", "event": "orbital.coolant.fixed" }
+  ],
+  "else": [
+    { "kind": "toast", "text": "loc:toast.no_fault" }
+  ]
+}

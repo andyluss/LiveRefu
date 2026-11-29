@@ -1,0 +1,24 @@
+{
+  "id": "dialogue.rusk",
+  "start": "intro",
+  "nodes": {
+    "intro": {
+      "speaker": "lab.orbital.rusk",
+      "text": "loc:dlg.rusk.intro",
+      "choices": [
+        { "text": "loc:dlg.rusk.ledger", "next": "ledger" },
+        { "text": "loc:dlg.rusk.warn", "next": "warn" }
+      ]
+    },
+    "ledger": {
+      "speaker": "lab.orbital.rusk",
+      "text": "loc:dlg.rusk.ledger_reply",
+      "end": true
+    },
+    "warn": {
+      "speaker": "lab.orbital.rusk",
+      "text": "loc:dlg.rusk.warn_reply",
+      "end": true
+    }
+  }
+}

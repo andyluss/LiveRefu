@@ -27,6 +27,7 @@ const el = {
   startScreen: document.getElementById("start-screen"), endScreen: document.getElementById("end-screen"),
   endTitle: document.getElementById("end-title"), endCopy: document.getElementById("end-copy"),
   endFactions: document.getElementById("end-factions"), start: document.getElementById("start"),
+  sideQuests: document.getElementById("side-quests"), faults: document.getElementById("faults"),
   again: document.getElementById("again"), review: document.getElementById("review"),
 };
 
@@ -388,7 +389,7 @@ function showEnd(kind) {
     [title, copy] = outcome();
   }
   el.endTitle.textContent = title;
-  el.endCopy.textContent = copy;
+  el.endCopy.textContent = copy + (current?.state?.flags?.["flag.orbital.crisis"] ? " 连锁故障让城市进入降级运行；下一周期将更冷、更慢。" : "");
   const social = current?.state?.social;
   el.endFactions.innerHTML = social ? Object.entries(social.factions).map(([id, f]) => `<span>${translate(f.name)} <b>${f.trust}</b></span>`).join("") + `<span>声望 <b>${social.reputation?.player ?? 0}</b></span>` : "";
   el.pause.textContent = "继续";
@@ -432,6 +433,38 @@ function renderFactions() {
     return `<div class="faction-row"><div class="faction-head"><span>${translate(f.name)}</span><b>${f.trust}</b></div><div class="faction-bar"><i style="width:${width}%;background:${f.color}"></i></div><div class="faction-meta">${status} · ${f.members.length} member</div></div>`;
   }).join("");
   el.reputation.textContent = String(social.reputation?.player ?? 0);
+}
+
+function renderSideQuests() {
+  if (!current || !pack) return;
+  const mainId = "quest.orbital.long_night";
+  const rows = Object.entries(pack.quests ?? {}).filter(([id]) => id !== mainId).map(([id, def]) => {
+    const state = current.state.quests?.[id];
+    const titleKey = String(def.title ?? "").replace(/^loc:/, "");
+    const title = current.loc?.[titleKey] ?? def.title ?? id;
+    const done = state?.completed;
+    const objectives = def.objectives.map((obj) => {
+      const key = obj.kind === "talk" ? `talk:${obj.target}` : obj.kind === "acquire" ? `acquire:${obj.item}` : `flag:${obj.flag}`;
+      const label = obj.kind === "talk" ? `与${nameOf(obj.target)}交谈` : obj.kind === "acquire" ? `取得${nameOf(obj.item)}` : obj.flag.replace("flag.orbital.", "");
+      return `<span>${done ? "✓" : "○"} ${label}</span>`;
+    }).join("");
+    return `<div class="side-q ${done ? "done" : ""}"><b>${title}</b>${objectives}</div>`;
+  });
+  el.sideQuests.innerHTML = rows.length ? rows.join("") : "—";
+}
+function renderFaults() {
+  const flags = current?.state?.flags ?? {};
+  const items = [
+    ["冷却回路", "flag.orbital.fault.coolant", "flag.orbital.fault.coolant_fixed"],
+    ["信号继电", "flag.orbital.fault.relay", "flag.orbital.fault.relay_fixed"],
+  ];
+  const rows = items.map(([label, active, fixed]) => {
+    const isActive = Boolean(flags[active]);
+    const isFixed = Boolean(flags[fixed]);
+    return `<div class="fault ${isActive ? "active" : isFixed ? "fixed" : ""}"><span>${label}</span><b>${isActive ? "故障" : isFixed ? "已修复" : "待命"}</b></div>`;
+  });
+  if (flags["flag.orbital.crisis"]) rows.push(`<div class="fault crisis"><span>连锁故障</span><b>降级运行</b></div>`);
+  el.faults.innerHTML = rows.join("");
 }
 
 function renderQuest() {
@@ -521,7 +554,7 @@ function updateHud() {
   const sector = p ? sectorAt(p.transform.position[0], p.transform.position[2]) : null;
   el.sector.textContent = sector?.name ?? "HELIX-9";
   el.pause.textContent = paused ? "继续" : "暂停";
-  renderQuest(); renderFactions(); renderSystems(); renderTarget();
+  renderQuest(); renderSideQuests(); renderFaults(); renderFactions(); renderSystems(); renderTarget();
   el.hint.textContent = activeDialogue && !dialogueClosed ? "选择对话选项，或按 Esc 关闭" : "WASD 移动 · 点击设施/人物 · Space 暂停";
 }
 

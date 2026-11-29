@@ -1,15 +1,129 @@
 {
   "id": "zone.orbital",
   "name": "loc:zone.orbital.name",
-  "bounds": { "min": [-16, 0, -10], "max": [16, 8, 10] },
+  "bounds": {
+    "min": [
+      -16,
+      0,
+      -10
+    ],
+    "max": [
+      16,
+      8,
+      10
+    ]
+  },
   "nav": "nav.orbital",
   "placements": [
-    { "actor": "lab.orbital.mara", "at": [-3, 0, 2], "yaw": 0, "persistent_id": "mara" },
-    { "actor": "lab.orbital.ivo", "at": [4, 0, -4], "yaw": 0, "persistent_id": "ivo" },
-    { "actor": "lab.orbital.sana", "at": [-4, 0, -4], "yaw": 0, "persistent_id": "sana" },
-    { "prop": "lab.orbital.power", "at": [5, 0, -3], "yaw": 0, "persistent_id": "power" },
-    { "prop": "lab.orbital.water", "at": [-5, 0, -3], "yaw": 0, "persistent_id": "water" },
-    { "prop": "lab.orbital.council", "at": [0, 0, 5], "yaw": 0, "persistent_id": "council" },
-    { "item": "lab.orbital.seal", "at": [-9, 0, 6], "yaw": 0, "persistent_id": "seal" }
+    {
+      "actor": "lab.orbital.mara",
+      "at": [
+        -3,
+        0,
+        2
+      ],
+      "yaw": 0,
+      "persistent_id": "mara"
+    },
+    {
+      "actor": "lab.orbital.ivo",
+      "at": [
+        4,
+        0,
+        -4
+      ],
+      "yaw": 0,
+      "persistent_id": "ivo"
+    },
+    {
+      "actor": "lab.orbital.sana",
+      "at": [
+        -4,
+        0,
+        -4
+      ],
+      "yaw": 0,
+      "persistent_id": "sana"
+    },
+    {
+      "prop": "lab.orbital.power",
+      "at": [
+        5,
+        0,
+        -3
+      ],
+      "yaw": 0,
+      "persistent_id": "power"
+    },
+    {
+      "prop": "lab.orbital.water",
+      "at": [
+        -5,
+        0,
+        -3
+      ],
+      "yaw": 0,
+      "persistent_id": "water"
+    },
+    {
+      "prop": "lab.orbital.council",
+      "at": [
+        0,
+        0,
+        5
+      ],
+      "yaw": 0,
+      "persistent_id": "council"
+    },
+    {
+      "item": "lab.orbital.seal",
+      "at": [
+        -9,
+        0,
+        6
+      ],
+      "yaw": 0,
+      "persistent_id": "seal"
+    },
+    {
+      "actor": "lab.orbital.rusk",
+      "at": [
+        -10,
+        0,
+        5
+      ],
+      "yaw": 0,
+      "persistent_id": "rusk"
+    },
+    {
+      "prop": "lab.orbital.coolant",
+      "at": [
+        3,
+        0,
+        3
+      ],
+      "yaw": 0,
+      "persistent_id": "coolant"
+    },
+    {
+      "prop": "lab.orbital.relay",
+      "at": [
+        -3,
+        0,
+        3
+      ],
+      "yaw": 0,
+      "persistent_id": "relay"
+    },
+    {
+      "item": "lab.orbital.manifest",
+      "at": [
+        -10,
+        0,
+        7
+      ],
+      "yaw": 0,
+      "persistent_id": "manifest"
+    }
   ]
 }

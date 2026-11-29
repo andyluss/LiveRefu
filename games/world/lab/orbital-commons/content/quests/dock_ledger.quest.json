@@ -1,0 +1,12 @@
+{
+  "id": "quest.orbital.dock_ledger",
+  "title": "loc:quest.dock_ledger.title",
+  "auto_start": true,
+  "objectives": [
+    { "kind": "talk", "target": "lab.orbital.rusk" },
+    { "kind": "acquire", "item": "lab.orbital.manifest" }
+  ],
+  "rewards": [
+    { "kind": "flag", "flag": "flag.orbital.dock_ledger", "value": true }
+  ]
+}

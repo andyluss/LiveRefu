@@ -27,5 +27,19 @@
   "dlg.sana.water": "水优先给水培。",
   "dlg.sana.long": "先保短期居民。",
   "dlg.sana.water_reply": "长期食物比短期舒适重要。记住这句话。",
-  "dlg.sana.long_reply": "短期也会变成长期，审计员。"
+  "dlg.sana.long_reply": "短期也会变成长期，审计员。",
+  "actor.rusk.name": "鲁斯克",
+  "faction.dock.name": "码头网络",
+  "item.manifest.name": "货运舱单",
+  "prop.coolant.name": "冷却回路",
+  "prop.relay.name": "信号继电",
+  "quest.dock_ledger.title": "码头的第二本账",
+  "toast.coolant_fixed": "冷却回路恢复，电池不会热失控。",
+  "toast.relay_fixed": "信号继电恢复，码头重新上线。",
+  "toast.no_fault": "这个回路目前没有报错。",
+  "dlg.rusk.intro": "审计员。公共环的账本很好看，码头的账本可不在这里。",
+  "dlg.rusk.ledger": "我要看货运舱单。",
+  "dlg.rusk.warn": "你最好别把所有人都写进报告。",
+  "dlg.rusk.ledger_reply": "舱单在环闸边。拿走它，但别假装你没看见。",
+  "dlg.rusk.warn_reply": "聪明。城市需要一点不被审计的缝隙。"
 }

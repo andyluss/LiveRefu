@@ -1,0 +1,7 @@
+{
+  "id": "lab.orbital.manifest",
+  "name": "loc:item.manifest.name",
+  "stack": 1,
+  "tags": ["audit", "dock", "orbital"],
+  "visual": null
+}

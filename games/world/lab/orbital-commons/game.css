@@ -162,3 +162,15 @@ html[data-theme="light"] .screen { background: radial-gradient(circle at 50% 40%
 }
 @media (max-width: 560px) { .rail.left { grid-template-columns: 1fr; } .policies { grid-template-columns: 1fr 1fr; } .stage { min-height: 56vh; } .cycle b { font-size: 24px; } }
 @media print { body { background: #fff; color: #000; } .top, .game, .foot, .space { display: none; } }
+
+.side-quests #side-quests { display: flex; flex-direction: column; gap: 6px; }
+.side-q { border-left: 2px solid var(--line2); padding-left: 7px; }
+.side-q b { display: block; color: var(--ink); font: 9px var(--mono); }
+.side-q span { display: block; color: var(--muted); font-size: 9px; }
+.side-q.done { opacity: .55; }
+.faults-panel #faults { display: flex; flex-direction: column; gap: 5px; }
+.fault { display: flex; justify-content: space-between; gap: 5px; font: 9px var(--mono); color: var(--faint); }
+.fault.active { color: var(--danger); }
+.fault.fixed { color: var(--green); }
+.fault.crisis { color: var(--amber); }
+@media (max-width: 920px) { .faults-panel, .side-quests { display: block; } }
