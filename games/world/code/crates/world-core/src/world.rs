@@ -81,6 +81,8 @@ pub struct Snapshot {
     pub zone_conditions: BTreeMap<String, ZoneCondition>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub zone_grids: BTreeMap<String, ZoneGridSnapshot>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub dispatch_usage: BTreeMap<String, f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_state: Option<String>,
 }
@@ -114,6 +116,7 @@ pub struct World {
     zone_pressure: BTreeMap<String, u32>,
     zone_conditions: BTreeMap<String, ZoneCondition>,
     zone_grids: BTreeMap<String, ZoneGridSnapshot>,
+    dispatch_usage: BTreeMap<String, f32>,
     pending_script_state: Option<String>,
     pub max_catchup: u32,
     pub interaction_range: f32,
@@ -156,6 +159,7 @@ impl World {
             zone_pressure: BTreeMap::new(),
             zone_conditions: BTreeMap::new(),
             zone_grids: BTreeMap::new(),
+            dispatch_usage: BTreeMap::new(),
             pending_script_state: None,
             max_catchup: 4,
             interaction_range: pack.world.interaction_range.unwrap_or(f32::INFINITY),
@@ -464,11 +468,26 @@ impl World {
         self.advance_npc_paths();
         self.update_systems();
         self.update_zone_grids();
+        self.reset_dispatch_usage();
         self.dispatch_zone_resources();
         self.expire_zone_conditions();
         self.update_zone_pressure();
         self.advance_inactive_zones();
         self.run_script_tick();
+    }
+
+    fn reset_dispatch_usage(&mut self) {
+        if self.spacetime.tick % 600 == 0 {
+            self.dispatch_usage.clear();
+        }
+    }
+
+    fn dispatch_key(from_zone: &str, to_zone: &str, resource: ResourceKind) -> String {
+        let kind = match resource {
+            ResourceKind::Power => "power",
+            ResourceKind::Water => "water",
+        };
+        format!("{from_zone}>{to_zone}:{kind}")
     }
 
     fn transfer_resource(
@@ -504,6 +523,16 @@ impl World {
         if moved <= 0.0 {
             return Err("源 Zone 资源不足".to_string());
         }
+        let key = Self::dispatch_key(from_zone, to_zone, resource);
+        let limit = match resource {
+            ResourceKind::Power => 10.0,
+            ResourceKind::Water => 4.0,
+        };
+        let used = self.dispatch_usage.get(&key).copied().unwrap_or(0.0);
+        if used + moved > limit {
+            return Err(format!("线路容量不足：本窗口已用 {used:.1}/{limit:.0}"));
+        }
+        self.dispatch_usage.insert(key, used + moved);
         let loss = moved * 0.05;
         let delivered = moved - loss;
         if let Some(grid) = self.zone_grids.get_mut(from_zone) {
@@ -552,6 +581,8 @@ impl World {
                 "loss": loss,
                 "automatic": automatic,
                 "factions": faction_changes,
+                "capacity": limit,
+                "remaining": (limit - (used + moved)).max(0.0),
             }),
         );
         Ok(())
@@ -1895,6 +1926,7 @@ impl World {
             zone_pressure: self.zone_pressure.clone(),
             zone_conditions: self.zone_conditions.clone(),
             zone_grids: self.zone_grids.clone(),
+            dispatch_usage: self.dispatch_usage.clone(),
             script_state: self.narrative.script_state(),
         }
     }
@@ -1938,6 +1970,7 @@ impl World {
         self.zone_pressure = snap.zone_pressure;
         self.zone_conditions = snap.zone_conditions;
         self.zone_grids = snap.zone_grids;
+        self.dispatch_usage = snap.dispatch_usage;
         self.pending_script_state = snap.script_state;
         self.events.clear();
         self.event_seq = 0;

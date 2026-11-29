@@ -6,6 +6,7 @@
 ## [未发布]
 
 ### 新增
+- **调度线路容量**：每对 Zone/资源每 600 tick 限电力 10 kWh、水 4 m³；超限拒绝；`resource_transferred` 带 capacity/remaining，UI 显示剩余额度。
 - **调度纳入 L4**：commons 自动互济按资源类型提升公共/码头/机务/水培派系 trust；`resource_transferred.factions` 进入事件/UI；手动调度不刷信任。
 - **跨 Zone 资源调度**：新增 `transfer_resource` 命令与审计按钮；commons 政策每 600 tick 自动互济，电力/水转移带 5% 损耗；事件 `resource_transferred` 支持 UI/存档。
 - **每 Zone 独立资源/局部电网**：ZoneDef 增加可选 `local_grid`（电池/水/光伏/风电/基础负载）；World 每 tick 更新、存档持久化；压力优先从当前 Zone 局部电网计算。

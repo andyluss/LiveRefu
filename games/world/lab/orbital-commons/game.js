@@ -14,6 +14,7 @@ const el = {
   batteryPct: document.getElementById("battery-pct"), batteryBar: document.getElementById("battery-bar"),
   zoneGridZone: document.getElementById("zone-grid-zone"), zoneGridBattery: document.getElementById("zone-grid-battery"),
   zoneGridWater: document.getElementById("zone-grid-water"), zoneGridLoad: document.getElementById("zone-grid-load"),
+  zoneGridLine: document.getElementById("zone-grid-line"),
   dispatchPower: document.getElementById("dispatch-power"), dispatchWater: document.getElementById("dispatch-water"),
   batteryValue: document.getElementById("battery-value"), waterPct: document.getElementById("water-pct"),
   waterBar: document.getElementById("water-bar"), waterValue: document.getElementById("water-value"),
@@ -702,11 +703,15 @@ function renderSystems() {
     el.zoneGridBattery.textContent = `${zBattery.toFixed(0)}%`;
     el.zoneGridWater.textContent = `${zWater.toFixed(0)}%`;
     el.zoneGridLoad.textContent = `${grid.load_kw.toFixed(0)} kW`;
+    const to = current.state.zone_id === "zone.orbital" ? "zone.orbital.lower" : "zone.orbital";
+    const used = Number(current.state.dispatch_usage?.[`${current.state.zone_id}>${to}:power`] ?? 0);
+    el.zoneGridLine.textContent = `${Math.max(0, 10 - used).toFixed(1)} kWh`;
   } else {
     el.zoneGridZone.textContent = "—";
     el.zoneGridBattery.textContent = "—";
     el.zoneGridWater.textContent = "—";
     el.zoneGridLoad.textContent = "—";
+    el.zoneGridLine.textContent = "—";
   }
   const ready = directiveReady();
   el.directiveLock.textContent = ready ? "可签署" : !heardAll() ? "需与三方交谈" : "需恢复电力/水";
