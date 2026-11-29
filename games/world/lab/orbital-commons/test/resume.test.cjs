@@ -1,0 +1,20 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { PreviewWorld } = require("../../../web/node-pkg/world_wasm.js");
+
+const text = fs.readFileSync(path.join(__dirname, "..", "pack.data"), "utf8");
+const world = new PreviewWorld(text);
+world.tick(16666);
+world.talk("player", "lab.orbital.mara");
+world.tick(16666);
+const saved = world.save_state();
+const resumed = new PreviewWorld(text);
+resumed.load_state(saved);
+resumed.command(JSON.stringify({ op: "emit", event: "orbital.resume" }));
+resumed.tick(16666);
+for (let i = 0; i < 2800; i++) resumed.tick(16666);
+const state = JSON.parse(resumed.state());
+assert.equal(state.state.flags["flag.orbital.fault.coolant"], true, "resumed save must rebuild fault timers");
+assert.ok(state.state.social.factions["faction.ringworks"].trust < 0);
+console.log("orbital resume PASS: save/load rebuilds fault chain");

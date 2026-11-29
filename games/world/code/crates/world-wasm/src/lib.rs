@@ -157,6 +157,24 @@ impl PreviewWorld {
     }
 
     /// 返回 `{ pack_id, pack_hash, final_hash, state: Snapshot, names, loc }`。
+    pub fn save_state(&self) -> Result<String, JsValue> {
+        let bytes = self
+            .world
+            .save_bytes()
+            .map_err(|e| JsValue::from_str(&format!("存档失败: {e}")))?;
+        String::from_utf8(bytes).map_err(|e| JsValue::from_str(&format!("存档编码失败: {e}")))
+    }
+
+    pub fn load_state(&mut self, saved: &str) -> Result<(), JsValue> {
+        let world = World::load_bytes(&self.pack, saved.as_bytes())
+            .map_err(|e| JsValue::from_str(&format!("读档失败: {e}")))?;
+        let mut world = world;
+        attach_script_host(&mut world, &self.pack)
+            .map_err(|e| JsValue::from_str(&format!("脚本宿主失败: {e}")))?;
+        self.world = world;
+        Ok(())
+    }
+
     pub fn state(&self) -> Result<String, JsValue> {
         let mut names: BTreeMap<String, String> = BTreeMap::new();
         for (id, actor) in &self.pack.actors {

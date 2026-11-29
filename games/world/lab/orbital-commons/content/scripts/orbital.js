@@ -15,13 +15,26 @@ function armFaults(ctx) {
   ctx.state.faultsArmed = true;
   const now = Number(ctx.tick) || 0;
   const at = (minutes) => Math.max(1, minutes * 60 - now);
-  ctx.after(at(45), [{ op: "emit", event: "orbital.fault.coolant" }]);
-  ctx.after(at(90), [{ op: "emit", event: "orbital.fault.relay" }]);
-  ctx.after(at(135), [{ op: "emit", event: "orbital.crisis.check" }]);
+  const flags = ctx.flags || {};
+  if (!flags["flag.orbital.fault.coolant"] && !flags["flag.orbital.fault.coolant_fixed"]) {
+    ctx.after(at(45), [{ op: "emit", event: "orbital.fault.coolant" }]);
+  }
+  if (!flags["flag.orbital.fault.relay"] && !flags["flag.orbital.fault.relay_fixed"]) {
+    ctx.after(at(90), [{ op: "emit", event: "orbital.fault.relay" }]);
+  }
+  if (!flags["flag.orbital.crisis"]) {
+    ctx.after(at(135), [{ op: "emit", event: "orbital.crisis.check" }]);
+  }
   return [];
 }
 
 function onEvent(ctx) {
+  if (ctx.event.kind === "orbital.resume") {
+    // Timers are intentionally not part of the world snapshot; rebuild the
+    // remaining deterministic fault schedule after a save/load.
+    ctx.state.faultsArmed = false;
+    return armFaults(ctx);
+  }
   const first = armFaults(ctx);
   if (ctx.event.kind === "orbital.fault.coolant") {
     return [{ op: "set_flag", flag: "flag.orbital.fault.coolant", value: true },

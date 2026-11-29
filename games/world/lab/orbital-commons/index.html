@@ -32,12 +32,13 @@
       <span><b>ORBITAL COMMONS</b><small>HELIX-9 / CIVIC AUDIT</small></span>
     </a>
     <div class="cycle">
-      <span class="eyebrow">CYCLE 01 · 长夜</span>
+      <span class="eyebrow"><span id="cycle-label">CYCLE 01</span> · 长夜</span>
       <b id="clock">18:00</b>
       <span id="phase">等待审计员</span>
     </div>
     <div class="top-actions">
       <a class="quiet-link" href="./docs/GAME_DESIGN.md">设计文档</a>
+      <button id="save" class="quiet-button" type="button">保存</button>
       <button id="pause" class="quiet-button" type="button">暂停</button>
       <button id="speed" class="quiet-button" type="button">×1</button>
       <div class="theme-switch" role="group" aria-label="主题">
@@ -91,7 +92,7 @@
         <p class="eyebrow">REFUWORLD LAB · HELIX-9</p>
         <h2>环带公社<br><em>ORBITAL COMMONS</em></h2>
         <p class="screen-copy">日冕放电后的第 6 小时。轨道城进入长夜，电力与水循环停摆，三个派系都在等你表态。你是外部审计员，不是工程师，也不是救世主。</p>
-        <div class="screen-actions"><button id="start" class="primary" type="button">进入环带 <kbd>↵</kbd></button></div>
+        <div class="screen-actions"><button id="start" class="primary" type="button">开始新周期 <kbd>↵</kbd></button><button id="continue" class="secondary" type="button" hidden>继续存档</button></div>
         <div class="screen-keys"><span>WASD / 点击移动</span><span>点击人物或设施</span><span>Space 暂停</span><span>R 重开</span></div>
       </div>
       <div id="end-screen" class="screen end" hidden>
@@ -99,7 +100,7 @@
         <h2 id="end-title">—</h2>
         <p id="end-copy" class="screen-copy"></p>
         <div id="end-factions" class="end-factions"></div>
-        <div class="screen-actions"><button id="again" class="primary" type="button">再来一轮</button><button id="review" class="secondary" type="button">查看城市</button></div>
+        <div class="screen-actions"><button id="next-cycle" class="primary" type="button">进入下一周期</button><button id="again" class="secondary" type="button">重开周期 01</button><button id="review" class="secondary" type="button">查看城市</button></div>
       </div>
     </section>
 

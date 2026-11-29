@@ -14,6 +14,8 @@ assert.ok(html.includes("ORBITAL COMMONS"));
 assert.ok(html.includes('data-theme-choice="system"'));
 assert.ok(!/https?:\/\//.test(html), "no external runtime assets");
 assert.ok(js.includes("world.set_system_policy") && js.includes("world.choose_dialogue"));
+assert.ok(html.includes('id="save"') && html.includes('id="continue"') && html.includes('id="next-cycle"'));
+assert.ok(js.includes("save_state") && js.includes("load_state") && js.includes("localStorage.setItem(SAVE_KEY"));
 assert.ok(js.includes("world.social_action") && js.includes("world.talk"));
 assert.ok(css.includes("@media print"));
 console.log("orbital static PASS");

@@ -24,11 +24,13 @@ const el = {
   toast: document.getElementById("toast"), hint: document.getElementById("hint"), sector: document.getElementById("sector"),
   dialogue: document.getElementById("dialogue"), dialogueSpeaker: document.getElementById("dialogue-speaker"),
   dialogueText: document.getElementById("dialogue-text"), dialogueChoices: document.getElementById("dialogue-choices"),
+  cycle: document.getElementById("cycle-label"), save: document.getElementById("save"),
   startScreen: document.getElementById("start-screen"), endScreen: document.getElementById("end-screen"),
   endTitle: document.getElementById("end-title"), endCopy: document.getElementById("end-copy"),
   endFactions: document.getElementById("end-factions"), start: document.getElementById("start"),
   sideQuests: document.getElementById("side-quests"), faults: document.getElementById("faults"),
-  again: document.getElementById("again"), review: document.getElementById("review"),
+  again: document.getElementById("again"), nextCycle: document.getElementById("next-cycle"),
+  continueButton: document.getElementById("continue"), review: document.getElementById("review"),
 };
 
 let world = null;
@@ -49,6 +51,12 @@ let dialogueClosed = false;
 let logs = [];
 let toastTimer = 0;
 let error = "";
+let cycle = 1;
+let saveAvailable = false;
+let lastSaveTick = -1;
+let lastSaveWall = 0;
+const SAVE_KEY = "orbital-commons.save.v1";
+const LEGACY_KEY = "orbital-commons.legacy.v1";
 let W = 900;
 let H = 700;
 let S = 30;
@@ -361,6 +369,134 @@ function advance(ticks) {
   } catch (e) { error = String(e); toast(error); }
 }
 
+function readSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw);
+    if (value?.version !== 1 || typeof value.state !== "string" || !value.cycle) return null;
+    return value;
+  } catch { return null; }
+}
+function saveGame(manual = false) {
+  if (!world || !started) return false;
+  const now = Date.now();
+  if (!manual && now - lastSaveWall < 1200) return false;
+  try {
+    const saved = world.save_state();
+    const payload = {
+      version: 1,
+      pack: pack.manifest.id,
+      cycle,
+      savedAt: now,
+      tick: current?.state?.tick ?? 0,
+      state: saved,
+      outcome: current?.state?.flags?.["flag.orbital.resolved"] ? outcome()[0] : null,
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    lastSaveTick = current?.state?.tick ?? 0;
+    lastSaveWall = now;
+    if (manual) toast(`周期 ${cycle} 已保存 · tick ${payload.tick}`);
+    return true;
+  } catch (e) {
+    if (manual) toast(`保存失败：${e}`);
+    return false;
+  }
+}
+function detectSave() {
+  const saved = readSave();
+  saveAvailable = Boolean(saved);
+  el.continueButton.hidden = !saveAvailable;
+  el.start.textContent = saveAvailable ? "开始新周期" : "开始新周期";
+  if (saved) el.cityNote.textContent = `检测到周期 ${saved.cycle} 存档（tick ${saved.tick}）。可以继续，或开始新周期。`;
+}
+function clearSave() {
+  try { localStorage.removeItem(SAVE_KEY); } catch {}
+  saveAvailable = false;
+  el.continueButton.hidden = true;
+}
+function continueGame() {
+  const saved = readSave();
+  if (!saved) { toast("没有可继续的存档"); return; }
+  try {
+    world.load_state(saved.state);
+    current = JSON.parse(world.state());
+    cycle = saved.cycle;
+    started = true;
+    paused = false;
+    ended = false;
+    activeDialogue = null;
+    dialogueClosed = false;
+    lastSaveTick = current.state.tick;
+    lastSaveWall = Date.now();
+    el.startScreen.hidden = true;
+    el.endScreen.hidden = true;
+    el.dialogue.hidden = true;
+    logs = [];
+    world.command(JSON.stringify({ op: "emit", event: "orbital.resume" }));
+    advance(1);
+    current = JSON.parse(world.state());
+    if (ended) el.endScreen.hidden = false;
+    toast(`继续周期 ${cycle} · tick ${current.state.tick}`);
+  } catch (e) {
+    toast(`读档失败：${e}`);
+    clearSave();
+  }
+}
+function startNewGame() {
+  try { localStorage.removeItem(SAVE_KEY); } catch {}
+  world.reset();
+  current = JSON.parse(world.state());
+  cycle = 1;
+  started = true;
+  paused = false;
+  ended = false;
+  selected = null;
+  activeDialogue = null;
+  dialogueClosed = false;
+  logs = [];
+  lastSaveTick = -1;
+  lastSaveWall = 0;
+  el.startScreen.hidden = true;
+  el.endScreen.hidden = true;
+  el.dialogue.hidden = true;
+  el.events.textContent = "—";
+  el.cityNote.textContent = "长夜不是天灾，是分配问题。";
+  toast("审计开始。先听三个人说话。");
+  saveGame(true);
+}
+function nextCycle() {
+  if (!current) return;
+  const prior = current.state.social;
+  const trust = Object.fromEntries(Object.entries(prior?.factions ?? {}).map(([id, f]) => [id, f.trust]));
+  const [title] = outcome();
+  try {
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({ cycle, outcome: title, trust, at: Date.now() }));
+  } catch {}
+  cycle += 1;
+  world.reset();
+  current = JSON.parse(world.state());
+  ended = false;
+  started = true;
+  paused = false;
+  selected = null;
+  activeDialogue = null;
+  dialogueClosed = false;
+  logs = [];
+  for (const [faction, value] of Object.entries(trust)) {
+    if (value) world.command(JSON.stringify({ op: "adjust_faction_trust", faction, delta: value }));
+  }
+  advance(1);
+  lastSaveTick = current.state.tick;
+  lastSaveWall = 0;
+  el.endScreen.hidden = true;
+  el.startScreen.hidden = true;
+  el.dialogue.hidden = true;
+  el.cityNote.textContent = `上一周期：${title}。派系信任被带入周期 ${cycle}。`;
+  toast(`周期 ${cycle} 开始 · 上一周期：${title}`);
+  saveGame(true);
+}
+
 function checkEnd() {
   if (!current || ended) return;
   if (current.state.flags?.["flag.orbital.resolved"]) return showEnd("resolved");
@@ -393,6 +529,7 @@ function showEnd(kind) {
   const social = current?.state?.social;
   el.endFactions.innerHTML = social ? Object.entries(social.factions).map(([id, f]) => `<span>${translate(f.name)} <b>${f.trust}</b></span>`).join("") + `<span>声望 <b>${social.reputation?.player ?? 0}</b></span>` : "";
   el.pause.textContent = "继续";
+  saveGame(true);
 }
 
 function renderDialogue() {
@@ -549,6 +686,7 @@ function updateHud() {
   if (!current) return;
   const s = current.state;
   el.clock.textContent = clockText(s.clock_minutes);
+  el.cycle.textContent = `CYCLE ${String(cycle).padStart(2, "0")}`;
   el.phase.textContent = s.flags?.["flag.orbital.resolved"] ? "指令已签署" : s.clock_minutes >= CYCLE_END ? "周期结束" : started ? "长夜进行中" : "等待审计员";
   const p = player();
   const sector = p ? sectorAt(p.transform.position[0], p.transform.position[2]) : null;
@@ -582,6 +720,7 @@ function frame(now) {
     while (acc >= TICK_US / 1000 && guard < 6) { advance(speed); acc -= TICK_US / 1000; guard++; }
     if (guard >= 6) acc = 0;
   }
+  if (started && !ended && current && current.state.tick - lastSaveTick >= 600) saveGame(false);
   draw(); updateHud();
 }
 
@@ -622,23 +761,12 @@ function setPolicy(policy) {
 }
 
 function startGame() {
-  started = true;
-  paused = false;
-  el.startScreen.hidden = true;
-  el.endScreen.hidden = true;
+  startNewGame();
   last = performance.now();
   acc = 0;
-  toast("审计开始。先听三个人说话。");
 }
 function resetGame() {
-  if (!world) return;
-  world.reset();
-  current = JSON.parse(world.state());
-  started = true; paused = false; ended = false; selected = null; activeDialogue = null; dialogueClosed = false;
-  logs = []; acc = 0; last = performance.now(); speed = 1; el.speed.textContent = "×1";
-  el.startScreen.hidden = true; el.endScreen.hidden = true; el.events.textContent = "—";
-  el.dialogue.hidden = true;
-  syncMove();
+  startNewGame();
 }
 function bind() {
   window.addEventListener("resize", resize);
@@ -675,6 +803,9 @@ function bind() {
   el.pause.addEventListener("click", () => { if (started && !ended) { paused = !paused; el.pause.textContent = paused ? "继续" : "暂停"; } });
   el.speed.addEventListener("click", () => { speed = speed === 1 ? 60 : speed === 60 ? 300 : 1; el.speed.textContent = `×${speed}`; });
   el.start.addEventListener("click", startGame);
+  el.continueButton.addEventListener("click", continueGame);
+  el.nextCycle.addEventListener("click", nextCycle);
+  el.save.addEventListener("click", () => saveGame(true));
   el.again.addEventListener("click", resetGame);
   el.review.addEventListener("click", () => { el.endScreen.hidden = true; paused = true; });
   document.querySelectorAll("[data-theme-choice]").forEach((b) => b.addEventListener("click", () => draw()));
@@ -690,6 +821,7 @@ async function boot() {
     await init();
     world = new PreviewWorld(text);
     current = JSON.parse(world.state());
+    detectSave();
     resize();
     bind();
     draw(); updateHud();

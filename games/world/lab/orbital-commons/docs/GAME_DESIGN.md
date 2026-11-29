@@ -236,6 +236,14 @@ Web 入口：`lab/orbital-commons/index.html`
 
 故障链用 ScriptHost `ctx.after` 排程，不给 L0/L2 加特殊分支。
 
+## 十三点七、跨周期与存档
+
+- **完整 world 存档**：`PreviewWorld.save_state()` / `load_state()` 包装 `World::save_bytes/load_bytes`；存档含 pack 校验、checksum、snapshot、脚本状态；
+- **localStorage**：自动每 600 tick（墙钟节流）保存，顶部「保存」按钮手动保存；开始页检测到存档时出现「继续存档」；
+- **定时器恢复**：timer 不进入 world snapshot；读档后页面发出 `orbital.resume`，脚本按当前 tick 重建未触发的故障节点；
+- **跨周期**：结算后「进入下一周期」重置世界，把上一周期派系 trust 通过 `adjust_faction_trust` 带入新周期；周期号显示在顶栏；
+- **新游戏**：清除当前存档，从周期 01 开始；旧 legacy 只留作展示记录。
+
 ## 十四、后续里程碑
 
 1. **M1 · 垂直切片**：当前目标；一轮 15–25 分钟可完成。

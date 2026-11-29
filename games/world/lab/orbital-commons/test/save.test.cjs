@@ -1,0 +1,22 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { PreviewWorld } = require("../../../web/node-pkg/world_wasm.js");
+
+const packText = fs.readFileSync(path.join(__dirname, "..", "pack.data"), "utf8");
+const world = new PreviewWorld(packText);
+world.tick(16666);
+world.talk("player", "lab.orbital.mara");
+world.tick(16666);
+world.set_system_policy("balance");
+world.tick(16666);
+const before = JSON.parse(world.state());
+const saved = world.save_state();
+assert.ok(saved.includes("format_version"));
+const restored = new PreviewWorld(packText);
+restored.load_state(saved);
+const after = JSON.parse(restored.state());
+assert.equal(after.final_hash, before.final_hash);
+assert.equal(after.state.tick, before.state.tick);
+assert.equal(after.state.flags["flag.orbital.outcome.balance"], before.state.flags["flag.orbital.outcome.balance"]);
+console.log("orbital save/load PASS");
