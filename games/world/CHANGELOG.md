@@ -128,6 +128,7 @@
 - **Demo 索引缩略图 404**：`web/demos.html` 改用本地 `web/images/demos/*.jpg`，避免从 `web/` 根目录服务时 `../docs/shots` 越界；README 统一从 `games/world` 根目录启动静态服务器。
 
 ### 变更
+- **HUB 架构页**：修正“L0–L3 必需”为“L0 底座、L1–L5 按玩法启用”；新增适合游戏/最小栈/不适用三块摘要，并链接 `docs/19`。
 - **W-004 拍板**：真实墙钟 `setTimeout` 明确不提供；timer 只按确定性 tick 调度，墙钟仅用于护栏/诊断。
 
 - **推荐方案定稿（待人类拍板）**：Rust 权威内核 + TypeScript 内容层 + 版本化 C ABI + 薄引擎适配器；
