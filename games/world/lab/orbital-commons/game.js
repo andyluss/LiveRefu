@@ -360,6 +360,7 @@ function drainEvents() {
     if (event.kind === "command_rejected") toast(event.data?.error ?? "指令被拒绝");
     if (event.kind === "zone_pressure") toast(`区域压力 ${event.data?.pressure ?? "?"}%${event.data?.resolved ? " · 已缓解" : ""}`);
     if (event.kind === "zone_event") toast(`区域事件：${event.data?.kind ?? "unknown"} · 压力 ${event.data?.pressure ?? "?"}%`);
+    if (event.kind === "grid_link_event") toast(event.data?.offline ? `联络线故障：${event.data?.link}` : `联络线恢复：${event.data?.link}`);
     if (event.kind === "resource_transferred") {
       const bump = event.data?.factions?.length ? ` · 派系 +${event.data.factions.length}` : "";
       toast(`资源调度：${event.data?.resource} ${Number(event.data?.delivered ?? 0).toFixed(1)}${event.data?.automatic ? "（自动）" : ""}${bump}`);
@@ -705,7 +706,9 @@ function renderSystems() {
     el.zoneGridLoad.textContent = `${grid.load_kw.toFixed(0)} kW`;
     const to = current.state.zone_id === "zone.orbital" ? "zone.orbital.lower" : "zone.orbital";
     const used = Number(current.state.dispatch_usage?.[`${current.state.zone_id}>${to}:power`] ?? 0);
-    el.zoneGridLine.textContent = `${Math.max(0, 10 - used).toFixed(1)} kWh`;
+    const link = current.state.grid_links?.[`${current.state.zone_id}>${to}`];
+    if (link?.offline) el.zoneGridLine.textContent = "OFFLINE";
+    else el.zoneGridLine.textContent = `${Math.max(0, 10 - used).toFixed(1)} kWh${link && link.capacity_factor < 1 ? " · 降级" : ""}`;
   } else {
     el.zoneGridZone.textContent = "—";
     el.zoneGridBattery.textContent = "—";

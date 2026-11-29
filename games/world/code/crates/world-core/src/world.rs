@@ -30,6 +30,13 @@ pub struct NpcPath {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct GridLinkSnapshot {
+    pub offline: bool,
+    pub until_tick: u64,
+    pub capacity_factor: f32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ZoneGridSnapshot {
     pub battery_kwh: f32,
     pub battery_capacity_kwh: f32,
@@ -83,6 +90,8 @@ pub struct Snapshot {
     pub zone_grids: BTreeMap<String, ZoneGridSnapshot>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub dispatch_usage: BTreeMap<String, f32>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub grid_links: BTreeMap<String, GridLinkSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_state: Option<String>,
 }
@@ -117,6 +126,7 @@ pub struct World {
     zone_conditions: BTreeMap<String, ZoneCondition>,
     zone_grids: BTreeMap<String, ZoneGridSnapshot>,
     dispatch_usage: BTreeMap<String, f32>,
+    grid_links: BTreeMap<String, GridLinkSnapshot>,
     pending_script_state: Option<String>,
     pub max_catchup: u32,
     pub interaction_range: f32,
@@ -160,6 +170,7 @@ impl World {
             zone_conditions: BTreeMap::new(),
             zone_grids: BTreeMap::new(),
             dispatch_usage: BTreeMap::new(),
+            grid_links: BTreeMap::new(),
             pending_script_state: None,
             max_catchup: 4,
             interaction_range: pack.world.interaction_range.unwrap_or(f32::INFINITY),
@@ -468,12 +479,60 @@ impl World {
         self.advance_npc_paths();
         self.update_systems();
         self.update_zone_grids();
+        self.update_grid_links();
         self.reset_dispatch_usage();
         self.dispatch_zone_resources();
         self.expire_zone_conditions();
+        self.expire_grid_links();
         self.update_zone_pressure();
         self.advance_inactive_zones();
         self.run_script_tick();
+    }
+
+    fn update_grid_links(&mut self) {
+        if self.spacetime.tick % 1800 != 0 {
+            return;
+        }
+        let ids: Vec<String> = self.pack.zones.keys().cloned().collect();
+        if ids.len() < 2 {
+            return;
+        }
+        let pair = ((self.spacetime.tick / 1800) as usize + ids.len() - 1) % ids.len();
+        let from = &ids[pair];
+        let to = &ids[(pair + 1) % ids.len()];
+        let key = format!("{from}>{to}");
+        let until = self.spacetime.tick.saturating_add(300);
+        self.grid_links.insert(
+            key.clone(),
+            GridLinkSnapshot {
+                offline: true,
+                until_tick: until,
+                capacity_factor: 0.5,
+            },
+        );
+        self.emit(
+            "grid_link_event",
+            None,
+            json!({"link": key, "offline": true, "until_tick": until, "factor": 0.5}),
+        );
+    }
+
+    fn expire_grid_links(&mut self) {
+        let tick = self.spacetime.tick;
+        let expired: Vec<String> = self
+            .grid_links
+            .iter()
+            .filter(|(_, link)| link.offline && link.until_tick <= tick)
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in expired {
+            self.grid_links.remove(&key);
+            self.emit(
+                "grid_link_event",
+                None,
+                json!({"link": key, "offline": false}),
+            );
+        }
     }
 
     fn reset_dispatch_usage(&mut self) {
@@ -524,13 +583,27 @@ impl World {
             return Err("源 Zone 资源不足".to_string());
         }
         let key = Self::dispatch_key(from_zone, to_zone, resource);
+        let link_key = format!("{from_zone}>{to_zone}");
+        let (factor, link_offline) = self
+            .grid_links
+            .get(&link_key)
+            .map(|link| {
+                (
+                    link.capacity_factor,
+                    link.offline && link.until_tick > self.spacetime.tick,
+                )
+            })
+            .unwrap_or((1.0, false));
+        if link_offline {
+            return Err(format!("联络线故障：{link_key} 暂不可用"));
+        }
         let limit = match resource {
             ResourceKind::Power => 10.0,
             ResourceKind::Water => 4.0,
-        };
+        } * factor;
         let used = self.dispatch_usage.get(&key).copied().unwrap_or(0.0);
         if used + moved > limit {
-            return Err(format!("线路容量不足：本窗口已用 {used:.1}/{limit:.0}"));
+            return Err(format!("线路容量不足：本窗口已用 {used:.1}/{limit:.1}"));
         }
         self.dispatch_usage.insert(key, used + moved);
         let loss = moved * 0.05;
@@ -583,6 +656,8 @@ impl World {
                 "factions": faction_changes,
                 "capacity": limit,
                 "remaining": (limit - (used + moved)).max(0.0),
+                "link": link_key,
+                "link_factor": factor,
             }),
         );
         Ok(())
@@ -1927,6 +2002,7 @@ impl World {
             zone_conditions: self.zone_conditions.clone(),
             zone_grids: self.zone_grids.clone(),
             dispatch_usage: self.dispatch_usage.clone(),
+            grid_links: self.grid_links.clone(),
             script_state: self.narrative.script_state(),
         }
     }
@@ -1971,6 +2047,7 @@ impl World {
         self.zone_conditions = snap.zone_conditions;
         self.zone_grids = snap.zone_grids;
         self.dispatch_usage = snap.dispatch_usage;
+        self.grid_links = snap.grid_links;
         self.pending_script_state = snap.script_state;
         self.events.clear();
         self.event_seq = 0;
