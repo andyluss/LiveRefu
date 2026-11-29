@@ -54,6 +54,8 @@ pub struct Snapshot {
     pub systems: Option<SystemsSnapshot>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub npc_paths: BTreeMap<String, NpcPath>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub zone_entities: BTreeMap<String, Vec<Entity>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_state: Option<String>,
 }
@@ -83,6 +85,7 @@ pub struct World {
     behavior_changes: Vec<BehaviorChange>,
     npc_paths: BTreeMap<String, NpcPath>,
     npc_stuck: BTreeMap<String, u32>,
+    zone_entities: BTreeMap<String, Vec<Entity>>,
     pending_script_state: Option<String>,
     pub max_catchup: u32,
     pub interaction_range: f32,
@@ -121,6 +124,7 @@ impl World {
             behavior_changes: Vec::new(),
             npc_paths: BTreeMap::new(),
             npc_stuck: BTreeMap::new(),
+            zone_entities: BTreeMap::new(),
             pending_script_state: None,
             max_catchup: 4,
             interaction_range: pack.world.interaction_range.unwrap_or(f32::INFINITY),
@@ -219,13 +223,22 @@ impl World {
         self.narrative.set_script_event_filter(kinds);
     }
 
-    fn load_zone(&mut self, pack: &Pack, zone_id: &str) -> Result<(), String> {
+    fn load_zone_geometry(&mut self, pack: &Pack, zone_id: &str) -> Result<(), String> {
         let zone = pack
             .zones
             .get(zone_id)
             .ok_or_else(|| format!("区域不存在: {zone_id}"))?;
         self.spacetime.zone_bounds = Some((zone.bounds.min, zone.bounds.max));
         self.spacetime.nav = zone.nav.as_ref().and_then(|id| pack.navs.get(id)).cloned();
+        Ok(())
+    }
+
+    fn load_zone(&mut self, pack: &Pack, zone_id: &str) -> Result<(), String> {
+        self.load_zone_geometry(pack, zone_id)?;
+        let zone = pack
+            .zones
+            .get(zone_id)
+            .ok_or_else(|| format!("区域不存在: {zone_id}"))?;
         for p in &zone.placements {
             let transform = Transform::new(p.at, p.yaw);
             let entity = if let Some(id) = &p.actor {
@@ -676,8 +689,9 @@ impl World {
         }
     }
 
-    /// Single-active-zone travel: keep the player/inventory, replace the
-    /// zone-local entity set, and rebuild bounds/nav for the target zone.
+    /// Single-active-zone travel: park the old zone's entities, restore the
+    /// target zone's cached entities (or spawn from content once), and rebuild
+    /// bounds/nav. Player, inventory and world state stay continuous.
     pub fn enter_zone(&mut self, zone_id: &str, x: f32, z: f32) -> Result<(), String> {
         if !x.is_finite() || !z.is_finite() {
             return Err("zone 入口坐标必须是有限数值".to_string());
@@ -685,13 +699,24 @@ impl World {
         if !self.pack.zones.contains_key(zone_id) {
             return Err(format!("区域不存在: {zone_id}"));
         }
+        if zone_id == self.zone_id {
+            if let Some(mut player) = self.entity_mut(self.player) {
+                player.transform.position = [x, 0.0, z];
+            }
+            return Ok(());
+        }
         let player_entity = self
             .entity(self.player)
             .map(Entity::from)
             .ok_or_else(|| "进入区域时缺少 player".to_string())?;
-        let mut store = crate::store::EntityStore::default();
-        store.from_entities(vec![player_entity]);
-        self.store = store;
+        let all = self.store.to_entities();
+        let parked: Vec<Entity> = all
+            .into_iter()
+            .filter(|entity| entity.id != self.player)
+            .collect();
+        let old_zone = self.zone_id.clone();
+        self.zone_entities.insert(old_zone, parked);
+
         self.zone_id = zone_id.to_string();
         self.spacetime.path.clear();
         self.spacetime.path_index = 0;
@@ -700,7 +725,17 @@ impl World {
         self.npc_stuck.clear();
         self.behavior_changes.clear();
         let pack = self.pack.clone();
-        self.load_zone(&pack, zone_id)?;
+        self.load_zone_geometry(&pack, zone_id)?;
+
+        let cached = self.zone_entities.remove(zone_id);
+        if let Some(cached) = cached {
+            let mut restored = vec![player_entity];
+            restored.extend(cached);
+            self.store.from_entities(restored);
+        } else {
+            self.store.from_entities(vec![player_entity]);
+            self.load_zone(&pack, zone_id)?;
+        }
         if let Some(mut player) = self.entity_mut(self.player) {
             player.transform.position = [x, 0.0, z];
         }
@@ -1371,6 +1406,7 @@ impl World {
             social: self.social.as_ref().map(Social::snapshot),
             systems: self.systems.as_ref().map(Systems::snapshot),
             npc_paths: self.npc_paths.clone(),
+            zone_entities: self.zone_entities.clone(),
             script_state: self.narrative.script_state(),
         }
     }
@@ -1410,6 +1446,7 @@ impl World {
         self.spacetime.path = snap.path;
         self.spacetime.path_index = snap.path_index;
         self.npc_paths = snap.npc_paths;
+        self.zone_entities = snap.zone_entities;
         self.pending_script_state = snap.script_state;
         self.events.clear();
         self.event_seq = 0;

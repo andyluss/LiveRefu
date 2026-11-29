@@ -251,9 +251,10 @@ Web 入口：`lab/orbital-commons/index.html`
 - `zone.orbital.lower`：20×12m 的下层脊环，独立 nav；
 - 上层气闸 `enter_zone` → 下层；下层回程梯 → 上层；
 - 新 NPC **Toma**（机务环）、中继电池、支线「下层中继」；
-- **单 active zone**：切换时保留玩家/背包/任务/flags/社会/系统状态，区内的 actor/道具/设施从内容包重建；
-- 存档记录 `zone_id`，读档时恢复对应 bounds/nav；
-- 当前不保留“离开区域时区内实体的位置/拾取状态”，这是后续多 Zone 持久化的边界。
+- **每 Zone 实体持久化**：离开时把非玩家实体缓存到 `zone_entities`，返回时恢复位置/门/拾取/actor 状态；
+- 首次进入才按内容包生成；之后不会重新刷出已拾取的道具；
+- 存档记录 `zone_id`、active entities 与 inactive zone caches；
+- 读档恢复对应 bounds/nav 和所有 Zone 缓存。
 
 ## 十四、后续里程碑
 

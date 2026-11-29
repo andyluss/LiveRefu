@@ -32,4 +32,13 @@ restoredState = JSON.parse(restored.state());
 assert.equal(restoredState.state.zone_id, "zone.orbital");
 assert.equal(restoredState.state.flags["flag.orbital.lower_returned"], true);
 assert.equal(restoredState.state.quests["quest.orbital.lower_run"].completed, true);
-console.log("orbital zones PASS: travel, lower quest, save/load in second zone");
+
+// Re-enter the lower zone: the picked relay cell must stay despawned.
+restored.interact("player", "lab.orbital.airlock");
+restored.tick(16666);
+restored.tick(16666);
+restoredState = JSON.parse(restored.state());
+assert.equal(restoredState.state.zone_id, "zone.orbital.lower");
+assert.ok(!restoredState.state.entities.some((e) => e.persistent_id === "relay_cell"), "picked item must not respawn");
+assert.ok(restoredState.state.entities.some((e) => e.persistent_id === "toma"), "lower NPC should be restored");
+console.log("orbital zones PASS: travel, lower quest, save/load and zone entity persistence");
