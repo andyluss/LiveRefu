@@ -1,4 +1,4 @@
-use crate::command::Command;
+use crate::command::{Command, ResourceKind};
 use crate::entity::{Collider, Door, Entity, EntityKind, Interactable, ItemStack, Transform};
 use crate::event::EventEnvelope;
 use crate::ids::EntityId;
@@ -464,10 +464,123 @@ impl World {
         self.advance_npc_paths();
         self.update_systems();
         self.update_zone_grids();
+        self.dispatch_zone_resources();
         self.expire_zone_conditions();
         self.update_zone_pressure();
         self.advance_inactive_zones();
         self.run_script_tick();
+    }
+
+    fn transfer_resource(
+        &mut self,
+        from_zone: &str,
+        to_zone: &str,
+        resource: ResourceKind,
+        amount: f32,
+        automatic: bool,
+    ) -> Result<(), String> {
+        if from_zone == to_zone {
+            return Err("源 Zone 与目标 Zone 相同".to_string());
+        }
+        if !amount.is_finite() || amount <= 0.0 {
+            return Err("转移量必须是正数".to_string());
+        }
+        let Some(from) = self.zone_grids.get(from_zone) else {
+            return Err(format!("源 Zone 没有 local_grid: {from_zone}"));
+        };
+        let Some(to_def) = self
+            .pack
+            .zones
+            .get(to_zone)
+            .and_then(|z| z.local_grid.as_ref())
+        else {
+            return Err(format!("目标 Zone 没有 local_grid: {to_zone}"));
+        };
+        let available = match resource {
+            ResourceKind::Power => from.battery_kwh,
+            ResourceKind::Water => from.water_m3,
+        };
+        let moved = amount.min(available);
+        if moved <= 0.0 {
+            return Err("源 Zone 资源不足".to_string());
+        }
+        let loss = moved * 0.05;
+        let delivered = moved - loss;
+        if let Some(grid) = self.zone_grids.get_mut(from_zone) {
+            match resource {
+                ResourceKind::Power => grid.battery_kwh = (grid.battery_kwh - moved).max(0.0),
+                ResourceKind::Water => grid.water_m3 = (grid.water_m3 - moved).max(0.0),
+            };
+        }
+        if let Some(grid) = self.zone_grids.get_mut(to_zone) {
+            match resource {
+                ResourceKind::Power => {
+                    grid.battery_kwh =
+                        (grid.battery_kwh + delivered).min(to_def.battery_kwh.max(1.0));
+                }
+                ResourceKind::Water => {
+                    grid.water_m3 = (grid.water_m3 + delivered).min(to_def.water_m3.max(1.0));
+                }
+            };
+        }
+        self.emit(
+            "resource_transferred",
+            None,
+            json!({
+                "from": from_zone,
+                "to": to_zone,
+                "resource": match resource { ResourceKind::Power => "power", ResourceKind::Water => "water" },
+                "amount": moved,
+                "delivered": delivered,
+                "loss": loss,
+                "automatic": automatic,
+            }),
+        );
+        Ok(())
+    }
+
+    fn dispatch_zone_resources(&mut self) {
+        if self.spacetime.tick % 600 != 0 {
+            return;
+        }
+        let policy = self
+            .systems
+            .as_ref()
+            .map(|systems| systems.snapshot().policy)
+            .unwrap_or_else(|| "balance".to_string());
+        if policy != "commons" {
+            return;
+        }
+        let ids: Vec<String> = self.zone_grids.keys().cloned().collect();
+        if ids.len() < 2 {
+            return;
+        }
+        for resource in [ResourceKind::Power, ResourceKind::Water] {
+            let mut ranked: Vec<(String, f32, f32)> = ids
+                .iter()
+                .filter_map(|id| {
+                    let grid = self.zone_grids.get(id)?;
+                    let (level, cap) = match resource {
+                        ResourceKind::Power => (grid.battery_kwh, grid.battery_capacity_kwh),
+                        ResourceKind::Water => (grid.water_m3, grid.water_capacity_m3),
+                    };
+                    Some((id.clone(), level / cap.max(1.0) * 100.0, cap))
+                })
+                .collect();
+            ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
+            let (Some(high), Some(low)) = (ranked.first(), ranked.last()) else {
+                continue;
+            };
+            if high.1 - low.1 < 5.0 {
+                continue;
+            }
+            let cap: f32 = match resource {
+                ResourceKind::Power => 5.0,
+                ResourceKind::Water => 2.0,
+            };
+            let amount = cap.min(low.2 * 0.2);
+            let _ = self.transfer_resource(&high.0, &low.0, resource, amount, true);
+        }
     }
 
     fn update_zone_grids(&mut self) {
@@ -1143,6 +1256,12 @@ impl World {
                 Ok(())
             }
             Command::EnterZone { zone, x, z } => self.enter_zone(&zone, x, z),
+            Command::TransferResource {
+                from_zone,
+                to_zone,
+                resource,
+                amount,
+            } => self.transfer_resource(&from_zone, &to_zone, resource, amount, false),
             Command::AdjustFactionTrust { faction, delta } => {
                 let Some(social) = self.social.as_mut() else {
                     return Err("当前内容包未启用 L4 社会层".to_string());

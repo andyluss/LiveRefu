@@ -14,6 +14,7 @@ const el = {
   batteryPct: document.getElementById("battery-pct"), batteryBar: document.getElementById("battery-bar"),
   zoneGridZone: document.getElementById("zone-grid-zone"), zoneGridBattery: document.getElementById("zone-grid-battery"),
   zoneGridWater: document.getElementById("zone-grid-water"), zoneGridLoad: document.getElementById("zone-grid-load"),
+  dispatchPower: document.getElementById("dispatch-power"), dispatchWater: document.getElementById("dispatch-water"),
   batteryValue: document.getElementById("battery-value"), waterPct: document.getElementById("water-pct"),
   waterBar: document.getElementById("water-bar"), waterValue: document.getElementById("water-value"),
   load: document.getElementById("load"), net: document.getElementById("net"), ai: document.getElementById("ai"),
@@ -358,6 +359,7 @@ function drainEvents() {
     if (event.kind === "command_rejected") toast(event.data?.error ?? "指令被拒绝");
     if (event.kind === "zone_pressure") toast(`区域压力 ${event.data?.pressure ?? "?"}%${event.data?.resolved ? " · 已缓解" : ""}`);
     if (event.kind === "zone_event") toast(`区域事件：${event.data?.kind ?? "unknown"} · 压力 ${event.data?.pressure ?? "?"}%`);
+    if (event.kind === "resource_transferred") toast(`资源调度：${event.data?.resource} ${Number(event.data?.delivered ?? 0).toFixed(1)}${event.data?.automatic ? "（自动）" : ""}`);
     if (event.kind === "quest_completed") toast(`任务完成：${event.data?.quest ?? ""}`);
     logs.push(`${String(current?.state?.tick ?? 0).padStart(5, "0")}  ${event.kind}${event.data?.text ? ` · ${event.data.text}` : ""}`);
     logs = logs.slice(-14);
@@ -377,6 +379,19 @@ function advance(ticks) {
     drainEvents();
     checkEnd();
   } catch (e) { error = String(e); toast(error); }
+}
+
+function dispatchResource(resource) {
+  if (!world || !started) return;
+  if (current?.state?.zone_id !== "zone.orbital" && current?.state?.zone_id !== "zone.orbital.lower") return;
+  const from = current.state.zone_id;
+  const to = from === "zone.orbital" ? "zone.orbital.lower" : "zone.orbital";
+  const amount = resource === "power" ? 5 : 2;
+  try {
+    world.command(JSON.stringify({ op: "transfer_resource", from_zone: from, to_zone: to, resource, amount }));
+    advance(1);
+    toast(`${from === "zone.orbital" ? "上层" : "下层"} → ${from === "zone.orbital" ? "下层" : "上层"}：调度 ${amount}${resource === "power" ? " kWh" : " m³"}`);
+  } catch (e) { toast(`调度失败：${e}`); }
 }
 
 function readSave() {
@@ -848,6 +863,8 @@ function bind() {
   el.continueButton.addEventListener("click", continueGame);
   el.nextCycle.addEventListener("click", nextCycle);
   el.save.addEventListener("click", () => saveGame(true));
+  el.dispatchPower.addEventListener("click", () => dispatchResource("power"));
+  el.dispatchWater.addEventListener("click", () => dispatchResource("water"));
   el.again.addEventListener("click", resetGame);
   el.review.addEventListener("click", () => { el.endScreen.hidden = true; paused = true; });
   document.querySelectorAll("[data-theme-choice]").forEach((b) => b.addEventListener("click", () => draw()));

@@ -1,6 +1,13 @@
 use crate::ids::EntityId;
 use serde::{Deserialize, Serialize};
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResourceKind {
+    Power,
+    Water,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Command {
@@ -81,5 +88,11 @@ pub enum Command {
         zone: String,
         x: f32,
         z: f32,
+    },
+    TransferResource {
+        from_zone: String,
+        to_zone: String,
+        resource: ResourceKind,
+        amount: f32,
     },
 }

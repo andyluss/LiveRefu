@@ -6,6 +6,7 @@
 ## [未发布]
 
 ### 新增
+- **跨 Zone 资源调度**：新增 `transfer_resource` 命令与审计按钮；commons 政策每 600 tick 自动互济，电力/水转移带 5% 损耗；事件 `resource_transferred` 支持 UI/存档。
 - **每 Zone 独立资源/局部电网**：ZoneDef 增加可选 `local_grid`（电池/水/光伏/风电/基础负载）；World 每 tick 更新、存档持久化；压力优先从当前 Zone 局部电网计算。
 - **压力事件反向影响**：`zone_pressure` 跨阈值后写入 ZoneCondition；brownout/vent/ration/repair 覆盖 NPC behavior，brownout/vent 临时关闭压力敏感泄放阀；事件 300 tick 后过期。
 - **非活动 Zone 资源压力**：新增 `zone_pressure` 快照/事件，由电池/水短缺累积 0–100；跨阈值发 `zone_pressure`，每 600 tick 发 `zone_event`；UI 显示当前区域压力。
