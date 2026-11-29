@@ -256,6 +256,7 @@ Web 入口：`lab/orbital-commons/index.html`
 - 存档记录 `zone_id`、active entities 与 inactive zone caches；
 - 读档恢复对应 bounds/nav 和所有 Zone 缓存；
 - **非活动 Zone 低频推进**：每 60 tick 更新缓存 actor 的日程/behavior，并按速度做粗略直线位移；不跑碰撞/A*；
+- **Zone 压力**：从全局电池/水短缺累积 0–100，每 60 tick 更新；跨 20/50% 发 `zone_pressure`，每 600 tick 发一次 `zone_event`；
 - 返回活动 Zone 时恢复路径/碰撞；L5 资源仍每 tick 全局演化。
 
 ## 十四、后续里程碑

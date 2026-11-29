@@ -354,6 +354,8 @@ function drainEvents() {
     }
     if (event.kind === "dialogue_ended") { if (activeDialogue) activeDialogue.ended = true; renderDialogue(); }
     if (event.kind === "command_rejected") toast(event.data?.error ?? "指令被拒绝");
+    if (event.kind === "zone_pressure") toast(`区域压力 ${event.data?.pressure ?? "?"}%${event.data?.resolved ? " · 已缓解" : ""}`);
+    if (event.kind === "zone_event") toast(`区域事件：${event.data?.kind ?? "unknown"} · 压力 ${event.data?.pressure ?? "?"}%`);
     if (event.kind === "quest_completed") toast(`任务完成：${event.data?.quest ?? ""}`);
     logs.push(`${String(current?.state?.tick ?? 0).padStart(5, "0")}  ${event.kind}${event.data?.text ? ` · ${event.data.text}` : ""}`);
     logs = logs.slice(-14);
@@ -612,6 +614,8 @@ function renderFaults() {
   if (flags["flag.orbital.assembly"]) {
     rows.push(`<div class="fault ${flags["flag.orbital.assembly_convened"] ? "fixed" : "active"}"><span>派系大会</span><b>${flags["flag.orbital.assembly_convened"] ? "已召开" : "待议事"}</b></div>`);
   }
+  const pressure = current?.state?.zone_pressure?.[current.state.zone_id] ?? 0;
+  rows.push(`<div class="fault ${pressure >= 50 ? "active" : pressure > 0 ? "crisis" : "fixed"}"><span>区域压力</span><b>${pressure}%</b></div>`);
   if (flags["flag.orbital.crisis"]) rows.push(`<div class="fault crisis"><span>连锁故障</span><b>降级运行</b></div>`);
   el.faults.innerHTML = rows.join("");
 }

@@ -1,0 +1,23 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { PreviewWorld } = require("../../../web/node-pkg/world_wasm.js");
+
+const text = fs.readFileSync(path.join(__dirname, "..", "pack.data"), "utf8");
+const world = new PreviewWorld(text);
+world.tick(16666);
+world.interact("player", "lab.orbital.airlock");
+world.tick(16666);
+world.interact("player", "lab.orbital.return_lift");
+world.tick(16666);
+for (let i = 0; i < 1300; i++) world.tick(16666);
+const state = JSON.parse(world.state());
+assert.ok((state.state.zone_pressure?.["zone.orbital.lower"] ?? 0) >= 20, "inactive zone pressure should rise");
+const events = JSON.parse(world.poll_events());
+assert.ok(events.some((e) => e.kind === "zone_pressure" && e.data.zone === "zone.orbital.lower"));
+const saved = world.save_state();
+const restored = new PreviewWorld(text);
+restored.load_state(saved);
+const restoredState = JSON.parse(restored.state());
+assert.equal(restoredState.state.zone_pressure["zone.orbital.lower"], state.state.zone_pressure["zone.orbital.lower"]);
+console.log("orbital pressure PASS: inactive pressure/events, save/load");

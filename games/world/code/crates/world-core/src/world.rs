@@ -56,6 +56,8 @@ pub struct Snapshot {
     pub npc_paths: BTreeMap<String, NpcPath>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub zone_entities: BTreeMap<String, Vec<Entity>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub zone_pressure: BTreeMap<String, u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_state: Option<String>,
 }
@@ -86,6 +88,7 @@ pub struct World {
     npc_paths: BTreeMap<String, NpcPath>,
     npc_stuck: BTreeMap<String, u32>,
     zone_entities: BTreeMap<String, Vec<Entity>>,
+    zone_pressure: BTreeMap<String, u32>,
     pending_script_state: Option<String>,
     pub max_catchup: u32,
     pub interaction_range: f32,
@@ -125,6 +128,7 @@ impl World {
             npc_paths: BTreeMap::new(),
             npc_stuck: BTreeMap::new(),
             zone_entities: BTreeMap::new(),
+            zone_pressure: BTreeMap::new(),
             pending_script_state: None,
             max_catchup: 4,
             interaction_range: pack.world.interaction_range.unwrap_or(f32::INFINITY),
@@ -432,8 +436,95 @@ impl World {
         self.update_schedules();
         self.advance_npc_paths();
         self.update_systems();
+        self.update_zone_pressure();
         self.advance_inactive_zones();
         self.run_script_tick();
+    }
+
+    /// Zone-level pressure is derived from the global L5 shortfall. It is a
+    /// cheap, deterministic signal for inactive zones, not a second resource sim.
+    fn update_zone_pressure(&mut self) {
+        if self.spacetime.tick % 60 != 0 || self.systems.is_none() {
+            return;
+        }
+        let Some(systems) = self.systems.as_ref().map(Systems::snapshot) else {
+            return;
+        };
+        let battery_pct = if self
+            .pack
+            .world
+            .systems
+            .as_ref()
+            .map(|d| d.battery_kwh)
+            .unwrap_or(0.0)
+            > 0.0
+        {
+            systems.battery_kwh / self.pack.world.systems.as_ref().unwrap().battery_kwh * 100.0
+        } else {
+            0.0
+        };
+        let water_pct = if self
+            .pack
+            .world
+            .systems
+            .as_ref()
+            .map(|d| d.water_m3)
+            .unwrap_or(0.0)
+            > 0.0
+        {
+            systems.water_m3 / self.pack.world.systems.as_ref().unwrap().water_m3 * 100.0
+        } else {
+            0.0
+        };
+        let stress = if battery_pct < 10.0 || water_pct < 10.0 {
+            2u32
+        } else if battery_pct < 25.0 || water_pct < 25.0 {
+            1u32
+        } else {
+            0u32
+        };
+        let zones: Vec<String> = self.pack.zones.keys().cloned().collect();
+        for zone_id in zones {
+            let previous = self.zone_pressure.get(&zone_id).copied().unwrap_or(0);
+            let next = if stress > 0 {
+                previous.saturating_add(stress)
+            } else {
+                previous.saturating_sub(1)
+            }
+            .min(100);
+            self.zone_pressure.insert(zone_id.clone(), next);
+            if previous < 20 && next >= 20 {
+                self.emit(
+                    "zone_pressure",
+                    None,
+                    json!({"zone": zone_id, "pressure": next, "level": 20}),
+                );
+            }
+            if previous < 50 && next >= 50 {
+                self.emit(
+                    "zone_pressure",
+                    None,
+                    json!({"zone": zone_id, "pressure": next, "level": 50}),
+                );
+            }
+            if previous >= 20 && next < 20 {
+                self.emit(
+                    "zone_pressure",
+                    None,
+                    json!({"zone": zone_id, "pressure": next, "level": 0, "resolved": true}),
+                );
+            }
+            if next > 0 && self.spacetime.tick % 600 == 0 {
+                let kinds = ["vent", "ration", "repair-drone", "brownout"];
+                let kind =
+                    kinds[((self.spacetime.tick / 600) as usize + zone_id.len()) % kinds.len()];
+                self.emit(
+                    "zone_event",
+                    None,
+                    json!({"zone": zone_id, "kind": kind, "pressure": next}),
+                );
+            }
+        }
     }
 
     /// Low-frequency background simulation for parked zones. Actor behavior
@@ -1460,6 +1551,7 @@ impl World {
             systems: self.systems.as_ref().map(Systems::snapshot),
             npc_paths: self.npc_paths.clone(),
             zone_entities: self.zone_entities.clone(),
+            zone_pressure: self.zone_pressure.clone(),
             script_state: self.narrative.script_state(),
         }
     }
@@ -1500,6 +1592,7 @@ impl World {
         self.spacetime.path_index = snap.path_index;
         self.npc_paths = snap.npc_paths;
         self.zone_entities = snap.zone_entities;
+        self.zone_pressure = snap.zone_pressure;
         self.pending_script_state = snap.script_state;
         self.events.clear();
         self.event_seq = 0;
