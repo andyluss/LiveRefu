@@ -16,4 +16,13 @@ world.command(JSON.stringify({ op: "transfer_resource", from_zone: "zone.orbital
 world.tick(16666);
 state = JSON.parse(world.state());
 assert.ok(state.state.zone_grids["zone.orbital.lower"].battery_kwh > 0);
-console.log("orbital link PASS: fault blocks dispatch, recovery restores it");
+const repaired = new PreviewWorld(text);
+for (let i = 0; i < 1801; i++) repaired.tick(16666);
+const beforeRepair = JSON.parse(repaired.state()).state.zone_grids["zone.orbital"].battery_kwh;
+repaired.command(JSON.stringify({ op: "repair_grid_link", link: "zone.orbital>zone.orbital.lower" }));
+repaired.tick(16666);
+const repairedState = JSON.parse(repaired.state());
+assert.ok(!repairedState.state.grid_links?.["zone.orbital>zone.orbital.lower"]);
+assert.ok(repairedState.state.zone_grids["zone.orbital"].battery_kwh < beforeRepair);
+assert.ok(JSON.parse(repaired.poll_events()).some((e) => e.kind === "grid_link_event" && e.data.repaired));
+console.log("orbital link PASS: fault blocks dispatch, recovery and repair restore it");

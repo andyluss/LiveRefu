@@ -6,6 +6,7 @@
 ## [未发布]
 
 ### 新增
+- **联络线抢修**：`repair_grid_link` 命令；消耗当前 Zone 2 kWh、提升机务 trust、立即恢复故障线路；UI 提供抢修按钮。
 - **联络线故障/降级**：每 1800 tick 轮换一条 Zone 联络线故障 300 tick；故障期间调度拒绝、容量降为 50%；UI 显示 OFFLINE/降级。
 - **调度线路容量**：每对 Zone/资源每 600 tick 限电力 10 kWh、水 4 m³；超限拒绝；`resource_transferred` 带 capacity/remaining，UI 显示剩余额度。
 - **调度纳入 L4**：commons 自动互济按资源类型提升公共/码头/机务/水培派系 trust；`resource_transferred.factions` 进入事件/UI；手动调度不刷信任。

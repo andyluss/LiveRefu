@@ -180,3 +180,6 @@ html[data-theme="light"] .screen { background: radial-gradient(circle at 50% 40%
 .dispatch { display:flex; gap:6px; margin-top:8px; }
 .dispatch button { flex:1; font:inherit; font-size:10px; padding:5px 4px; border:1px solid var(--line); background:transparent; color:var(--muted); cursor:pointer; }
 .dispatch button:hover { color:var(--amber); border-color:var(--amber); }
+
+.repair-link { width:100%; margin-top:6px; font:inherit; font-size:10px; padding:5px; border:1px solid rgba(255,109,158,.5); background:transparent; color:var(--danger); cursor:pointer; }
+.repair-link:hover { background:rgba(255,109,158,.08); }

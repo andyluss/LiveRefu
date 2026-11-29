@@ -535,6 +535,35 @@ impl World {
         }
     }
 
+    fn repair_grid_link(&mut self, link: &str) -> Result<(), String> {
+        let Some(state) = self.grid_links.get(link) else {
+            return Err(format!("联络线不存在或未故障: {link}"));
+        };
+        if !state.offline || state.until_tick <= self.spacetime.tick {
+            return Err(format!("联络线未处于故障状态: {link}"));
+        }
+        let Some(grid) = self.zone_grids.get_mut(&self.zone_id) else {
+            return Err("当前 Zone 没有 local_grid，无法抢修".to_string());
+        };
+        if grid.battery_kwh < 2.0 {
+            return Err("抢修需要当前 Zone 至少 2 kWh".to_string());
+        }
+        grid.battery_kwh -= 2.0;
+        let until = state.until_tick;
+        self.grid_links.remove(link);
+        if let Some(social) = self.social.as_mut() {
+            if let Ok(events) = social.adjust_faction_trust("faction.ringworks", 1) {
+                self.apply_social(events);
+            }
+        }
+        self.emit(
+            "grid_link_event",
+            None,
+            json!({"link": link, "offline": false, "repaired": true, "cost_kwh": 2.0, "was_until_tick": until}),
+        );
+        Ok(())
+    }
+
     fn reset_dispatch_usage(&mut self) {
         if self.spacetime.tick % 600 == 0 {
             self.dispatch_usage.clear();
@@ -1386,6 +1415,7 @@ impl World {
                 resource,
                 amount,
             } => self.transfer_resource(&from_zone, &to_zone, resource, amount, false),
+            Command::RepairGridLink { link } => self.repair_grid_link(&link),
             Command::AdjustFactionTrust { faction, delta } => {
                 let Some(social) = self.social.as_mut() else {
                     return Err("当前内容包未启用 L4 社会层".to_string());

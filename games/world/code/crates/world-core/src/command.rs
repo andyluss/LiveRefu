@@ -95,4 +95,7 @@ pub enum Command {
         resource: ResourceKind,
         amount: f32,
     },
+    RepairGridLink {
+        link: String,
+    },
 }

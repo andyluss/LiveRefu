@@ -16,6 +16,7 @@ const el = {
   zoneGridWater: document.getElementById("zone-grid-water"), zoneGridLoad: document.getElementById("zone-grid-load"),
   zoneGridLine: document.getElementById("zone-grid-line"),
   dispatchPower: document.getElementById("dispatch-power"), dispatchWater: document.getElementById("dispatch-water"),
+  repairLink: document.getElementById("repair-link"),
   batteryValue: document.getElementById("battery-value"), waterPct: document.getElementById("water-pct"),
   waterBar: document.getElementById("water-bar"), waterValue: document.getElementById("water-value"),
   load: document.getElementById("load"), net: document.getElementById("net"), ai: document.getElementById("ai"),
@@ -360,7 +361,7 @@ function drainEvents() {
     if (event.kind === "command_rejected") toast(event.data?.error ?? "指令被拒绝");
     if (event.kind === "zone_pressure") toast(`区域压力 ${event.data?.pressure ?? "?"}%${event.data?.resolved ? " · 已缓解" : ""}`);
     if (event.kind === "zone_event") toast(`区域事件：${event.data?.kind ?? "unknown"} · 压力 ${event.data?.pressure ?? "?"}%`);
-    if (event.kind === "grid_link_event") toast(event.data?.offline ? `联络线故障：${event.data?.link}` : `联络线恢复：${event.data?.link}`);
+    if (event.kind === "grid_link_event") toast(event.data?.offline ? `联络线故障：${event.data?.link}` : event.data?.repaired ? `联络线已抢修：${event.data?.link}` : `联络线恢复：${event.data?.link}`);
     if (event.kind === "resource_transferred") {
       const bump = event.data?.factions?.length ? ` · 派系 +${event.data.factions.length}` : "";
       toast(`资源调度：${event.data?.resource} ${Number(event.data?.delivered ?? 0).toFixed(1)}${event.data?.automatic ? "（自动）" : ""}${bump}`);
@@ -397,6 +398,16 @@ function dispatchResource(resource) {
     advance(1);
     toast(`${from === "zone.orbital" ? "上层" : "下层"} → ${from === "zone.orbital" ? "下层" : "上层"}：调度 ${amount}${resource === "power" ? " kWh" : " m³"}`);
   } catch (e) { toast(`调度失败：${e}`); }
+}
+
+function repairLink() {
+  if (!world || !started) return;
+  const zoneId = current?.state?.zone_id;
+  const fault = Object.entries(current?.state?.grid_links ?? {}).find(([key, value]) => value.offline && key.split(">").includes(zoneId));
+  if (!fault) { toast("当前没有可抢修的联络线"); return; }
+  world.command(JSON.stringify({ op: "repair_grid_link", link: fault[0] }));
+  advance(1);
+  toast(`联络线已抢修：${fault[0]}`);
 }
 
 function readSave() {
@@ -706,9 +717,13 @@ function renderSystems() {
     el.zoneGridLoad.textContent = `${grid.load_kw.toFixed(0)} kW`;
     const to = current.state.zone_id === "zone.orbital" ? "zone.orbital.lower" : "zone.orbital";
     const used = Number(current.state.dispatch_usage?.[`${current.state.zone_id}>${to}:power`] ?? 0);
-    const link = current.state.grid_links?.[`${current.state.zone_id}>${to}`];
+    const direct = current.state.grid_links?.[`${current.state.zone_id}>${to}`];
+    const reverse = current.state.grid_links?.[`${to}>${current.state.zone_id}`];
+    const link = direct ?? reverse;
     if (link?.offline) el.zoneGridLine.textContent = "OFFLINE";
     else el.zoneGridLine.textContent = `${Math.max(0, 10 - used).toFixed(1)} kWh${link && link.capacity_factor < 1 ? " · 降级" : ""}`;
+    const fault = Object.entries(current.state.grid_links ?? {}).find(([key, value]) => value.offline && key.split(">").includes(current.state.zone_id));
+    el.repairLink.hidden = !fault;
   } else {
     el.zoneGridZone.textContent = "—";
     el.zoneGridBattery.textContent = "—";
@@ -876,6 +891,7 @@ function bind() {
   el.save.addEventListener("click", () => saveGame(true));
   el.dispatchPower.addEventListener("click", () => dispatchResource("power"));
   el.dispatchWater.addEventListener("click", () => dispatchResource("water"));
+  el.repairLink.addEventListener("click", repairLink);
   el.again.addEventListener("click", resetGame);
   el.review.addEventListener("click", () => { el.endScreen.hidden = true; paused = true; });
   document.querySelectorAll("[data-theme-choice]").forEach((b) => b.addEventListener("click", () => draw()));
