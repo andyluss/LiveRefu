@@ -30,6 +30,14 @@ pub struct NpcPath {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ZoneCondition {
+    pub event: String,
+    pub behavior: String,
+    pub facilities_offline: bool,
+    pub until_tick: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Snapshot {
     pub tick: u64,
     pub clock_minutes: u32,
@@ -58,6 +66,8 @@ pub struct Snapshot {
     pub zone_entities: BTreeMap<String, Vec<Entity>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub zone_pressure: BTreeMap<String, u32>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub zone_conditions: BTreeMap<String, ZoneCondition>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_state: Option<String>,
 }
@@ -89,6 +99,7 @@ pub struct World {
     npc_stuck: BTreeMap<String, u32>,
     zone_entities: BTreeMap<String, Vec<Entity>>,
     zone_pressure: BTreeMap<String, u32>,
+    zone_conditions: BTreeMap<String, ZoneCondition>,
     pending_script_state: Option<String>,
     pub max_catchup: u32,
     pub interaction_range: f32,
@@ -129,6 +140,7 @@ impl World {
             npc_stuck: BTreeMap::new(),
             zone_entities: BTreeMap::new(),
             zone_pressure: BTreeMap::new(),
+            zone_conditions: BTreeMap::new(),
             pending_script_state: None,
             max_catchup: 4,
             interaction_range: pack.world.interaction_range.unwrap_or(f32::INFINITY),
@@ -436,9 +448,58 @@ impl World {
         self.update_schedules();
         self.advance_npc_paths();
         self.update_systems();
+        self.expire_zone_conditions();
         self.update_zone_pressure();
         self.advance_inactive_zones();
         self.run_script_tick();
+    }
+
+    fn expire_zone_conditions(&mut self) {
+        let tick = self.spacetime.tick;
+        self.zone_conditions
+            .retain(|_, condition| condition.until_tick > tick);
+    }
+
+    fn apply_zone_condition(&mut self, zone_id: &str, kind: &str, pressure: u32) {
+        let (behavior, facilities_offline) = match kind {
+            "brownout" => ("shelter", true),
+            "vent" => ("evacuate", true),
+            "ration" => ("ration", false),
+            "repair-drone" => ("repair", false),
+            _ => ("shelter", false),
+        };
+        self.zone_conditions.insert(
+            zone_id.to_string(),
+            ZoneCondition {
+                event: kind.to_string(),
+                behavior: behavior.to_string(),
+                facilities_offline,
+                until_tick: self.spacetime.tick.saturating_add(300),
+            },
+        );
+        if zone_id == self.zone_id {
+            self.npc_paths.clear();
+            let actors: Vec<EntityId> = self
+                .store
+                .to_entities()
+                .iter()
+                .filter(|entity| entity.kind == EntityKind::Actor)
+                .map(|entity| entity.id)
+                .collect();
+            for id in actors {
+                if let Some(mut entity) = self.entity_mut(id) {
+                    *entity.behavior = Some(behavior.to_string());
+                }
+            }
+        }
+        if let Some(entities) = self.zone_entities.get_mut(zone_id) {
+            for entity in entities.iter_mut() {
+                if entity.kind == EntityKind::Actor {
+                    entity.behavior = Some(behavior.to_string());
+                }
+            }
+        }
+        let _ = pressure;
     }
 
     /// Zone-level pressure is derived from the global L5 shortfall. It is a
@@ -518,10 +579,17 @@ impl World {
                 let kinds = ["vent", "ration", "repair-drone", "brownout"];
                 let kind =
                     kinds[((self.spacetime.tick / 600) as usize + zone_id.len()) % kinds.len()];
+                self.apply_zone_condition(&zone_id, kind, next);
                 self.emit(
                     "zone_event",
                     None,
-                    json!({"zone": zone_id, "kind": kind, "pressure": next}),
+                    json!({
+                        "zone": zone_id,
+                        "kind": kind,
+                        "pressure": next,
+                        "behavior": self.zone_conditions.get(&zone_id).map(|c| c.behavior.clone()),
+                        "facilities_offline": self.zone_conditions.get(&zone_id).map(|c| c.facilities_offline).unwrap_or(false),
+                    }),
                 );
             }
         }
@@ -544,9 +612,16 @@ impl World {
             let Some(mut entities) = self.zone_entities.remove(&zone_id) else {
                 continue;
             };
+            let condition = self.zone_conditions.get(&zone_id).cloned();
             for entity in entities.iter_mut() {
                 if entity.kind != EntityKind::Actor {
                     continue;
+                }
+                if let Some(condition) = condition.as_ref() {
+                    if condition.until_tick > self.spacetime.tick {
+                        entity.behavior = Some(condition.behavior.clone());
+                        continue;
+                    }
                 }
                 let Some(schedule) = entity.schedule.as_deref() else {
                     continue;
@@ -645,6 +720,13 @@ impl World {
             self.store.schedules(),
             &mut changes,
         );
+        if let Some(condition) = self.zone_conditions.get(&self.zone_id) {
+            if condition.until_tick > self.spacetime.tick {
+                changes.clear();
+                self.behavior_changes = changes;
+                return;
+            }
+        }
         for change in &changes {
             if let Some(entity) = self.entity_mut(change.id) {
                 *entity.behavior = Some(change.behavior.clone());
@@ -1136,6 +1218,21 @@ impl World {
 
     fn command_interact(&mut self, actor: EntityId, target: EntityId) -> Result<(), String> {
         self.ensure_interaction_range(actor, target)?;
+        if let Some(condition) = self.zone_conditions.get(&self.zone_id) {
+            if condition.until_tick > self.spacetime.tick && condition.facilities_offline {
+                let blocked = self
+                    .entity(target)
+                    .map(|entity| {
+                        entity.kind == EntityKind::Prop
+                            && entity.tags.iter().any(|tag| tag == "pressure")
+                            && !entity.tags.iter().any(|tag| tag == "travel")
+                    })
+                    .unwrap_or(false);
+                if blocked {
+                    return Err("区域设施离线：等待压力事件结束".to_string());
+                }
+            }
+        }
         let actor_entity = self
             .entity(actor)
             .map(Entity::from)
@@ -1552,6 +1649,7 @@ impl World {
             npc_paths: self.npc_paths.clone(),
             zone_entities: self.zone_entities.clone(),
             zone_pressure: self.zone_pressure.clone(),
+            zone_conditions: self.zone_conditions.clone(),
             script_state: self.narrative.script_state(),
         }
     }
@@ -1593,6 +1691,7 @@ impl World {
         self.npc_paths = snap.npc_paths;
         self.zone_entities = snap.zone_entities;
         self.zone_pressure = snap.zone_pressure;
+        self.zone_conditions = snap.zone_conditions;
         self.pending_script_state = snap.script_state;
         self.events.clear();
         self.event_seq = 0;

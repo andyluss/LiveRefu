@@ -3,7 +3,13 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const { PreviewWorld } = require("../../../web/node-pkg/world_wasm.js");
 
-const text = fs.readFileSync(path.join(__dirname, "..", "pack.data"), "utf8");
+const source = fs.readFileSync(path.join(__dirname, "..", "pack.data"), "utf8");
+const healthy = JSON.parse(source);
+healthy.world.systems.battery_kwh = 240;
+healthy.world.systems.initial_battery_kwh = 240;
+healthy.world.systems.water_m3 = 400;
+healthy.world.systems.initial_water_m3 = 400;
+const text = JSON.stringify(healthy);
 const world = new PreviewWorld(text);
 world.tick(16666);
 world.interact("player", "lab.orbital.airlock");

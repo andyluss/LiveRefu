@@ -23,6 +23,7 @@ node "$ROOT/lab/orbital-commons/test/resume.test.cjs"
 node "$ROOT/lab/orbital-commons/test/zone.test.cjs"
 node "$ROOT/lab/orbital-commons/test/inactive_zone.test.cjs"
 node "$ROOT/lab/orbital-commons/test/zone_pressure.test.cjs"
+node "$ROOT/lab/orbital-commons/test/zone_condition.test.cjs"
 "$CODE/run.sh" run -q -p world-cli -- content-test --pack "$ROOT/lab/orbital-commons/content"
 
 echo "== 0. TypeScript 类型检查 =="

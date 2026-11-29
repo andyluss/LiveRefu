@@ -616,6 +616,10 @@ function renderFaults() {
   }
   const pressure = current?.state?.zone_pressure?.[current.state.zone_id] ?? 0;
   rows.push(`<div class="fault ${pressure >= 50 ? "active" : pressure > 0 ? "crisis" : "fixed"}"><span>区域压力</span><b>${pressure}%</b></div>`);
+  const condition = current?.state?.zone_conditions?.[current.state.zone_id];
+  if (condition) {
+    rows.push(`<div class="fault ${condition.facilities_offline ? "active" : "crisis"}"><span>区域状态</span><b>${condition.event} · ${condition.behavior}${condition.facilities_offline ? " · 设施离线" : ""}</b></div>`);
+  }
   if (flags["flag.orbital.crisis"]) rows.push(`<div class="fault crisis"><span>连锁故障</span><b>降级运行</b></div>`);
   el.faults.innerHTML = rows.join("");
 }

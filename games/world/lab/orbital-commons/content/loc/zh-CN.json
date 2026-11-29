@@ -66,5 +66,6 @@
   "dlg.toma.cell": "我来取中继电池。",
   "dlg.toma.leave": "我先看看别处。",
   "dlg.toma.cell_reply": "拿走吧。但别让机务环把它当成战利品。",
-  "dlg.toma.leave_reply": "别太久。下层没有第二个长夜。"
+  "dlg.toma.leave_reply": "别太久。下层没有第二个长夜。",
+  "prop.vent.name": "压力泄放阀"
 }

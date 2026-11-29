@@ -164,6 +164,16 @@
       ],
       "yaw": 0,
       "persistent_id": "airlock"
+    },
+    {
+      "prop": "lab.orbital.vent",
+      "at": [
+        3,
+        0,
+        4
+      ],
+      "yaw": 0,
+      "persistent_id": "vent"
     }
   ]
 }

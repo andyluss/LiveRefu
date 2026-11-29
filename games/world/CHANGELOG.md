@@ -6,6 +6,7 @@
 ## [未发布]
 
 ### 新增
+- **压力事件反向影响**：`zone_pressure` 跨阈值后写入 ZoneCondition；brownout/vent/ration/repair 覆盖 NPC behavior，brownout/vent 临时关闭压力敏感泄放阀；事件 300 tick 后过期。
 - **非活动 Zone 资源压力**：新增 `zone_pressure` 快照/事件，由电池/水短缺累积 0–100；跨阈值发 `zone_pressure`，每 600 tick 发 `zone_event`；UI 显示当前区域压力。
 - **非活动 Zone 低频推进**：缓存 Zone 每 60 tick 更新 NPC 日程/behavior 与粗略位置；全局 L5 资源继续每 tick 演化；返回活动 Zone 时恢复碰撞/路径。
 - **每 Zone 实体持久化**：World 增加 inactive `zone_entities` 缓存并进入 Snapshot；跨区返回恢复 actor/道具/门状态，已拾取道具不重生；存档恢复全部 Zone 缓存。

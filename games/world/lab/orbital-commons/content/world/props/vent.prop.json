@@ -1,0 +1,9 @@
+{
+  "id": "lab.orbital.vent",
+  "name": "loc:prop.vent.name",
+  "tags": ["prop", "terminal", "orbital", "pressure"],
+  "body": { "shape": "aabb", "size": [1.4, 1.2, 1.0] },
+  "interactable": { "verbs": ["inspect"] },
+  "locked_by": null,
+  "visual": null
+}
