@@ -35,6 +35,7 @@ const el = {
   endFactions: document.getElementById("end-factions"), start: document.getElementById("start"),
   sideQuests: document.getElementById("side-quests"), faults: document.getElementById("faults"),
   again: document.getElementById("again"), nextCycle: document.getElementById("next-cycle"),
+  nextPolicySelect: document.getElementById("next-policy-select"),
   continueButton: document.getElementById("continue"), review: document.getElementById("review"),
 };
 
@@ -60,6 +61,8 @@ let cycle = 1;
 let saveAvailable = false;
 let lastSaveTick = -1;
 let lastSaveWall = 0;
+let lastFlow = null;
+const POLICY_LABELS = { balance: "均衡", commons: "公共", irrigate: "水培", compute: "算力", profit: "市场" };
 const SAVE_KEY = "orbital-commons.save.v1";
 const LEGACY_KEY = "orbital-commons.legacy.v1";
 let W = 900;
@@ -363,6 +366,7 @@ function drainEvents() {
     if (event.kind === "zone_event") toast(`区域事件：${event.data?.kind ?? "unknown"} · 压力 ${event.data?.pressure ?? "?"}%`);
     if (event.kind === "grid_link_event") toast(event.data?.offline ? `联络线故障：${event.data?.link}` : event.data?.repaired ? `联络线已抢修：${event.data?.link}` : `联络线恢复：${event.data?.link}`);
     if (event.kind === "resource_transferred") {
+      lastFlow = { from: event.data?.from, to: event.data?.to, at: Date.now() };
       const bump = event.data?.factions?.length ? ` · 派系 +${event.data.factions.length}` : "";
       toast(`资源调度：${event.data?.resource} ${Number(event.data?.delivered ?? 0).toFixed(1)}${event.data?.automatic ? "（自动）" : ""}${bump}`);
     }
@@ -515,7 +519,8 @@ function nextCycle() {
   const crisis = Boolean(current.state.flags["flag.orbital.crisis"]);
   const previousPolicy = current.state.systems?.policy ?? "balance";
   const grade = endingGrade();
-  const nextPolicy = grade.grade === "失衡" ? "profit" : grade.grade === "维持" ? "balance" : previousPolicy;
+  const selected = el.nextPolicySelect?.value;
+  const nextPolicy = POLICY_LABELS[selected] ? selected : recommendedPolicy(previousPolicy, grade.grade);
   const factionBonus = grade.grade === "典范" ? 2 : grade.grade === "稳定" ? 1 : grade.grade === "失衡" ? -2 : 0;
   const [title] = outcome();
   const legacyGrade = endingGrade();
@@ -624,6 +629,21 @@ function outcome() {
   return [`环带共识${suffix}`, `折中方案。没有派系完全满意，但灯、水和人都还在。${note}`];
 }
 
+function recommendedPolicy(previousPolicy, grade) {
+  if (grade === "失衡") return "profit";
+  if (grade === "维持") return "balance";
+  return previousPolicy || "balance";
+}
+
+function populateNextPolicies(grade) {
+  if (!el.nextPolicySelect) return;
+  const previous = current?.state?.systems?.policy ?? "balance";
+  el.nextPolicySelect.innerHTML = Object.entries(POLICY_LABELS)
+    .map(([id, label]) => `<option value="${id}">${label}</option>`)
+    .join("");
+  el.nextPolicySelect.value = recommendedPolicy(previous, grade);
+}
+
 function showEnd(kind) {
   if (ended) return;
   ended = true;
@@ -642,6 +662,7 @@ function showEnd(kind) {
   const grade = endingGrade();
   const civicNote = ` 结局评分 ${endingScore().toFixed(1)} · ${grade.grade}${metrics["dispatch.transfers"] || metrics["repair.links"] ? `；跨区调度 ${metrics["dispatch.transfers"] ?? 0} 次，抢修 ${metrics["repair.links"] ?? 0} 次` : ""}；政策互助权重 ${weight}。`;
   el.endCopy.textContent = copy + civicNote + (current?.state?.flags?.["flag.orbital.crisis"] ? " 连锁故障让城市进入降级运行；下一周期将更冷、更慢。" : "");
+  populateNextPolicies(endingGrade().grade);
   const social = current?.state?.social;
   el.endFactions.innerHTML = social ? Object.entries(social.factions).map(([id, f]) => `<span>${translate(f.name)} <b>${f.trust}</b></span>`).join("") + `<span>声望 <b>${social.reputation?.player ?? 0}</b></span>` : "";
   el.pause.textContent = "继续";
@@ -834,7 +855,13 @@ function renderNetwork() {
     if (index === zones.length - 1) return node;
     const nextId = zones[index + 1][0];
     const link = state.grid_links?.[`${id}>${nextId}`] ?? state.grid_links?.[`${nextId}>${id}`];
-    return node + `<div class="network-link ${link?.offline ? "offline" : ""}">${link?.offline ? "LINE OFFLINE" : "GRID LINK"}</div>`;
+    const recent = lastFlow && Date.now() - lastFlow.at < 5000
+      && ((lastFlow.from === id && lastFlow.to === nextId) || (lastFlow.from === nextId && lastFlow.to === id));
+    const reverse = recent && lastFlow.from === nextId;
+    return node + `<div class="network-link ${link?.offline ? "offline" : ""} ${recent ? "flowing" : ""}">
+      <span>${link?.offline ? "LINE OFFLINE" : "GRID LINK"}</span>
+      <span class="network-flow ${reverse ? "reverse" : ""}"><i></i><i></i><i></i></span>
+    </div>`;
   }).join("");
 }
 

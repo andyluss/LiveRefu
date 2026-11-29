@@ -6,6 +6,9 @@
 ## [未发布]
 
 ### 新增
+- **公式项内容化**：`ending.formula` 支持 policy_weight/civic/avg_trust/avg_pressure/crisis/power/water/manual/repair/metric 项与权重。
+- **玩家选择下一周期政策**：结算页 select 决定 `set_initial_policy`，档位只修正派系 trust。
+- **网络流向动画**：`resource_transferred` 触发 Zone Grid Network 连线流动点动画。
 - **政策权重内容化**：WorldDef 增加 `ending.policy_weights/grades`；核心读取内容表计算结局。
 - **跨周期初始政策/派系**：按结局档位设置下一周期初始政策与 trust 修正，`set_initial_policy` 不触发签署。
 - **资源网络可视化**：右侧 Zone Grid Network 展示各 Zone 电池/水/压力与联络线状态。

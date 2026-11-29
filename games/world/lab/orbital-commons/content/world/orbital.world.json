@@ -116,6 +116,28 @@
       "exemplary": 20,
       "stable": 6,
       "maintain": -5
-    }
+    },
+    "formula": [
+      {
+        "source": "policy_weight",
+        "weight": 2
+      },
+      {
+        "source": "civic",
+        "weight": 2
+      },
+      {
+        "source": "avg_trust",
+        "weight": 0.5
+      },
+      {
+        "source": "avg_pressure",
+        "weight": -0.2
+      },
+      {
+        "source": "crisis",
+        "weight": -10
+      }
+    ]
   }
 }

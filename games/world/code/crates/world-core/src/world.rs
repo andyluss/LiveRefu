@@ -2159,9 +2159,42 @@ impl World {
         } else {
             0.0
         };
-        let score = policy_weight * 2.0 + civic * 2.0 + avg_trust * 0.5
+        let fallback_score = policy_weight * 2.0 + civic * 2.0 + avg_trust * 0.5
             - avg_pressure * 0.2
             - crisis * 10.0;
+        let score = if let Some(ending) = ending_cfg {
+            if ending.formula.is_empty() {
+                fallback_score
+            } else {
+                ending
+                    .formula
+                    .iter()
+                    .map(|term| {
+                        let value = match term.source.as_str() {
+                            "policy_weight" => policy_weight,
+                            "civic" => civic,
+                            "avg_trust" => avg_trust,
+                            "avg_pressure" => avg_pressure,
+                            "crisis" => crisis,
+                            "power" => power,
+                            "water" => water,
+                            "manual" => manual,
+                            "repair" => repairs,
+                            "metric" => term
+                                .metric
+                                .as_ref()
+                                .and_then(|metric| self.metrics.get(metric))
+                                .map(|value| *value as f32)
+                                .unwrap_or(0.0),
+                            _ => 0.0,
+                        };
+                        value * term.weight
+                    })
+                    .sum()
+            }
+        } else {
+            fallback_score
+        };
         let grades = ending_cfg.and_then(|ending| ending.grades.as_ref());
         let exemplary = grades.map(|g| g.exemplary).unwrap_or(20.0);
         let stable = grades.map(|g| g.stable).unwrap_or(6.0);

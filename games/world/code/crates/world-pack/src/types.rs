@@ -62,6 +62,17 @@ pub struct EndingDef {
     pub policy_weights: BTreeMap<String, PolicyWeightDef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grades: Option<EndingGradesDef>,
+    #[serde(default)]
+    pub formula: Vec<EndingTermDef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct EndingTermDef {
+    pub source: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metric: Option<String>,
+    pub weight: f32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

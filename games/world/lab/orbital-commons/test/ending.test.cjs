@@ -4,6 +4,8 @@ const assert = require("node:assert/strict");
 const { PreviewWorld } = require("../../../web/node-pkg/world_wasm.js");
 
 const text = fs.readFileSync(path.join(__dirname, "..", "pack.data"), "utf8");
+const pack = JSON.parse(text);
+assert.equal(pack.world.ending.formula.length, 5);
 const world = new PreviewWorld(text);
 world.tick(16666);
 let state = JSON.parse(world.state());
