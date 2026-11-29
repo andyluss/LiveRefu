@@ -207,3 +207,17 @@ html[data-theme="light"] .screen { background: radial-gradient(circle at 50% 40%
 .network-flow i:nth-child(3) { animation-delay:.36s; }
 @keyframes grid-flow { 0% { opacity:.15; transform:translateX(-3px); } 50% { opacity:1; } 100% { opacity:.15; transform:translateX(3px); } }
 @media (prefers-reduced-motion: reduce) { .network-link.flowing .network-flow i { animation:none; opacity:.8; } }
+
+#scene { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .top { align-items: flex-start; }
+  .top-actions { flex-wrap: wrap; justify-content: flex-start; }
+  .cycle { width: 100%; text-align: left; margin: 2px 0; }
+  .cycle b { font-size: 22px; }
+  .stage { min-height: 54vh; }
+  .network-panel { order: 2; }
+  .next-policy { flex-direction: column; align-items: flex-start; }
+  .next-policy select { width: 100%; }
+  .screen-actions { flex-wrap: wrap; justify-content: center; }
+}

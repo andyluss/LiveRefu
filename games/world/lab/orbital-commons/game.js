@@ -551,8 +551,8 @@ function nextCycle() {
   const crisis = Boolean(current.state.flags["flag.orbital.crisis"]);
   const previousPolicy = current.state.systems?.policy ?? "balance";
   const grade = endingGrade();
-  const selected = el.nextPolicySelect?.value;
-  const nextPolicy = POLICY_LABELS[selected] ? selected : recommendedPolicy(previousPolicy, grade.grade);
+  const selectedPolicy = el.nextPolicySelect?.value;
+  const nextPolicy = POLICY_LABELS[selectedPolicy] ? selectedPolicy : recommendedPolicy(previousPolicy, grade.grade);
   saveNextPolicy(nextPolicy);
   const factionBonus = grade.grade === "典范" ? 2 : grade.grade === "稳定" ? 1 : grade.grade === "失衡" ? -2 : 0;
   const [title] = outcome();
@@ -1025,6 +1025,8 @@ function bind() {
     if (k === " ") { if (started && !ended) { paused = !paused; el.pause.textContent = paused ? "继续" : "暂停"; } return; }
     if (k === "r") { resetGame(); return; }
     if (k === "escape" && activeDialogue) { dialogueClosed = true; renderDialogue(); return; }
+    if (k === "enter" && !started && !el.startScreen.hidden) { startGame(); return; }
+    if (k === "enter" && ended && !el.endScreen.hidden) { nextCycle(); return; }
     if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) { keys.add(k); syncMove(); }
   });
   window.addEventListener("keyup", (event) => { keys.delete(event.key.toLowerCase()); syncMove(); });
@@ -1080,6 +1082,21 @@ async function boot() {
     resize();
     bind();
     draw(); updateHud();
+    if (new URLSearchParams(location.search).has("test")) {
+      window.__ORBITAL_TEST__ = {
+        state: () => current?.state,
+        cycle: () => cycle,
+        advance: (ticks = 1) => { advance(ticks); return current; },
+        command: (command) => { world.command(JSON.stringify(command)); advance(1); return current; },
+        finish: (policy = "commons") => {
+          world.command(JSON.stringify({ op: "set_flag", flag: `flag.orbital.outcome.${policy}`, value: true }));
+          advance(2);
+          showEnd("resolved");
+          return current;
+        },
+        save: () => saveGame(true),
+      };
+    }
     window.__ORBITAL_READY__ = true;
     requestAnimationFrame(frame);
   } catch (e) {

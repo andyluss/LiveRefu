@@ -23,7 +23,7 @@ node tools/serve-web.mjs --port 8787
 
 - WASD / 方向键移动，点击地面寻路；
 - 点击人物或设施选中，右侧执行交谈 / 调查 / 拾取 / 支持 / 质询；
-- 与 Mara、Ivo、Sana 交谈，恢复电力与水循环；
+- 与 Mara、Ivo、Sana、Rusk 交谈，恢复电力与水循环；
 - 在议事终端选择政策：均衡 / 公共 / 水培 / 算力 / 市场；
 - 时间加速：×1 / ×60 / ×300；
 - 自动/手动存档到 localStorage；开始页可继续存档；
@@ -36,7 +36,7 @@ node tools/serve-web.mjs --port 8787
 | --- | --- |
 | L0 | 2.5D 移动、碰撞、点击寻路 |
 | L1 | 距离门槛、设施调查、审计印、交谈 |
-| L2 | 三个 NPC 的日程与换班 |
+| L2 | 5 个 NPC 的日程、冲突与换班 |
 | L3 | 主线任务、分支对话、规则、政策结局 ScriptHost |
 | L4 | 三派系、关系、声望、支持/质询 |
 | L5 | 电池、水、AI 负载、城市政策 |
@@ -47,6 +47,7 @@ node tools/serve-web.mjs --port 8787
 ./lab/orbital-commons/build.sh
 node lab/orbital-commons/test/static.test.mjs
 node lab/orbital-commons/test/game.test.cjs
+node web/test_orbital_playthrough.mjs   # 真实浏览器：开局政策→结局→下一周期→读档
 ```
 
 内容包源：`lab/orbital-commons/content/`  
@@ -56,8 +57,7 @@ node lab/orbital-commons/test/game.test.cjs
 
 这是垂直切片：
 
-- 一个 Zone、五个功能扇区；
-- 2 个 Zone、5 个 NPC、10 个交互设施、1 条主线 + 5 条支线；
+- 2 个 Zone（环带 / 下层脊环）、5 个 NPC、10 个交互设施、1 条主线 + 5 条支线；
 - 每 Zone 实体持久化：离开/返回不重生已拾取道具；
 - 非活动 Zone 每 60 tick 推进 NPC 日程/behavior/粗略位置；L5 资源全局继续演化；
 - 每 Zone 独立 local_grid（电池/水/局部负载），上层与下层各有资源；
@@ -81,6 +81,6 @@ node lab/orbital-commons/test/game.test.cjs
 - 21:00 派系大会：议事终端召开，影响派系 trust；
 - 故障/修复/危机/政策会即时改变 L4 派系 trust；
 - 5 种政策、5 种结局；
-- 不做战斗、建造、多 Zone、存档槽 UI、Godot 版。
+- 不做战斗、建造、存档槽 UI、Godot 版。
 
 后续里程碑见设计文档第十四节。

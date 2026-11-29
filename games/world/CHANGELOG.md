@@ -6,6 +6,7 @@
 ## [未发布]
 
 ### 新增
+- **Web 收尾验收**：新增真实浏览器 playthrough（开局政策→结局→下一周期→刷新/继续）、移动端 390×844 无横向溢出检查；开始/结算政策联动、焦点可见、toast aria-live。
 - **多 metric source**：source_registry 支持 metrics 数组（metric+weight）与 scale。
 - **开局政策联动**：上次选择/legacy 推荐写入 next-policy，开局下拉默认读取。
 - **线路 kW 测量/拥塞**：每 60 tick 从 dispatch_usage 计算 kW；≥80% 容量标记 congested，损耗升至 12%，UI 显示 CONGESTED。
@@ -91,6 +92,7 @@
 - **项目 HUB 与用户指南**：`brief/HUB.html`、`brief/GUIDE.html`、`brief/theme.css`、`brief/theme.js`、`brief/README.md`；项目状态/架构/3D/决策/路线图/风险中心 + 内容作者上手路径，R-016 三态主题。
 
 ### 修复
+- **下一周期政策选择崩溃**：`const selected` 遮蔽全局 `selected`，点击「进入下一周期」抛 `Assignment to constant variable`；改名后恢复跨周期流程。
 - **规则 fallthrough**：同一目标有多条规则时，条件不满足且 `else` 为空的规则不再提前消费匹配；后续规则可以继续执行。
 
 ### 新增
