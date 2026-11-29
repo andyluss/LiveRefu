@@ -1491,6 +1491,13 @@ impl World {
                 battery_kwh,
                 water_m3,
             } => self.set_zone_resources(&zone, battery_kwh, water_m3),
+            Command::SetInitialPolicy { policy } => {
+                let Some(systems) = self.systems.as_mut() else {
+                    return Err("当前内容包未启用 L5 世界系统".to_string());
+                };
+                systems.set_policy(&policy)?;
+                Ok(())
+            }
             Command::AdjustFactionTrust { faction, delta } => {
                 let Some(social) = self.social.as_mut() else {
                     return Err("当前内容包未启用 L4 社会层".to_string());
@@ -2096,14 +2103,23 @@ impl World {
         let water = self.metrics.get("dispatch.water").copied().unwrap_or(0) as f32;
         let manual = self.metrics.get("dispatch.manual").copied().unwrap_or(0) as f32;
         let repairs = self.metrics.get("repair.links").copied().unwrap_or(0) as f32;
-        let policy_weight = match policy.as_str() {
-            "commons" => power * 2.0 + water * 2.0 + repairs * 2.0,
-            "irrigate" => water * 3.0 + repairs,
-            "compute" => power * 2.0,
-            "profit" => manual * 2.0,
-            "balance" => power + water,
-            _ => 0.0,
-        };
+        let ending_cfg = self.pack.world.ending.as_ref();
+        let policy_weight = ending_cfg
+            .and_then(|ending| ending.policy_weights.get(&policy))
+            .map(|weight| {
+                power * weight.power
+                    + water * weight.water
+                    + manual * weight.manual
+                    + repairs * weight.repair
+            })
+            .unwrap_or_else(|| match policy.as_str() {
+                "commons" => power * 2.0 + water * 2.0 + repairs * 2.0,
+                "irrigate" => water * 3.0 + repairs,
+                "compute" => power * 2.0,
+                "profit" => manual * 2.0,
+                "balance" => power + water,
+                _ => 0.0,
+            });
         let civic = (power + water + manual) * 2.0 + repairs * 3.0;
         let avg_trust = self
             .social
@@ -2146,11 +2162,15 @@ impl World {
         let score = policy_weight * 2.0 + civic * 2.0 + avg_trust * 0.5
             - avg_pressure * 0.2
             - crisis * 10.0;
-        let grade = if score >= 20.0 {
+        let grades = ending_cfg.and_then(|ending| ending.grades.as_ref());
+        let exemplary = grades.map(|g| g.exemplary).unwrap_or(20.0);
+        let stable = grades.map(|g| g.stable).unwrap_or(6.0);
+        let maintain = grades.map(|g| g.maintain).unwrap_or(-5.0);
+        let grade = if score >= exemplary {
             "典范"
-        } else if score >= 6.0 {
+        } else if score >= stable {
             "稳定"
-        } else if score >= -5.0 {
+        } else if score >= maintain {
             "维持"
         } else {
             "失衡"

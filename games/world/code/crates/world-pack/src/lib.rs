@@ -162,6 +162,7 @@ impl Pack {
             interaction_range: None,
             social: None,
             systems: None,
+            ending: None,
         };
         let zone = ZoneDef {
             id: "zone.bench".to_string(),

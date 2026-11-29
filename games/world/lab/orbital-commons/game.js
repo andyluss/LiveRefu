@@ -16,7 +16,7 @@ const el = {
   zoneGridWater: document.getElementById("zone-grid-water"), zoneGridLoad: document.getElementById("zone-grid-load"),
   zoneGridLine: document.getElementById("zone-grid-line"),
   dispatchPower: document.getElementById("dispatch-power"), dispatchWater: document.getElementById("dispatch-water"),
-  repairLink: document.getElementById("repair-link"),
+  repairLink: document.getElementById("repair-link"), network: document.getElementById("network"),
   batteryValue: document.getElementById("battery-value"), waterPct: document.getElementById("water-pct"),
   waterBar: document.getElementById("water-bar"), waterValue: document.getElementById("water-value"),
   load: document.getElementById("load"), net: document.getElementById("net"), ai: document.getElementById("ai"),
@@ -513,6 +513,10 @@ function nextCycle() {
   const previousGrids = current.state.zone_grids ?? {};
   const previousPressure = current.state.zone_pressure ?? {};
   const crisis = Boolean(current.state.flags["flag.orbital.crisis"]);
+  const previousPolicy = current.state.systems?.policy ?? "balance";
+  const grade = endingGrade();
+  const nextPolicy = grade.grade === "失衡" ? "profit" : grade.grade === "维持" ? "balance" : previousPolicy;
+  const factionBonus = grade.grade === "典范" ? 2 : grade.grade === "稳定" ? 1 : grade.grade === "失衡" ? -2 : 0;
   const [title] = outcome();
   const legacyGrade = endingGrade();
   try {
@@ -528,8 +532,10 @@ function nextCycle() {
   activeDialogue = null;
   dialogueClosed = false;
   logs = [];
+  world.command(JSON.stringify({ op: "set_initial_policy", policy: nextPolicy }));
   for (const [faction, value] of Object.entries(trust)) {
-    if (value) world.command(JSON.stringify({ op: "adjust_faction_trust", faction, delta: value }));
+    const carried = Math.max(-100, Math.min(100, Number(value) + factionBonus));
+    if (carried) world.command(JSON.stringify({ op: "adjust_faction_trust", faction, delta: carried }));
   }
   advance(1);
   const avgPressure = Object.values(previousPressure).reduce((sum, value) => sum + Number(value), 0) / Math.max(1, Object.values(previousPressure).length);
@@ -548,7 +554,7 @@ function nextCycle() {
   el.endScreen.hidden = true;
   el.startScreen.hidden = true;
   el.dialogue.hidden = true;
-  el.cityNote.textContent = `上一周期：${title}。派系信任与局部资源按压力继承到周期 ${cycle}（×${factor.toFixed(2)}）。`;
+  el.cityNote.textContent = `上一周期：${title}。初始政策 ${nextPolicy}，派系 trust ${factionBonus >= 0 ? "+" : ""}${factionBonus}，局部资源 ×${factor.toFixed(2)}。`;
   toast(`周期 ${cycle} 开始 · 上一周期：${title}`);
   saveGame(true);
 }
@@ -569,6 +575,11 @@ function policyWeight(policy) {
   const water = Number(m["dispatch.water"] ?? 0);
   const manual = Number(m["dispatch.manual"] ?? 0);
   const repairs = Number(m["repair.links"] ?? 0);
+  const config = pack?.world?.ending?.policy_weights?.[policy];
+  if (config) {
+    return power * Number(config.power ?? 0) + water * Number(config.water ?? 0)
+      + manual * Number(config.manual ?? 0) + repairs * Number(config.repair ?? 0);
+  }
   return {
     commons: power * 2 + water * 2 + repairs * 2,
     irrigate: water * 3 + repairs,
@@ -804,6 +815,29 @@ function renderSystems() {
   });
 }
 
+function renderNetwork() {
+  if (!el.network || !current) return;
+  const zones = Object.entries(pack?.zones ?? {}).filter(([, zone]) => zone.local_grid);
+  const active = current.state.zone_id;
+  const state = current.state;
+  el.network.innerHTML = zones.map(([id, zone], index) => {
+    const grid = state.zone_grids?.[id];
+    const battery = grid ? Math.round(grid.battery_kwh / Math.max(1, grid.battery_capacity_kwh) * 100) : 0;
+    const water = grid ? Math.round(grid.water_m3 / Math.max(1, grid.water_capacity_m3) * 100) : 0;
+    const pressure = state.zone_pressure?.[id] ?? 0;
+    const isActive = id === active;
+    const node = `<div class="network-node ${isActive ? "active" : ""}">
+      <div class="network-head"><span>${translate(zone.name)}</span><b>${isActive ? "ACTIVE" : "REMOTE"}</b></div>
+      <div class="network-bars"><i style="width:${battery}%;background:var(--green)"></i><i style="width:${water}%;background:var(--cyan)"></i></div>
+      <div class="network-meta"><span>BAT ${battery}%</span><span>WATER ${water}%</span><span>PRESSURE ${pressure}%</span></div>
+    </div>`;
+    if (index === zones.length - 1) return node;
+    const nextId = zones[index + 1][0];
+    const link = state.grid_links?.[`${id}>${nextId}`] ?? state.grid_links?.[`${nextId}>${id}`];
+    return node + `<div class="network-link ${link?.offline ? "offline" : ""}">${link?.offline ? "LINE OFFLINE" : "GRID LINK"}</div>`;
+  }).join("");
+}
+
 function renderTarget() {
   const entity = targetEntity();
   if (!entity) {
@@ -839,7 +873,7 @@ function updateHud() {
   const sector = p ? sectorAt(p.transform.position[0], p.transform.position[2]) : null;
   el.sector.textContent = sector?.name ?? "HELIX-9";
   el.pause.textContent = paused ? "继续" : "暂停";
-  renderQuest(); renderSideQuests(); renderFaults(); renderFactions(); renderSystems(); renderTarget();
+  renderQuest(); renderSideQuests(); renderFaults(); renderFactions(); renderSystems(); renderNetwork(); renderTarget();
   el.hint.textContent = activeDialogue && !dialogueClosed ? "选择对话选项，或按 Esc 关闭" : "WASD 移动 · 点击设施/人物 · Space 暂停";
 }
 

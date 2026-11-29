@@ -78,5 +78,44 @@
     "ai_count": 3,
     "base_load_kw": 46.0,
     "policy": "balance"
+  },
+  "ending": {
+    "policy_weights": {
+      "balance": {
+        "power": 1,
+        "water": 1,
+        "manual": 0,
+        "repair": 0
+      },
+      "commons": {
+        "power": 2,
+        "water": 2,
+        "manual": 0,
+        "repair": 2
+      },
+      "irrigate": {
+        "power": 0,
+        "water": 3,
+        "manual": 0,
+        "repair": 1
+      },
+      "compute": {
+        "power": 2,
+        "water": 0,
+        "manual": 0,
+        "repair": 0
+      },
+      "profit": {
+        "power": 0,
+        "water": 0,
+        "manual": 2,
+        "repair": 0
+      }
+    },
+    "grades": {
+      "exemplary": 20,
+      "stable": 6,
+      "maintain": -5
+    }
   }
 }

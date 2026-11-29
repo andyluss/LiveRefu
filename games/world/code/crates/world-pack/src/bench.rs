@@ -344,6 +344,7 @@ fn real5k_with(seed: u64, v2: bool) -> Pack {
         interaction_range: None,
         social: None,
         systems: None,
+        ending: None,
     };
 
     let mut loc = BTreeMap::new();

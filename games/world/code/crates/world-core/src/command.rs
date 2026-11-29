@@ -103,4 +103,7 @@ pub enum Command {
         battery_kwh: f32,
         water_m3: f32,
     },
+    SetInitialPolicy {
+        policy: String,
+    },
 }

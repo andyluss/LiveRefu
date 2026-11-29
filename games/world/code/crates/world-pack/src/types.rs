@@ -51,6 +51,51 @@ pub struct WorldDef {
     pub social: Option<SocialDef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub systems: Option<SystemsDef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ending: Option<EndingDef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct EndingDef {
+    #[serde(default)]
+    pub policy_weights: BTreeMap<String, PolicyWeightDef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grades: Option<EndingGradesDef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct PolicyWeightDef {
+    #[serde(default)]
+    pub power: f32,
+    #[serde(default)]
+    pub water: f32,
+    #[serde(default)]
+    pub manual: f32,
+    #[serde(default)]
+    pub repair: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EndingGradesDef {
+    #[serde(default = "default_exemplary")]
+    pub exemplary: f32,
+    #[serde(default = "default_stable")]
+    pub stable: f32,
+    #[serde(default = "default_maintain")]
+    pub maintain: f32,
+}
+
+fn default_exemplary() -> f32 {
+    20.0
+}
+fn default_stable() -> f32 {
+    6.0
+}
+fn default_maintain() -> f32 {
+    -5.0
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

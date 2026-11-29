@@ -6,6 +6,9 @@
 ## [未发布]
 
 ### 新增
+- **政策权重内容化**：WorldDef 增加 `ending.policy_weights/grades`；核心读取内容表计算结局。
+- **跨周期初始政策/派系**：按结局档位设置下一周期初始政策与 trust 修正，`set_initial_policy` 不触发签署。
+- **资源网络可视化**：右侧 Zone Grid Network 展示各 Zone 电池/水/压力与联络线状态。
 - **核心结局快照**：World 计算 `EndingSnapshot { score_milli, grade }` 并写入 Snapshot；前端优先读取核心结局，存档/legacy 同步。
 - **结局评分**：政策权重、civic、平均派系 trust、区域压力与危机共同计算评分；结局分典范/稳定/维持/失衡四档，标题、文案与 legacy 同步记录。
 - **分档大会/政策权重/跨周期资源**：大会按 dispatch/repair 次数分 1–3 档提升 trust；结局显示互助权重；下一周期按危机或平均压力系数继承局部电池/水。

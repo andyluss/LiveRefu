@@ -67,7 +67,9 @@ node lab/orbital-commons/test/game.test.cjs
 - 每 1800 tick 轮换一条联络线故障 300 tick，期间调度被拒绝、容量降级；
 - 可在本区抢修故障线路，消耗 2 kWh 并提升机务 trust；
 - 调度/抢修会写入 civic flags 与 metrics；派系大会按调度/抢修次数分档加权。
-- 结局评分/分档由核心计算并写入 Snapshot；前端读取 `state.ending`。
+- 政策权重/分级阈值来自内容 `world.ending`；核心计算评分并写入 Snapshot，前端读取 `state.ending`。
+- 下一周期按结局档位设置初始政策、派系 trust 修正与资源压力。
+- 右侧新增 Zone Grid Network，显示两个 Zone 的电池/水/压力与联络线状态。
 - 进入下一周期时，上一周期局部资源按危机/压力系数继承。
 - 非活动 Zone 压力从本地电池/水短缺累积，跨阈值发 `zone_pressure`/`zone_event`；
 - 压力事件会覆盖 NPC behavior（shelter/ration/repair）并临时关闭压力敏感设施（泄放阀）。
