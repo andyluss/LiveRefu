@@ -359,7 +359,10 @@ function drainEvents() {
     if (event.kind === "command_rejected") toast(event.data?.error ?? "指令被拒绝");
     if (event.kind === "zone_pressure") toast(`区域压力 ${event.data?.pressure ?? "?"}%${event.data?.resolved ? " · 已缓解" : ""}`);
     if (event.kind === "zone_event") toast(`区域事件：${event.data?.kind ?? "unknown"} · 压力 ${event.data?.pressure ?? "?"}%`);
-    if (event.kind === "resource_transferred") toast(`资源调度：${event.data?.resource} ${Number(event.data?.delivered ?? 0).toFixed(1)}${event.data?.automatic ? "（自动）" : ""}`);
+    if (event.kind === "resource_transferred") {
+      const bump = event.data?.factions?.length ? ` · 派系 +${event.data.factions.length}` : "";
+      toast(`资源调度：${event.data?.resource} ${Number(event.data?.delivered ?? 0).toFixed(1)}${event.data?.automatic ? "（自动）" : ""}${bump}`);
+    }
     if (event.kind === "quest_completed") toast(`任务完成：${event.data?.quest ?? ""}`);
     logs.push(`${String(current?.state?.tick ?? 0).padStart(5, "0")}  ${event.kind}${event.data?.text ? ` · ${event.data.text}` : ""}`);
     logs = logs.slice(-14);

@@ -62,6 +62,7 @@ node lab/orbital-commons/test/game.test.cjs
 - 非活动 Zone 每 60 tick 推进 NPC 日程/behavior/粗略位置；L5 资源全局继续演化；
 - 每 Zone 独立 local_grid（电池/水/局部负载），上层与下层各有资源；
 - 输电/输水调度：手动按钮，commons 政策下每 600 tick 自动互济（5% 损耗）；
+- 自动互济会同步提升公共/码头/机务/水培等派系 trust；手动调度不刷信任。
 - 非活动 Zone 压力从本地电池/水短缺累积，跨阈值发 `zone_pressure`/`zone_event`；
 - 压力事件会覆盖 NPC behavior（shelter/ration/repair）并临时关闭压力敏感设施（泄放阀）。
 - 定时故障链（冷却回路 / 信号继电）与城市压力面板；

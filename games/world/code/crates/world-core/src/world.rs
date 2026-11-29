@@ -523,6 +523,23 @@ impl World {
                 }
             };
         }
+        let mut faction_changes = Vec::new();
+        if automatic {
+            let factions: &[&str] = match resource {
+                ResourceKind::Power => &["faction.commons", "faction.dock", "faction.ringworks"],
+                ResourceKind::Water => &["faction.commons", "faction.verdant", "faction.dock"],
+            };
+            for faction in factions {
+                let events = self
+                    .social
+                    .as_mut()
+                    .and_then(|social| social.adjust_faction_trust(faction, 1).ok());
+                if let Some(events) = events {
+                    self.apply_social(events);
+                    faction_changes.push(json!({"faction": faction, "delta": 1}));
+                }
+            }
+        }
         self.emit(
             "resource_transferred",
             None,
@@ -534,6 +551,7 @@ impl World {
                 "delivered": delivered,
                 "loss": loss,
                 "automatic": automatic,
+                "factions": faction_changes,
             }),
         );
         Ok(())
