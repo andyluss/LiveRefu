@@ -56,6 +56,12 @@ pub struct ZoneCondition {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EndingSnapshot {
+    pub score_milli: i64,
+    pub grade: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Snapshot {
     pub tick: u64,
     pub clock_minutes: u32,
@@ -94,6 +100,8 @@ pub struct Snapshot {
     pub grid_links: BTreeMap<String, GridLinkSnapshot>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub metrics: BTreeMap<String, u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ending: Option<EndingSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_state: Option<String>,
 }
@@ -2075,6 +2083,84 @@ impl World {
         out
     }
 
+    pub fn ending_snapshot(&self) -> Option<EndingSnapshot> {
+        if self.systems.is_none() && self.social.is_none() && self.metrics.is_empty() {
+            return None;
+        }
+        let policy = self
+            .systems
+            .as_ref()
+            .map(|systems| systems.snapshot().policy)
+            .unwrap_or_else(|| "balance".to_string());
+        let power = self.metrics.get("dispatch.power").copied().unwrap_or(0) as f32;
+        let water = self.metrics.get("dispatch.water").copied().unwrap_or(0) as f32;
+        let manual = self.metrics.get("dispatch.manual").copied().unwrap_or(0) as f32;
+        let repairs = self.metrics.get("repair.links").copied().unwrap_or(0) as f32;
+        let policy_weight = match policy.as_str() {
+            "commons" => power * 2.0 + water * 2.0 + repairs * 2.0,
+            "irrigate" => water * 3.0 + repairs,
+            "compute" => power * 2.0,
+            "profit" => manual * 2.0,
+            "balance" => power + water,
+            _ => 0.0,
+        };
+        let civic = (power + water + manual) * 2.0 + repairs * 3.0;
+        let avg_trust = self
+            .social
+            .as_ref()
+            .map(|social| {
+                let trusts: Vec<f32> = social
+                    .snapshot()
+                    .factions
+                    .values()
+                    .map(|faction| faction.trust as f32)
+                    .collect();
+                if trusts.is_empty() {
+                    0.0
+                } else {
+                    trusts.iter().sum::<f32>() / trusts.len() as f32
+                }
+            })
+            .unwrap_or(0.0);
+        let pressures: Vec<f32> = self
+            .zone_pressure
+            .values()
+            .map(|value| *value as f32)
+            .collect();
+        let avg_pressure = if pressures.is_empty() {
+            0.0
+        } else {
+            pressures.iter().sum::<f32>() / pressures.len() as f32
+        };
+        let crisis = if self
+            .narrative
+            .flags
+            .get("flag.orbital.crisis")
+            .copied()
+            .unwrap_or(false)
+        {
+            1.0
+        } else {
+            0.0
+        };
+        let score = policy_weight * 2.0 + civic * 2.0 + avg_trust * 0.5
+            - avg_pressure * 0.2
+            - crisis * 10.0;
+        let grade = if score >= 20.0 {
+            "典范"
+        } else if score >= 6.0 {
+            "稳定"
+        } else if score >= -5.0 {
+            "维持"
+        } else {
+            "失衡"
+        };
+        Some(EndingSnapshot {
+            score_milli: (score * 1000.0).round() as i64,
+            grade: grade.to_string(),
+        })
+    }
+
     pub fn snapshot(&self) -> Snapshot {
         let entities: Vec<Entity> = self.store.to_entities();
         Snapshot {
@@ -2102,6 +2188,7 @@ impl World {
             dispatch_usage: self.dispatch_usage.clone(),
             grid_links: self.grid_links.clone(),
             metrics: self.metrics.clone(),
+            ending: self.ending_snapshot(),
             script_state: self.narrative.script_state(),
         }
     }

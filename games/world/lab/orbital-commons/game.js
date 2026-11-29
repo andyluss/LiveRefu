@@ -579,6 +579,8 @@ function policyWeight(policy) {
 }
 
 function endingScore() {
+  const core = current?.state?.ending;
+  if (core && Number.isFinite(Number(core.score_milli))) return Number(core.score_milli) / 1000;
   const m = current?.state?.metrics ?? {};
   const policy = current?.state?.systems?.policy ?? "balance";
   const social = current?.state?.social;
@@ -591,11 +593,14 @@ function endingScore() {
 }
 
 function endingGrade() {
-  const score = endingScore();
-  if (score >= 20) return { grade: "典范", suffix: " · 互助典范", note: "城市把跨区互助写进了下一周期预算。" };
-  if (score >= 6) return { grade: "稳定", suffix: " · 互助环带", note: "城市在压力中保持了基本共识。" };
-  if (score >= -5) return { grade: "维持", suffix: "", note: "城市勉强维持；下一周期仍有账要补。" };
-  return { grade: "失衡", suffix: " · 失衡", note: "城市账本失衡；下一周期会更冷、更慢。" };
+  const core = current?.state?.ending?.grade;
+  const grade = core ?? (endingScore() >= 20 ? "典范" : endingScore() >= 6 ? "稳定" : endingScore() >= -5 ? "维持" : "失衡");
+  const suffix = grade === "典范" ? " · 互助典范" : grade === "稳定" ? " · 互助环带" : grade === "失衡" ? " · 失衡" : "";
+  const note = grade === "典范" ? "城市把跨区互助写进了下一周期预算。"
+    : grade === "稳定" ? "城市在压力中保持了基本共识。"
+    : grade === "维持" ? "城市勉强维持；下一周期仍有账要补。"
+    : "城市账本失衡；下一周期会更冷、更慢。";
+  return { grade, suffix, note };
 }
 
 function outcome() {
