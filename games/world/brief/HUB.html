@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RefuWorld · 项目 HUB</title>
-<meta name="description" content="RefuWorld（世界层）的状态、架构、实现、Lab 游戏、Demo 案例、决策、路线图与下一步。">
+<meta name="description" content="RefuWorld（世界层）的状态、架构、实现、Lab 游戏、Demo 演示、决策、路线图与下一步。">
 <script>
 (function () {
   document.documentElement.dataset.js = 'true';
@@ -44,7 +44,7 @@
       <button role="tab" aria-selected="false" aria-controls="p-architecture" id="t-architecture" data-panel="p-architecture"><span class="n">03</span>架构</button>
       <button role="tab" aria-selected="false" aria-controls="p-implementation" id="t-implementation" data-panel="p-implementation"><span class="n">04</span>实现</button>
       <button role="tab" aria-selected="false" aria-controls="p-authoring" id="t-authoring" data-panel="p-authoring"><span class="n">05</span>内容与作者</button>
-      <button role="tab" aria-selected="false" aria-controls="p-cases" id="t-cases" data-panel="p-cases"><span class="n">06</span>案例</button>
+      <button role="tab" aria-selected="false" aria-controls="p-cases" id="t-cases" data-panel="p-cases"><span class="n">06</span>演示</button>
       <button role="tab" aria-selected="false" aria-controls="p-labs" id="t-labs" data-panel="p-labs"><span class="n">07</span>实验</button>
       <button role="tab" aria-selected="false" aria-controls="p-decisions" id="t-decisions" data-panel="p-decisions"><span class="n">08</span>决策</button>
       <button role="tab" aria-selected="false" aria-controls="p-roadmap" id="t-roadmap" data-panel="p-roadmap"><span class="n">09</span>路线图</button>
@@ -524,8 +524,8 @@ world_poll_events(handle, ev, sizeof ev, &amp;ev_len);</code></pre></div>
   </section>
 
   <section class="panel" id="p-cases" role="tabpanel" aria-labelledby="t-cases">
-    <h2>案例：从 Demo 到 3D 世界</h2>
-    <p class="lede">这里放“世界层能力”的可玩案例：同一份内容 schema 的 2D / 2.5D / 3D 场景。真正可发布、会失败的 Lab 游戏在 <button type="button" class="tab-link" data-open-tab="p-labs">实验 Tab</button>。</p>
+    <h2>演示：从 Demo 到 3D 世界</h2>
+    <p class="lede">这里放“世界层能力”的可玩演示：同一份内容 schema 的 2D / 2.5D / 3D 场景。真正可发布、会失败的 Lab 游戏在 <button type="button" class="tab-link" data-open-tab="p-labs">实验 Tab</button>。</p>
     <div class="case-grid">
       <a class="case-card" href="http://127.0.0.1:8787/web/demos.html" aria-label="打开 Demo 索引">
         <figure><img src="../web/images/demos/cybercity.jpg" alt="霓虹下城 Demo"><span class="case-badge">DEMO / 25</span></figure>
@@ -540,10 +540,10 @@ world_poll_events(handle, ev, sizeof ev, &amp;ev_len);</code></pre></div>
         <div class="case-body"><p class="case-kicker">旗舰场景 · 门禁/任务/雨夜</p><h3>Dock 07 · 夜班货运</h3><p>为一场戏搭的 3D 码头：集装箱、吊机、货舱门与通行证；规则、存档与哈希仍在内核。</p><span class="case-open">打开 Dock 07 →</span></div>
       </a>
     </div>
-    <div class="note"><b>案例与实验的分工：</b>案例验证“世界层能力可以怎样被不同场景消费”；实验验证“它能不能支撑一个真正可玩、可失败的游戏”。</div>
+    <div class="note"><b>演示与实验的分工：</b>演示验证“世界层能力可以怎样被不同场景消费”；实验验证“它能不能支撑一个真正可玩、可失败的游戏”。</div>
     <p class="case-engines"><b>同一玩法，三个宿主：</b> <a href="http://127.0.0.1:8787/lab/tetris/">Web 独立版</a> · <a href="http://127.0.0.1:8787/lab/tetris/refuworld.html">Web + RefuWorld</a> · <a href="http://127.0.0.1:8787/web/spacetime.html">L0 时空沙盒</a> · <a href="http://127.0.0.1:8787/web/subject.html">L1 交互室</a> · <a href="http://127.0.0.1:8787/web/agency.html">L2 行为实验室</a> · <a href="http://127.0.0.1:8787/web/narrative.html">L3 叙事实验室</a> · <a href="http://127.0.0.1:8787/web/society.html">L4 社会关系室</a> · <a href="http://127.0.0.1:8787/web/systems.html">L5 系统控制室</a> · <a href="../lab/tetris/godot/README.md">Godot 4.7 + GDExtension</a> <span>（Godot 需本地构建运行）</span></p>
 
-    <h3>3D 案例：同一份世界，换一种看法</h3>
+    <h3>3D 演示：同一份世界，换一种看法</h3>
     <p class="lede">3D 是表现层，不是第二套玩法。它用同一个 <code>PreviewWorld</code>、同一份 <code>pack.data</code>；从港湾值班室到夜班货运，再到太阳城农场 / 霓虹下城，规则、L4/L5、存档与哈希都不会分叉。</p>
     <div class="shots">
       <figure><img src="../docs/shots/m1_3d_harbor.png" alt="3D 港湾值班室初始场景"><figcaption><b>初始：</b>第三人称、平台地灯、气闸、NPC、海面雨夜。</figcaption></figure>
