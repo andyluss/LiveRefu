@@ -299,6 +299,7 @@ pub enum ActionDef {
     GiveItem { item: String, count: u32 },
     StartQuest { quest: String },
     OpenDoor,
+    EnterZone { zone: String, x: f32, z: f32 },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1,0 +1,7 @@
+{
+  "id": "lab.orbital.relay_cell",
+  "name": "loc:item.relay_cell.name",
+  "stack": 1,
+  "tags": ["audit", "lower", "orbital"],
+  "visual": null
+}

@@ -154,6 +154,16 @@
       ],
       "yaw": 0,
       "persistent_id": "accord.verdant"
+    },
+    {
+      "prop": "lab.orbital.airlock",
+      "at": [
+        0,
+        0,
+        -5
+      ],
+      "yaw": 0,
+      "persistent_id": "airlock"
     }
   ]
 }

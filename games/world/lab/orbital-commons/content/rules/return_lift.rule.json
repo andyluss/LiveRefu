@@ -1,0 +1,13 @@
+{
+  "id": "rule.orbital.return_lift",
+  "on": "interact",
+  "target": "lab.orbital.return_lift",
+  "when": [],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.lower_returned", "value": true },
+    { "kind": "toast", "text": "loc:toast.return_upper" },
+    { "kind": "emit", "event": "orbital.lower.returned" },
+    { "kind": "enter_zone", "zone": "zone.orbital", "x": 0, "z": -2 }
+  ],
+  "else": []
+}

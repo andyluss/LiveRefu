@@ -1,0 +1,13 @@
+{
+  "id": "quest.orbital.lower_run",
+  "title": "loc:quest.lower_run.title",
+  "auto_start": true,
+  "objectives": [
+    { "kind": "talk", "target": "lab.orbital.toma" },
+    { "kind": "acquire", "item": "lab.orbital.relay_cell" },
+    { "kind": "flag", "flag": "flag.orbital.lower_returned", "value": true }
+  ],
+  "rewards": [
+    { "kind": "flag", "flag": "flag.orbital.lower_done", "value": true }
+  ]
+}

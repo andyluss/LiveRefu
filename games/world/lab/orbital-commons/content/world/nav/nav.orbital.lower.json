@@ -1,0 +1,17 @@
+{
+  "id": "nav.orbital.lower",
+  "zone": "zone.orbital.lower",
+  "cell": 1.0,
+  "origin": [
+    -10.0,
+    -6.0
+  ],
+  "width": 20,
+  "height": 12,
+  "blocked": [
+    189,
+    190,
+    209,
+    210
+  ]
+}

@@ -73,6 +73,7 @@ pub struct World {
     social: Option<Social>,
     systems: Option<Systems>,
     loc: BTreeMap<String, String>,
+    pack: Pack,
     pub pack_id: String,
     pub pack_version: String,
     pub pack_hash: String,
@@ -110,6 +111,7 @@ impl World {
             social: pack.world.social.as_ref().map(Social::new),
             systems: pack.world.systems.as_ref().map(Systems::new),
             loc,
+            pack: pack.clone(),
             pack_id: pack.manifest.id.clone(),
             pack_version: pack.manifest.version.clone(),
             pack_hash,
@@ -674,6 +676,42 @@ impl World {
         }
     }
 
+    /// Single-active-zone travel: keep the player/inventory, replace the
+    /// zone-local entity set, and rebuild bounds/nav for the target zone.
+    pub fn enter_zone(&mut self, zone_id: &str, x: f32, z: f32) -> Result<(), String> {
+        if !x.is_finite() || !z.is_finite() {
+            return Err("zone 入口坐标必须是有限数值".to_string());
+        }
+        if !self.pack.zones.contains_key(zone_id) {
+            return Err(format!("区域不存在: {zone_id}"));
+        }
+        let player_entity = self
+            .entity(self.player)
+            .map(Entity::from)
+            .ok_or_else(|| "进入区域时缺少 player".to_string())?;
+        let mut store = crate::store::EntityStore::default();
+        store.from_entities(vec![player_entity]);
+        self.store = store;
+        self.zone_id = zone_id.to_string();
+        self.spacetime.path.clear();
+        self.spacetime.path_index = 0;
+        self.spacetime.move_intent = [0.0, 0.0];
+        self.npc_paths.clear();
+        self.npc_stuck.clear();
+        self.behavior_changes.clear();
+        let pack = self.pack.clone();
+        self.load_zone(&pack, zone_id)?;
+        if let Some(mut player) = self.entity_mut(self.player) {
+            player.transform.position = [x, 0.0, z];
+        }
+        self.emit(
+            "zone_activated",
+            None,
+            json!({"zone": zone_id, "x": x, "z": z}),
+        );
+        Ok(())
+    }
+
     pub fn apply_command(&mut self, command: Command) -> Result<(), String> {
         match command {
             Command::Interact { actor, target } => self.command_interact(actor, target),
@@ -736,6 +774,7 @@ impl World {
                 self.emit(kind, None, data);
                 Ok(())
             }
+            Command::EnterZone { zone, x, z } => self.enter_zone(&zone, x, z),
             Command::AdjustFactionTrust { faction, delta } => {
                 let Some(social) = self.social.as_mut() else {
                     return Err("当前内容包未启用 L4 社会层".to_string());
@@ -1153,6 +1192,11 @@ impl World {
                         self.emit("door_opened", Some(target), json!({"target": target}));
                     }
                 }
+                ActionDef::EnterZone { zone, x, z } => {
+                    if let Err(error) = self.enter_zone(zone, *x, *z) {
+                        self.last_error = Some(format!("进入区域失败: {error}"));
+                    }
+                }
             }
         }
     }
@@ -1350,6 +1394,16 @@ impl World {
         self.narrative.flags = snap.flags;
         self.narrative.quests = snap.quests;
         self.zone_id = snap.zone_id;
+        if let Some(zone) = self.pack.zones.get(&self.zone_id) {
+            self.spacetime.zone_bounds = Some((zone.bounds.min, zone.bounds.max));
+            self.spacetime.nav = zone
+                .nav
+                .as_ref()
+                .and_then(|id| self.pack.navs.get(id))
+                .cloned();
+        } else {
+            return Err(format!("存档区域不存在: {}", self.zone_id));
+        }
         self.suspended = snap.suspended;
         self.timescale = (snap.timescale_milli as f64) / 1000.0;
         self.spacetime.move_intent = snap.move_intent;

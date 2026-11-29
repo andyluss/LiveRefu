@@ -65,6 +65,9 @@ let CY = 0;
 let hits = [];
 let stars = [];
 
+const LOWER_SECTORS = [
+  { id: "lower", name: "LOWER SPINE / 下层脊环", x1: -10, x2: 10, z1: -6, z2: 6, color: "rgba(198,167,255,.045)", line: "rgba(198,167,255,.35)" },
+];
 const SECTORS = [
   { id: "ringworks", name: "RINGWORKS / 机务环", x1: 2, x2: 13, z1: -9, z2: -2, color: "rgba(94,231,255,.055)", line: "rgba(94,231,255,.4)" },
   { id: "verdant", name: "VERDANT / 水培环", x1: -13, x2: -2, z1: -9, z2: -2, color: "rgba(131,237,172,.05)", line: "rgba(131,237,172,.4)" },
@@ -128,8 +131,11 @@ function factionOf(entity) {
   }
   return null;
 }
+function activeSectors() {
+  return current?.state?.zone_id === "zone.orbital.lower" ? LOWER_SECTORS : SECTORS;
+}
 function sectorAt(x, z) {
-  return SECTORS.find((s) => x >= s.x1 && x <= s.x2 && z >= s.z1 && z <= s.z2) ?? null;
+  return activeSectors().find((s) => x >= s.x1 && x <= s.x2 && z >= s.z1 && z <= s.z2) ?? null;
 }
 function setThemeMode(mode) {
   document.querySelectorAll("[data-theme-choice]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === mode)));
@@ -205,7 +211,7 @@ function drawBackground(c) {
   }
   const b = zone?.bounds ?? { min: [-16, 0, -10], max: [16, 0, 10] };
   quad(b.min[0], b.min[2], b.max[0], b.max[2], c.floor, "rgba(94,231,255,.2)", 1.5);
-  for (const sector of SECTORS) {
+  for (const sector of activeSectors()) {
     quad(sector.x1, sector.z1, sector.x2, sector.z2, sector.color, sector.line, 1.2);
     const [sx, sy] = project.to((sector.x1 + sector.x2) / 2, (sector.z1 + sector.z2) / 2);
     ctx.fillStyle = sector.line; ctx.font = "7px ui-monospace, monospace"; ctx.textAlign = "center";
@@ -691,6 +697,12 @@ function renderTarget() {
 function updateHud() {
   if (!current) return;
   const s = current.state;
+  const nextZone = pack?.zones?.[s.zone_id];
+  if (nextZone && nextZone !== zone) {
+    zone = nextZone;
+    selected = null;
+    resize();
+  }
   el.clock.textContent = clockText(s.clock_minutes);
   el.cycle.textContent = `CYCLE ${String(cycle).padStart(2, "0")}`;
   el.phase.textContent = s.flags?.["flag.orbital.resolved"] ? "指令已签署" : s.clock_minutes >= CYCLE_END ? "周期结束" : started ? "长夜进行中" : "等待审计员";

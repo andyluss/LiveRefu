@@ -454,6 +454,15 @@ fn validate_action(pack: &Pack, a: &ActionDef, path: &str, r: &mut ValidationRep
             }
         }
         ActionDef::OpenDoor => {}
+        ActionDef::EnterZone { zone, .. } => {
+            if !pack.zones.contains_key(zone) {
+                r.error(
+                    "E-VALUE-002",
+                    path,
+                    format!("enter_zone 目标不存在: {zone}"),
+                );
+            }
+        }
     }
 }
 

@@ -1,0 +1,24 @@
+{
+  "id": "dialogue.toma",
+  "start": "intro",
+  "nodes": {
+    "intro": {
+      "speaker": "lab.orbital.toma",
+      "text": "loc:dlg.toma.intro",
+      "choices": [
+        { "text": "loc:dlg.toma.cell", "next": "cell" },
+        { "text": "loc:dlg.toma.leave", "next": "leave" }
+      ]
+    },
+    "cell": {
+      "speaker": "lab.orbital.toma",
+      "text": "loc:dlg.toma.cell_reply",
+      "end": true
+    },
+    "leave": {
+      "speaker": "lab.orbital.toma",
+      "text": "loc:dlg.toma.leave_reply",
+      "end": true
+    }
+  }
+}

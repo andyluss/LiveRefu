@@ -25,7 +25,8 @@
         "name": "loc:faction.ringworks.name",
         "color": "#5ee7ff",
         "members": [
-          "lab.orbital.ivo"
+          "lab.orbital.ivo",
+          "lab.orbital.toma"
         ]
       },
       "faction.verdant": {

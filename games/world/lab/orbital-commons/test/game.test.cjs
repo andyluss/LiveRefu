@@ -7,10 +7,11 @@ const packText = fs.readFileSync(path.join(__dirname, "..", "pack.data"), "utf8"
 const pack = JSON.parse(packText);
 assert.equal(pack.manifest.id, "lab.orbital");
 assert.equal(Object.keys(pack.schedules).length, 4);
-assert.equal(Object.keys(pack.actors).length, 4);
+assert.equal(Object.keys(pack.actors).length, 5);
 assert.ok(pack.world.social && pack.world.systems);
 assert.ok(pack.quests["quest.orbital.dock_ledger"]);
 assert.ok(pack.quests["quest.orbital.accords"]);
+assert.ok(pack.zones["zone.orbital.lower"]);
 assert.equal(Object.keys(pack.world.social.factions).length, 4);
 const world = new PreviewWorld(packText);
 world.tick(16666);

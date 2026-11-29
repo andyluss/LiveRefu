@@ -53,5 +53,18 @@
   "toast.conflict_resolved": "玛拉与伊沃同意了错峰使用议事环。",
   "toast.no_conflict": "议事环目前没有待调解的班次冲突。",
   "quest.assembly.title": "议事环大会",
-  "toast.assembly_convened": "三派系在议事环落座。大会开始。"
+  "toast.assembly_convened": "三派系在议事环落座。大会开始。",
+  "actor.toma.name": "托马",
+  "item.relay_cell.name": "中继电池",
+  "prop.airlock.name": "下层气闸",
+  "prop.return_lift.name": "回程升降梯",
+  "zone.orbital.lower.name": "HELIX-9 下层脊环",
+  "quest.lower_run.title": "下层中继",
+  "toast.enter_lower": "气闸开启。你进入下层脊环。",
+  "toast.return_upper": "升降梯回到公共环。",
+  "dlg.toma.intro": "下层还能撑一会儿。你带审计印了吗？",
+  "dlg.toma.cell": "我来取中继电池。",
+  "dlg.toma.leave": "我先看看别处。",
+  "dlg.toma.cell_reply": "拿走吧。但别让机务环把它当成战利品。",
+  "dlg.toma.leave_reply": "别太久。下层没有第二个长夜。"
 }

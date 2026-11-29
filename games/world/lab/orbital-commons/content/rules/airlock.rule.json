@@ -1,0 +1,11 @@
+{
+  "id": "rule.orbital.airlock",
+  "on": "interact",
+  "target": "lab.orbital.airlock",
+  "when": [],
+  "then": [
+    { "kind": "toast", "text": "loc:toast.enter_lower" },
+    { "kind": "enter_zone", "zone": "zone.orbital.lower", "x": 0, "z": 3 }
+  ],
+  "else": []
+}

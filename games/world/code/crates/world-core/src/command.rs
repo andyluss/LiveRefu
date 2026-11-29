@@ -77,4 +77,9 @@ pub enum Command {
         faction: String,
         delta: i32,
     },
+    EnterZone {
+        zone: String,
+        x: f32,
+        z: f32,
+    },
 }
