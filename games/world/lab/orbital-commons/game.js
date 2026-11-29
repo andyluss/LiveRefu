@@ -36,6 +36,7 @@ const el = {
   sideQuests: document.getElementById("side-quests"), faults: document.getElementById("faults"),
   again: document.getElementById("again"), nextCycle: document.getElementById("next-cycle"),
   nextPolicySelect: document.getElementById("next-policy-select"),
+  startPolicySelect: document.getElementById("start-policy-select"),
   continueButton: document.getElementById("continue"), review: document.getElementById("review"),
 };
 
@@ -366,7 +367,7 @@ function drainEvents() {
     if (event.kind === "zone_event") toast(`区域事件：${event.data?.kind ?? "unknown"} · 压力 ${event.data?.pressure ?? "?"}%`);
     if (event.kind === "grid_link_event") toast(event.data?.offline ? `联络线故障：${event.data?.link}` : event.data?.repaired ? `联络线已抢修：${event.data?.link}` : `联络线恢复：${event.data?.link}`);
     if (event.kind === "resource_transferred") {
-      lastFlow = { from: event.data?.from, to: event.data?.to, at: Date.now() };
+      lastFlow = { from: event.data?.from, to: event.data?.to, amount: Number(event.data?.amount ?? 0), at: Date.now() };
       const bump = event.data?.factions?.length ? ` · 派系 +${event.data.factions.length}` : "";
       toast(`资源调度：${event.data?.resource} ${Number(event.data?.delivered ?? 0).toFixed(1)}${event.data?.automatic ? "（自动）" : ""}${bump}`);
     }
@@ -488,9 +489,22 @@ function continueGame() {
     clearSave();
   }
 }
+function populateStartPolicies() {
+  if (!el.startPolicySelect) return;
+  el.startPolicySelect.innerHTML = Object.entries(POLICY_LABELS)
+    .map(([id, label]) => `<option value="${id}">${label}</option>`)
+    .join("");
+  el.startPolicySelect.value = "balance";
+}
+
 function startNewGame() {
   try { localStorage.removeItem(SAVE_KEY); } catch {}
   world.reset();
+  current = JSON.parse(world.state());
+  const startPolicy = el.startPolicySelect?.value;
+  const initialPolicy = POLICY_LABELS[startPolicy] ? startPolicy : "balance";
+  world.command(JSON.stringify({ op: "set_initial_policy", policy: initialPolicy }));
+  advance(1);
   current = JSON.parse(world.state());
   cycle = 1;
   started = true;
@@ -858,9 +872,14 @@ function renderNetwork() {
     const recent = lastFlow && Date.now() - lastFlow.at < 5000
       && ((lastFlow.from === id && lastFlow.to === nextId) || (lastFlow.from === nextId && lastFlow.to === id));
     const reverse = recent && lastFlow.from === nextId;
-    return node + `<div class="network-link ${link?.offline ? "offline" : ""} ${recent ? "flowing" : ""}">
-      <span>${link?.offline ? "LINE OFFLINE" : "GRID LINK"}</span>
-      <span class="network-flow ${reverse ? "reverse" : ""}"><i></i><i></i><i></i></span>
+    const usedDirect = Number(state.dispatch_usage?.[`${id}>${nextId}:power`] ?? 0);
+    const usedReverse = Number(state.dispatch_usage?.[`${nextId}>${id}:power`] ?? 0);
+    const flowKw = link?.offline ? 0 : Math.max((usedDirect + usedReverse) * 6, recent ? lastFlow.amount * 6 : 0);
+    const flowing = flowKw > 0;
+    const duration = Math.max(0.35, 1.8 / Math.max(1, flowKw / 5)).toFixed(2);
+    return node + `<div class="network-link ${link?.offline ? "offline" : ""} ${flowing ? "flowing" : ""}">
+      <span>${link?.offline ? "LINE OFFLINE" : flowing ? `GRID LINK · ${flowKw.toFixed(0)} kW` : "GRID LINK"}</span>
+      <span class="network-flow ${reverse ? "reverse" : ""}" style="--flow-duration:${duration}s"><i></i><i></i><i></i></span>
     </div>`;
   }).join("");
 }
@@ -1033,6 +1052,7 @@ async function boot() {
     world = new PreviewWorld(text);
     current = JSON.parse(world.state());
     detectSave();
+    populateStartPolicies();
     resize();
     bind();
     draw(); updateHud();

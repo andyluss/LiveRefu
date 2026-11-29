@@ -64,6 +64,20 @@ pub struct EndingDef {
     pub grades: Option<EndingGradesDef>,
     #[serde(default)]
     pub formula: Vec<EndingTermDef>,
+    #[serde(default)]
+    pub source_registry: BTreeMap<String, EndingSourceDef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct EndingSourceDef {
+    pub metric: String,
+    #[serde(default = "default_scale")]
+    pub scale: f32,
+}
+
+fn default_scale() -> f32 {
+    1.0
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

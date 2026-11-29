@@ -2170,23 +2170,34 @@ impl World {
                     .formula
                     .iter()
                     .map(|term| {
-                        let value = match term.source.as_str() {
-                            "policy_weight" => policy_weight,
-                            "civic" => civic,
-                            "avg_trust" => avg_trust,
-                            "avg_pressure" => avg_pressure,
-                            "crisis" => crisis,
-                            "power" => power,
-                            "water" => water,
-                            "manual" => manual,
-                            "repair" => repairs,
-                            "metric" => term
-                                .metric
-                                .as_ref()
-                                .and_then(|metric| self.metrics.get(metric))
+                        let registered = ending.source_registry.get(&term.source).map(|source| {
+                            self.metrics
+                                .get(&source.metric)
                                 .map(|value| *value as f32)
-                                .unwrap_or(0.0),
-                            _ => 0.0,
+                                .unwrap_or(0.0)
+                                * source.scale
+                        });
+                        let value = if let Some(value) = registered {
+                            value
+                        } else {
+                            match term.source.as_str() {
+                                "policy_weight" => policy_weight,
+                                "civic" => civic,
+                                "avg_trust" => avg_trust,
+                                "avg_pressure" => avg_pressure,
+                                "crisis" => crisis,
+                                "power" => power,
+                                "water" => water,
+                                "manual" => manual,
+                                "repair" => repairs,
+                                "metric" => term
+                                    .metric
+                                    .as_ref()
+                                    .and_then(|metric| self.metrics.get(metric))
+                                    .map(|value| *value as f32)
+                                    .unwrap_or(0.0),
+                                _ => 0.0,
+                            }
                         };
                         value * term.weight
                     })

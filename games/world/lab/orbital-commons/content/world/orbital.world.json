@@ -137,7 +137,21 @@
       {
         "source": "crisis",
         "weight": -10
+      },
+      {
+        "source": "grid_effort",
+        "weight": 0.5
       }
-    ]
+    ],
+    "source_registry": {
+      "grid_effort": {
+        "metric": "dispatch.transfers",
+        "scale": 1.5
+      },
+      "water_steward": {
+        "metric": "dispatch.water",
+        "scale": 2.0
+      }
+    }
   }
 }

@@ -6,6 +6,9 @@
 ## [未发布]
 
 ### 新增
+- **source 注册表**：`ending.source_registry` 把自定义 source 映射到 metrics+scale，公式项可引用。
+- **开局预设政策**：开始页 select 选择新周期初始政策；静默设置，不触发签署。
+- **网络 kW 动画**：资源网络按 dispatch_usage/最近转移计算实际 kW，并据此调整流动点速度与标签。
 - **公式项内容化**：`ending.formula` 支持 policy_weight/civic/avg_trust/avg_pressure/crisis/power/water/manual/repair/metric 项与权重。
 - **玩家选择下一周期政策**：结算页 select 决定 `set_initial_policy`，档位只修正派系 trust。
 - **网络流向动画**：`resource_transferred` 触发 Zone Grid Network 连线流动点动画。
