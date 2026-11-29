@@ -45,9 +45,10 @@
       <button role="tab" aria-selected="false" aria-controls="p-implementation" id="t-implementation" data-panel="p-implementation"><span class="n">04</span>实现</button>
       <button role="tab" aria-selected="false" aria-controls="p-authoring" id="t-authoring" data-panel="p-authoring"><span class="n">05</span>内容与作者</button>
       <button role="tab" aria-selected="false" aria-controls="p-cases" id="t-cases" data-panel="p-cases"><span class="n">06</span>案例</button>
-      <button role="tab" aria-selected="false" aria-controls="p-decisions" id="t-decisions" data-panel="p-decisions"><span class="n">07</span>决策</button>
-      <button role="tab" aria-selected="false" aria-controls="p-roadmap" id="t-roadmap" data-panel="p-roadmap"><span class="n">08</span>路线图</button>
-      <button role="tab" aria-selected="false" aria-controls="p-risks" id="t-risks" data-panel="p-risks"><span class="n">09</span>风险/下一步</button>
+      <button role="tab" aria-selected="false" aria-controls="p-labs" id="t-labs" data-panel="p-labs"><span class="n">07</span>实验</button>
+      <button role="tab" aria-selected="false" aria-controls="p-decisions" id="t-decisions" data-panel="p-decisions"><span class="n">08</span>决策</button>
+      <button role="tab" aria-selected="false" aria-controls="p-roadmap" id="t-roadmap" data-panel="p-roadmap"><span class="n">09</span>路线图</button>
+      <button role="tab" aria-selected="false" aria-controls="p-risks" id="t-risks" data-panel="p-risks"><span class="n">10</span>风险/下一步</button>
     </nav>
   </div>
 </header>
@@ -523,23 +524,23 @@ world_poll_events(handle, ev, sizeof ev, &amp;ev_len);</code></pre></div>
   </section>
 
   <section class="panel" id="p-cases" role="tabpanel" aria-labelledby="t-cases">
-    <h2>案例：从可发布 Lab 游戏到 3D 世界</h2>
-    <p class="lede">这里不是“更多截图”，而是三类可验证案例：独立发布的 Lab 游戏、接入 RefuWorld 内核的同一玩法变体、以及共用 wasm 世界的 2D/2.5D/3D Demo。</p>
+    <h2>案例：从 Demo 到 3D 世界</h2>
+    <p class="lede">这里放“世界层能力”的可玩案例：同一份内容 schema 的 2D / 2.5D / 3D 场景。真正可发布、会失败的 Lab 游戏在 <button type="button" class="tab-link" data-open-tab="p-labs">实验 Tab</button>。</p>
     <div class="case-grid">
-      <a class="case-card" href="http://127.0.0.1:8787/lab/tetris/" aria-label="打开独立版 NEON DRIFT">
-        <figure><img src="../lab/tetris/screenshot.png" alt="NEON DRIFT 独立版游戏菜单"><span class="case-badge">LAB / 独立</span></figure>
-        <div class="case-body"><p class="case-kicker">PWA · 纯静态 · 10 条逻辑测试</p><h3>NEON DRIFT</h3><p>完整落块游戏：7-bag、SRS、Hold、T-Spin、Combo/B2B、音效、触屏与离线。不依赖 RefuWorld。</p><span class="case-open">打开游戏 →</span></div>
-      </a>
-      <a class="case-card" href="http://127.0.0.1:8787/lab/tetris/refuworld.html" aria-label="打开 RefuWorld 版 GRID SIGNAL">
-        <figure><img src="../lab/tetris/refuworld-screenshot.png" alt="GRID//SIGNAL RefuWorld 版游戏菜单"><span class="case-badge">LAB / RW CORE</span></figure>
-        <div class="case-body"><p class="case-kicker">L0 tick · L3 任务 · L5 能源</p><h3>GRID//SIGNAL</h3><p>同一套落块逻辑，接 RefuWorld wasm：低电量提高重力，清行推进公共任务；入口独立于独立版。</p><span class="case-open">打开内核版 →</span></div>
-      </a>
       <a class="case-card" href="http://127.0.0.1:8787/web/demos.html" aria-label="打开 Demo 索引">
         <figure><img src="../web/images/demos/cybercity.jpg" alt="霓虹下城 Demo"><span class="case-badge">DEMO / 25</span></figure>
         <div class="case-body"><p class="case-kicker">22 内容包 · 3 视图 · 25 个玩法 Demo</p><h3>Demo 体系</h3><p>从港湾、夜市、货运到太阳城与霓虹下城；同一内核、同一内容 schema，不同表现与场景。</p><span class="case-open">打开 Demo 索引 →</span></div>
       </a>
+      <a class="case-card" href="http://127.0.0.1:8787/web/demo3d.html" aria-label="打开 3D 港湾值班室">
+        <figure><img src="../docs/shots/m1_3d_harbor.png" alt="3D 港湾值班室"><span class="case-badge">3D / 港湾</span></figure>
+        <div class="case-body"><p class="case-kicker">同一 pack · 第三人称 · 程序化场景</p><h3>3D 港湾值班室</h3><p>3D 是表现层，不是第二套玩法：气闸、NPC、雨夜、海面与灯光都消费同一份 wasm 状态。</p><span class="case-open">打开 3D 港湾 →</span></div>
+      </a>
+      <a class="case-card" href="http://127.0.0.1:8787/web/dock3d.html" aria-label="打开 Dock 07 夜班货运">
+        <figure><img src="../web/images/demos/dock3d.jpg" alt="Dock 07 夜班货运"><span class="case-badge">3D / 旗舰</span></figure>
+        <div class="case-body"><p class="case-kicker">旗舰场景 · 门禁/任务/雨夜</p><h3>Dock 07 · 夜班货运</h3><p>为一场戏搭的 3D 码头：集装箱、吊机、货舱门与通行证；规则、存档与哈希仍在内核。</p><span class="case-open">打开 Dock 07 →</span></div>
+      </a>
     </div>
-    <div class="note"><b>Lab 与 Demo 的分工：</b>Demo 验证世界层能力；Lab 游戏验证“真的可以发布”。独立版和 RefuWorld 版共用同一套 <code>logic.mjs</code> / <code>game.mjs</code>，只在会话层是否接入 wasm 上分叉。</div>
+    <div class="note"><b>案例与实验的分工：</b>案例验证“世界层能力可以怎样被不同场景消费”；实验验证“它能不能支撑一个真正可玩、可失败的游戏”。</div>
     <p class="case-engines"><b>同一玩法，三个宿主：</b> <a href="http://127.0.0.1:8787/lab/tetris/">Web 独立版</a> · <a href="http://127.0.0.1:8787/lab/tetris/refuworld.html">Web + RefuWorld</a> · <a href="http://127.0.0.1:8787/web/spacetime.html">L0 时空沙盒</a> · <a href="http://127.0.0.1:8787/web/subject.html">L1 交互室</a> · <a href="http://127.0.0.1:8787/web/agency.html">L2 行为实验室</a> · <a href="http://127.0.0.1:8787/web/narrative.html">L3 叙事实验室</a> · <a href="http://127.0.0.1:8787/web/society.html">L4 社会关系室</a> · <a href="http://127.0.0.1:8787/web/systems.html">L5 系统控制室</a> · <a href="../lab/tetris/godot/README.md">Godot 4.7 + GDExtension</a> <span>（Godot 需本地构建运行）</span></p>
 
     <h3>3D 案例：同一份世界，换一种看法</h3>
@@ -564,6 +565,27 @@ node tools/serve-web.mjs --port 8787
 # http://127.0.0.1:8787/web/demo3d.html</code></pre>
     <p><a href="http://127.0.0.1:8787/web/demo3d.html" title="需要本地服务器">打开 3D 港湾</a> · <a href="http://127.0.0.1:8787/web/orbit3d.html" title="需要本地服务器">打开 3D 环形站</a> · <a href="http://127.0.0.1:8787/web/scene3d.html?demo=demo.dock" title="需要本地服务器">打开 3D 货运场景</a> · <a href="http://127.0.0.1:8787/web/dock3d.html" title="需要本地服务器">夜班货运旗舰</a> · <a href="http://127.0.0.1:8787/web/solarfarm3d.html" title="需要本地服务器">太阳城农场</a> · <a href="http://127.0.0.1:8787/web/cybercity3d.html" title="需要本地服务器">霓虹下城</a> · <a href="http://127.0.0.1:8787/web/whale.html" title="需要本地服务器">小鲸鱼娘角色</a> · <a href="http://127.0.0.1:8787/web/scene3d.html?demo=demo.station" title="需要本地服务器">打开 3D 信号站</a> · <a href="http://127.0.0.1:8787/web/iso.html?demo=market" title="需要本地服务器">2.5D 夜市</a> · <a href="http://127.0.0.1:8787/web/demos.html">Demo 索引</a>
         <a href="http://127.0.0.1:8787/lab/tetris/">Lab 游戏</a> · <a href="http://127.0.0.1:8787/lab/tetris/refuworld.html">GRID//SIGNAL</a></p>
+  </section>
+
+  <section class="panel" id="p-labs" role="tabpanel" aria-labelledby="t-labs">
+    <h2>实验：真正可玩、可失败的 Lab 切片</h2>
+    <p class="lede">这里不是引擎 Demo，也不是营销截图。每个实验都要有完整输入、暂停/重开、目标或失败条件，以及自己的测试；允许半成品，但必须诚实标注边界。</p>
+    <div class="case-grid">
+      <a class="case-card" href="http://127.0.0.1:8787/lab/orbital-commons/" aria-label="打开 ORBITAL COMMONS 环带公社">
+        <figure><img src="../lab/orbital-commons/screenshot.png" alt="ORBITAL COMMONS 环带公社 2.5D 游戏"><span class="case-badge">LAB / L0–L5</span></figure>
+        <div class="case-body"><p class="case-kicker">2.5D · 叙事 + 系统 + 派系政治</p><h3>ORBITAL COMMONS</h3><p>HELIX-9 失电后的长夜。恢复电力与水，听三个派系说话，签署公民指令；日程 NPC、政策与五种结局全部由内容包驱动。</p><span class="case-open">进入环带 →</span></div>
+      </a>
+      <a class="case-card" href="http://127.0.0.1:8787/lab/tetris/refuworld.html" aria-label="打开 RefuWorld 版 GRID SIGNAL">
+        <figure><img src="../lab/tetris/refuworld-screenshot.png" alt="GRID//SIGNAL RefuWorld 版游戏菜单"><span class="case-badge">LAB / RW CORE</span></figure>
+        <div class="case-body"><p class="case-kicker">L0 tick · L3 任务 · L5 能源</p><h3>GRID//SIGNAL</h3><p>完整落块玩法接入 RefuWorld wasm：低电量提高重力，清行推进公共任务；用于验证“玩法内核 + 世界内核”的分叉。</p><span class="case-open">打开内核版 →</span></div>
+      </a>
+      <a class="case-card" href="http://127.0.0.1:8787/lab/tetris/" aria-label="打开独立版 NEON DRIFT">
+        <figure><img src="../lab/tetris/screenshot.png" alt="NEON DRIFT 独立版游戏菜单"><span class="case-badge">LAB / 独立</span></figure>
+        <div class="case-body"><p class="case-kicker">PWA · 纯静态 · 10 条逻辑测试</p><h3>NEON DRIFT</h3><p>完整落块游戏：7-bag、SRS、Hold、T-Spin、Combo/B2B、音效、触屏与离线。不依赖 RefuWorld，作为 Lab 的对照基线。</p><span class="case-open">打开独立版 →</span></div>
+      </a>
+    </div>
+    <div class="note warn"><b>实验不是产品承诺。</b>ORBITAL COMMONS 当前是一个垂直切片：1 个 Zone、3 个 NPC、1 条主线；战斗、建造、多 Zone、Godot 版都还没有。设计见 <a href="../lab/orbital-commons/docs/GAME_DESIGN.md">GAME_DESIGN.md</a>，边界与里程碑见 <a href="../lab/orbital-commons/README.md">README</a>。</div>
+    <p class="case-engines"><b>实验清单：</b> <a href="http://127.0.0.1:8787/lab/orbital-commons/">ORBITAL COMMONS</a> · <a href="http://127.0.0.1:8787/lab/tetris/refuworld.html">GRID//SIGNAL</a> · <a href="http://127.0.0.1:8787/lab/tetris/">NEON DRIFT</a> · <a href="../lab/README.md">Lab 索引</a> · <a href="../lab/orbital-commons/docs/GAME_DESIGN.md">设计文档</a></p>
   </section>
 
   <section class="panel" id="p-decisions" role="tabpanel" aria-labelledby="t-decisions">
@@ -663,6 +685,9 @@ node tools/serve-web.mjs --port 8787
     if (updateHash) history.replaceState(null, '', '#' + id.replace(/^p-/, ''));
     if (updateHash) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  document.querySelectorAll('[data-open-tab]').forEach(function (button) {
+    button.addEventListener('click', function () { show(button.dataset.openTab, true); });
+  });
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () { show(tab.dataset.panel, true); });
     tab.addEventListener('keydown', function (event) {

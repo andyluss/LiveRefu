@@ -215,3 +215,5 @@ pre code{background:none;border:0;padding:0}
 .case-engines b { color: var(--ink); }
 .case-engines a { color: var(--teal); }
 .case-engines span { color: var(--faint); }
+.tab-link { appearance: none; border: 0; background: transparent; color: var(--teal); font: inherit; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.tab-link:hover { color: var(--ink); }
