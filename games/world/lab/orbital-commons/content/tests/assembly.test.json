@@ -1,0 +1,45 @@
+{
+  "name": "faction_assembly",
+  "ticks": 11000,
+  "steps": [
+    {
+      "tick": 5,
+      "command": {
+        "op": "talk",
+        "actor": "player",
+        "target": "lab.orbital.mara"
+      }
+    },
+    {
+      "tick": 7210,
+      "command": {
+        "op": "interact",
+        "actor": "player",
+        "target": "lab.orbital.council"
+      }
+    },
+    {
+      "tick": 10900,
+      "command": {
+        "op": "interact",
+        "actor": "player",
+        "target": "lab.orbital.council"
+      }
+    }
+  ],
+  "expect": {
+    "flags": {
+      "flag.orbital.assembly": true,
+      "flag.orbital.assembly_convened": true,
+      "flag.orbital.assembly_done": true
+    },
+    "quests": {
+      "quest.orbital.assembly": "completed"
+    },
+    "inventory": {},
+    "events": [
+      "orbital.assembly",
+      "orbital.assembly.convened"
+    ]
+  }
+}

@@ -2,17 +2,36 @@
   "name": "schedule_conflict",
   "ticks": 7300,
   "steps": [
-    { "tick": 5, "command": { "op": "talk", "actor": "player", "target": "lab.orbital.mara" } },
-    { "tick": 7210, "command": { "op": "interact", "actor": "player", "target": "lab.orbital.council" } }
+    {
+      "tick": 5,
+      "command": {
+        "op": "talk",
+        "actor": "player",
+        "target": "lab.orbital.mara"
+      }
+    },
+    {
+      "tick": 7210,
+      "command": {
+        "op": "interact",
+        "actor": "player",
+        "target": "lab.orbital.council"
+      }
+    }
   ],
   "expect": {
     "flags": {
-      "flag.orbital.conflict": true,
+      "flag.orbital.conflict": false,
       "flag.orbital.conflict_resolved": true,
       "flag.orbital.shift_conflict_done": true
     },
-    "quests": { "quest.orbital.shift_conflict": "completed" },
+    "quests": {
+      "quest.orbital.shift_conflict": "completed"
+    },
     "inventory": {},
-    "events": ["schedule_conflict", "orbital.conflict.resolved"]
+    "events": [
+      "schedule_conflict",
+      "orbital.conflict.resolved"
+    ]
   }
 }

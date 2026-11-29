@@ -1,0 +1,12 @@
+{
+  "id": "quest.orbital.assembly",
+  "title": "loc:quest.assembly.title",
+  "auto_start": true,
+  "objectives": [
+    { "kind": "flag", "flag": "flag.orbital.assembly", "value": true },
+    { "kind": "flag", "flag": "flag.orbital.assembly_convened", "value": true }
+  ],
+  "rewards": [
+    { "kind": "flag", "flag": "flag.orbital.assembly_done", "value": true }
+  ]
+}

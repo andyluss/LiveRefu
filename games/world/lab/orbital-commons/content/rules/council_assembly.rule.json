@@ -1,0 +1,15 @@
+{
+  "id": "rule.orbital.assembly",
+  "on": "interact",
+  "target": "lab.orbital.council",
+  "when": [
+    { "kind": "flag", "flag": "flag.orbital.assembly", "value": true },
+    { "kind": "flag", "flag": "flag.orbital.conflict", "value": false }
+  ],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.assembly_convened", "value": true },
+    { "kind": "toast", "text": "loc:toast.assembly_convened" },
+    { "kind": "emit", "event": "orbital.assembly.convened" }
+  ],
+  "else": []
+}

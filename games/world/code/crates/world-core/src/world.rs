@@ -1111,8 +1111,8 @@ impl World {
             if !actions.is_empty() {
                 let actions = actions.clone();
                 self.run_actions(&actions, actor.id, target.id);
+                return true;
             }
-            return true;
         }
         false
     }

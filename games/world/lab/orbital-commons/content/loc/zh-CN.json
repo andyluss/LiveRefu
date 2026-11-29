@@ -51,5 +51,7 @@
   "toast.accord.verdant": "水培环签下生态水位条款。",
   "quest.shift_conflict.title": "班次撞车",
   "toast.conflict_resolved": "玛拉与伊沃同意了错峰使用议事环。",
-  "toast.no_conflict": "议事环目前没有待调解的班次冲突。"
+  "toast.no_conflict": "议事环目前没有待调解的班次冲突。",
+  "quest.assembly.title": "议事环大会",
+  "toast.assembly_convened": "三派系在议事环落座。大会开始。"
 }

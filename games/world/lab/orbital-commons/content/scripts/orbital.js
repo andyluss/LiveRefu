@@ -25,6 +25,9 @@ function armFaults(ctx) {
   if (!flags["flag.orbital.crisis"]) {
     ctx.after(at(135), [{ op: "emit", event: "orbital.crisis.check" }]);
   }
+  if (!flags["flag.orbital.assembly"] && !flags["flag.orbital.assembly_convened"]) {
+    ctx.after(at(180), [{ op: "emit", event: "orbital.assembly" }]);
+  }
   return [];
 }
 
@@ -55,13 +58,23 @@ function onEvent(ctx) {
       { op: "toast", text: "继电恢复。码头与机务重新上线。" }];
   }
   if (ctx.event.kind === "schedule_conflict") {
+    if (ctx.state.conflictSeen) return [];
+    ctx.state.conflictSeen = true;
     return [{ op: "set_flag", flag: "flag.orbital.conflict", value: true },
-      { op: "toast", text: "班次冲突：两人同时占用了议事环。" },
+      { op: "toast", text: "班次冲突：两组人同时占用公共设施。" },
       reaction("faction.commons", -1), reaction("faction.ringworks", -1)];
   }
   if (ctx.event.kind === "orbital.conflict.resolved") {
     return [reaction("faction.commons", 1), reaction("faction.ringworks", 1),
       { op: "toast", text: "班次冲突已调解，议事环恢复秩序。" }];
+  }
+  if (ctx.event.kind === "orbital.assembly") {
+    const calm = ctx.flags["flag.orbital.conflict_resolved"];
+    const changed = calm
+      ? [reaction("faction.commons", 1), reaction("faction.ringworks", 1), reaction("faction.verdant", 1), reaction("faction.dock", 1)]
+      : [reaction("faction.commons", -1), reaction("faction.ringworks", -1), reaction("faction.verdant", -1), reaction("faction.dock", -1)];
+    return [{ op: "set_flag", flag: "flag.orbital.assembly", value: true },
+      { op: "toast", text: calm ? "派系大会召开。城市仍有共识。" : "派系大会在争吵中召开，城市裂痕加深。" }].concat(changed);
   }
   if (ctx.event.kind === "orbital.crisis.check") {
     const unresolved = ctx.flags["flag.orbital.fault.coolant"] || ctx.flags["flag.orbital.fault.relay"];
