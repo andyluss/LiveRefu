@@ -6,7 +6,7 @@ const { PreviewWorld } = require("../../../web/node-pkg/world_wasm.js");
 const packText = fs.readFileSync(path.join(__dirname, "..", "pack.data"), "utf8");
 const pack = JSON.parse(packText);
 assert.equal(pack.manifest.id, "lab.orbital");
-assert.equal(Object.keys(pack.schedules).length, 4);
+assert.equal(Object.keys(pack.schedules).length, 5);
 assert.equal(Object.keys(pack.actors).length, 5);
 assert.ok(pack.world.social && pack.world.systems);
 assert.ok(pack.quests["quest.orbital.dock_ledger"]);

@@ -432,7 +432,60 @@ impl World {
         self.update_schedules();
         self.advance_npc_paths();
         self.update_systems();
+        self.advance_inactive_zones();
         self.run_script_tick();
+    }
+
+    /// Low-frequency background simulation for parked zones. Actor behavior
+    /// and target positions advance every 60 ticks; collision/path following
+    /// remains an active-zone concern.
+    fn advance_inactive_zones(&mut self) {
+        if self.spacetime.tick % 60 != 0 || self.zone_entities.is_empty() {
+            return;
+        }
+        let minute = self.spacetime.clock_minutes;
+        let zones: Vec<String> = self.zone_entities.keys().cloned().collect();
+        for zone_id in zones {
+            let Some(zone) = self.pack.zones.get(&zone_id) else {
+                continue;
+            };
+            let bounds = &zone.bounds;
+            let Some(mut entities) = self.zone_entities.remove(&zone_id) else {
+                continue;
+            };
+            for entity in entities.iter_mut() {
+                if entity.kind != EntityKind::Actor {
+                    continue;
+                }
+                let Some(schedule) = entity.schedule.as_deref() else {
+                    continue;
+                };
+                let Some(entry) = self.agency.entry_at(schedule, minute) else {
+                    continue;
+                };
+                if entity.behavior.as_deref() != Some(entry.behavior.as_str()) {
+                    entity.behavior = Some(entry.behavior.clone());
+                }
+                let Some(target) = entry.target else {
+                    continue;
+                };
+                let x = entity.transform.position[0];
+                let z = entity.transform.position[2];
+                let dx = target[0] - x;
+                let dz = target[1] - z;
+                let distance = (dx * dx + dz * dz).sqrt();
+                if distance <= 0.05 {
+                    continue;
+                }
+                let step = (entity.speed.max(0.0) * 1.0).min(distance);
+                let radius = 0.4;
+                entity.transform.position[0] = (x + dx / distance * step)
+                    .clamp(bounds.min[0] + radius, bounds.max[0] - radius);
+                entity.transform.position[2] = (z + dz / distance * step)
+                    .clamp(bounds.min[2] + radius, bounds.max[2] - radius);
+            }
+            self.zone_entities.insert(zone_id, entities);
+        }
     }
 
     fn run_script_tick(&mut self) {

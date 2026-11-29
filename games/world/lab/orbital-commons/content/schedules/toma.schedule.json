@@ -1,0 +1,8 @@
+{
+  "id": "schedule.toma",
+  "entries": [
+    { "from": "18:00", "to": "20:00", "behavior": "repair", "at": "zone.orbital.lower", "target": [-3, 2] },
+    { "from": "20:00", "to": "22:00", "behavior": "relay", "at": "zone.orbital.lower", "target": [3, 2] },
+    { "from": "22:00", "to": "06:00", "behavior": "rest", "at": "zone.orbital.lower", "target": [0, 4] }
+  ]
+}

@@ -38,6 +38,13 @@ impl Agency {
         updates
     }
 
+    /// Read-only schedule lookup for background zone simulation.
+    pub(crate) fn entry_at(&self, schedule_id: &str, minute: u32) -> Option<&ScheduleEntry> {
+        self.schedules
+            .get(schedule_id)
+            .and_then(|schedule| entry_at(schedule, minute))
+    }
+
     pub fn changes_into<'a>(
         &self,
         minute: u32,

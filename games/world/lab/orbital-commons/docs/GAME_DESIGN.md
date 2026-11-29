@@ -254,7 +254,9 @@ Web 入口：`lab/orbital-commons/index.html`
 - **每 Zone 实体持久化**：离开时把非玩家实体缓存到 `zone_entities`，返回时恢复位置/门/拾取/actor 状态；
 - 首次进入才按内容包生成；之后不会重新刷出已拾取的道具；
 - 存档记录 `zone_id`、active entities 与 inactive zone caches；
-- 读档恢复对应 bounds/nav 和所有 Zone 缓存。
+- 读档恢复对应 bounds/nav 和所有 Zone 缓存；
+- **非活动 Zone 低频推进**：每 60 tick 更新缓存 actor 的日程/behavior，并按速度做粗略直线位移；不跑碰撞/A*；
+- 返回活动 Zone 时恢复路径/碰撞；L5 资源仍每 tick 全局演化。
 
 ## 十四、后续里程碑
 

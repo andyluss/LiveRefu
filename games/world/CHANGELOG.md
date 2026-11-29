@@ -6,6 +6,7 @@
 ## [未发布]
 
 ### 新增
+- **非活动 Zone 低频推进**：缓存 Zone 每 60 tick 更新 NPC 日程/behavior 与粗略位置；全局 L5 资源继续每 tick 演化；返回活动 Zone 时恢复碰撞/路径。
 - **每 Zone 实体持久化**：World 增加 inactive `zone_entities` 缓存并进入 Snapshot；跨区返回恢复 actor/道具/门状态，已拾取道具不重生；存档恢复全部 Zone 缓存。
 - **第二 Zone / 跨区通行**：新增 `zone.orbital.lower`、气闸/回程梯、`EnterZone` 动作与命令、Toma/中继电池支线；World 切换 zone 时重建 bounds/nav/实体，存档恢复 zone 几何。
 - **日程冲突 × 支线**：L2 在两名 NPC 同时占用同一目标区域时发出 `schedule_conflict`；环带公社新增「班次撞车」支线与议事终端调解，冲突/调解改变派系 trust。
