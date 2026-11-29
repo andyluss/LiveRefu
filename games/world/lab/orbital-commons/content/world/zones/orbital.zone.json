@@ -175,5 +175,14 @@
       "yaw": 0,
       "persistent_id": "vent"
     }
-  ]
+  ],
+  "local_grid": {
+    "battery_kwh": 60,
+    "initial_battery_kwh": 30,
+    "water_m3": 100,
+    "initial_water_m3": 18,
+    "solar_kw": 4,
+    "wind_kw": 1.0,
+    "base_load_kw": 6
+  }
 }

@@ -1,11 +1,58 @@
 {
   "id": "zone.orbital.lower",
   "name": "loc:zone.orbital.lower.name",
-  "bounds": { "min": [-10, 0, -6], "max": [10, 6, 6] },
+  "bounds": {
+    "min": [
+      -10,
+      0,
+      -6
+    ],
+    "max": [
+      10,
+      6,
+      6
+    ]
+  },
   "nav": "nav.orbital.lower",
   "placements": [
-    { "actor": "lab.orbital.toma", "at": [3, 0, 2], "yaw": 0, "persistent_id": "toma" },
-    { "item": "lab.orbital.relay_cell", "at": [-3, 0, 2], "yaw": 0, "persistent_id": "relay_cell" },
-    { "prop": "lab.orbital.return_lift", "at": [0, 0, 4], "yaw": 0, "persistent_id": "return_lift" }
-  ]
+    {
+      "actor": "lab.orbital.toma",
+      "at": [
+        3,
+        0,
+        2
+      ],
+      "yaw": 0,
+      "persistent_id": "toma"
+    },
+    {
+      "item": "lab.orbital.relay_cell",
+      "at": [
+        -3,
+        0,
+        2
+      ],
+      "yaw": 0,
+      "persistent_id": "relay_cell"
+    },
+    {
+      "prop": "lab.orbital.return_lift",
+      "at": [
+        0,
+        0,
+        4
+      ],
+      "yaw": 0,
+      "persistent_id": "return_lift"
+    }
+  ],
+  "local_grid": {
+    "battery_kwh": 40,
+    "initial_battery_kwh": 10,
+    "water_m3": 40,
+    "initial_water_m3": 6,
+    "solar_kw": 0,
+    "wind_kw": 0.5,
+    "base_load_kw": 8
+  }
 }

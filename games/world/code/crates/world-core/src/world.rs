@@ -30,6 +30,17 @@ pub struct NpcPath {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ZoneGridSnapshot {
+    pub battery_kwh: f32,
+    pub battery_capacity_kwh: f32,
+    pub water_m3: f32,
+    pub water_capacity_m3: f32,
+    pub solar_kw: f32,
+    pub wind_kw: f32,
+    pub load_kw: f32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ZoneCondition {
     pub event: String,
     pub behavior: String,
@@ -68,6 +79,8 @@ pub struct Snapshot {
     pub zone_pressure: BTreeMap<String, u32>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub zone_conditions: BTreeMap<String, ZoneCondition>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub zone_grids: BTreeMap<String, ZoneGridSnapshot>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_state: Option<String>,
 }
@@ -100,6 +113,7 @@ pub struct World {
     zone_entities: BTreeMap<String, Vec<Entity>>,
     zone_pressure: BTreeMap<String, u32>,
     zone_conditions: BTreeMap<String, ZoneCondition>,
+    zone_grids: BTreeMap<String, ZoneGridSnapshot>,
     pending_script_state: Option<String>,
     pub max_catchup: u32,
     pub interaction_range: f32,
@@ -141,6 +155,7 @@ impl World {
             zone_entities: BTreeMap::new(),
             zone_pressure: BTreeMap::new(),
             zone_conditions: BTreeMap::new(),
+            zone_grids: BTreeMap::new(),
             pending_script_state: None,
             max_catchup: 4,
             interaction_range: pack.world.interaction_range.unwrap_or(f32::INFINITY),
@@ -448,10 +463,94 @@ impl World {
         self.update_schedules();
         self.advance_npc_paths();
         self.update_systems();
+        self.update_zone_grids();
         self.expire_zone_conditions();
         self.update_zone_pressure();
         self.advance_inactive_zones();
         self.run_script_tick();
+    }
+
+    fn update_zone_grids(&mut self) {
+        let zones: Vec<(String, world_pack::ZoneGridDef)> = self
+            .pack
+            .zones
+            .iter()
+            .filter_map(|(id, zone)| {
+                zone.local_grid
+                    .as_ref()
+                    .map(|grid| (id.clone(), grid.clone()))
+            })
+            .collect();
+        if zones.is_empty() {
+            return;
+        }
+        const DT: f32 = 1.0 / 60.0;
+        let snapshot = self.systems.as_ref().map(|systems| systems.snapshot());
+        let weather = snapshot
+            .as_ref()
+            .map(|s| s.weather.as_str())
+            .unwrap_or("clear");
+        let policy = snapshot
+            .as_ref()
+            .map(|s| s.policy.as_str())
+            .unwrap_or("balance");
+        let hour = (self.spacetime.clock_minutes % 1440) as f32 / 60.0;
+        let daylight = (((hour - 6.0) / 12.0) * std::f32::consts::PI)
+            .clamp(0.0, std::f32::consts::PI)
+            .sin()
+            .max(0.0);
+        let weather_factor = match weather {
+            "clear" => 1.0,
+            "breezy" => 0.82,
+            "cloudy" => 0.48,
+            "rain" => 0.22,
+            _ => 0.7,
+        };
+        let wind_factor = match weather {
+            "breezy" => 1.0,
+            "rain" => 0.85,
+            "cloudy" => 0.55,
+            "clear" => 0.35,
+            _ => 0.5,
+        };
+        let policy_load = match policy {
+            "irrigate" => 8.0,
+            "compute" => 12.0,
+            "profit" => -6.0,
+            "commons" => 9.0,
+            _ => 0.0,
+        };
+        let water_rate = match policy {
+            "irrigate" => -0.08,
+            "commons" => -0.02,
+            "profit" => -0.004,
+            "compute" => -0.012,
+            _ => -0.006,
+        } + if weather == "rain" { 0.06 } else { 0.0 };
+        for (zone_id, def) in zones {
+            let state = self
+                .zone_grids
+                .entry(zone_id)
+                .or_insert_with(|| ZoneGridSnapshot {
+                    battery_kwh: def.initial_battery_kwh.unwrap_or(def.battery_kwh),
+                    battery_capacity_kwh: def.battery_kwh.max(1.0),
+                    water_m3: def.initial_water_m3.unwrap_or(def.water_m3),
+                    water_capacity_m3: def.water_m3.max(1.0),
+                    solar_kw: 0.0,
+                    wind_kw: 0.0,
+                    load_kw: def.base_load_kw,
+                });
+            let solar = def.solar_kw * daylight * weather_factor;
+            let wind = def.wind_kw * wind_factor;
+            let load = def.base_load_kw + policy_load;
+            let net = solar + wind - load;
+            state.battery_kwh =
+                (state.battery_kwh + net * DT / 3600.0).clamp(0.0, state.battery_capacity_kwh);
+            state.water_m3 = (state.water_m3 + water_rate * DT).clamp(0.0, state.water_capacity_m3);
+            state.solar_kw = solar;
+            state.wind_kw = wind;
+            state.load_kw = load;
+        }
     }
 
     fn expire_zone_conditions(&mut self) {
@@ -511,7 +610,7 @@ impl World {
         let Some(systems) = self.systems.as_ref().map(Systems::snapshot) else {
             return;
         };
-        let battery_pct = if self
+        let global_battery_pct = if self
             .pack
             .world
             .systems
@@ -524,7 +623,7 @@ impl World {
         } else {
             0.0
         };
-        let water_pct = if self
+        let global_water_pct = if self
             .pack
             .world
             .systems
@@ -537,15 +636,23 @@ impl World {
         } else {
             0.0
         };
-        let stress = if battery_pct < 10.0 || water_pct < 10.0 {
-            2u32
-        } else if battery_pct < 25.0 || water_pct < 25.0 {
-            1u32
-        } else {
-            0u32
-        };
         let zones: Vec<String> = self.pack.zones.keys().cloned().collect();
         for zone_id in zones {
+            let (battery_pct, water_pct) = if let Some(grid) = self.zone_grids.get(&zone_id) {
+                (
+                    grid.battery_kwh / grid.battery_capacity_kwh.max(1.0) * 100.0,
+                    grid.water_m3 / grid.water_capacity_m3.max(1.0) * 100.0,
+                )
+            } else {
+                (global_battery_pct, global_water_pct)
+            };
+            let stress = if battery_pct < 10.0 || water_pct < 10.0 {
+                2u32
+            } else if battery_pct < 25.0 || water_pct < 25.0 {
+                1u32
+            } else {
+                0u32
+            };
             let previous = self.zone_pressure.get(&zone_id).copied().unwrap_or(0);
             let next = if stress > 0 {
                 previous.saturating_add(stress)
@@ -1650,6 +1757,7 @@ impl World {
             zone_entities: self.zone_entities.clone(),
             zone_pressure: self.zone_pressure.clone(),
             zone_conditions: self.zone_conditions.clone(),
+            zone_grids: self.zone_grids.clone(),
             script_state: self.narrative.script_state(),
         }
     }
@@ -1692,6 +1800,7 @@ impl World {
         self.zone_entities = snap.zone_entities;
         self.zone_pressure = snap.zone_pressure;
         self.zone_conditions = snap.zone_conditions;
+        self.zone_grids = snap.zone_grids;
         self.pending_script_state = snap.script_state;
         self.events.clear();
         self.event_seq = 0;

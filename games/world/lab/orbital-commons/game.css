@@ -174,3 +174,5 @@ html[data-theme="light"] .screen { background: radial-gradient(circle at 50% 40%
 .fault.fixed { color: var(--green); }
 .fault.crisis { color: var(--amber); }
 @media (max-width: 920px) { .faults-panel, .side-quests { display: block; } }
+
+.zone-grid { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }

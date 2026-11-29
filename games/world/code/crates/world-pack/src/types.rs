@@ -130,6 +130,27 @@ pub struct ZoneDef {
     pub nav: Option<String>,
     #[serde(default)]
     pub placements: Vec<Placement>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_grid: Option<ZoneGridDef>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ZoneGridDef {
+    #[serde(default)]
+    pub battery_kwh: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initial_battery_kwh: Option<f32>,
+    #[serde(default)]
+    pub water_m3: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initial_water_m3: Option<f32>,
+    #[serde(default)]
+    pub solar_kw: f32,
+    #[serde(default)]
+    pub wind_kw: f32,
+    #[serde(default)]
+    pub base_load_kw: f32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

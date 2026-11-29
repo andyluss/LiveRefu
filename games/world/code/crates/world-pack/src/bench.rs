@@ -148,6 +148,7 @@ fn real5k_with(seed: u64, v2: bool) -> Pack {
         },
         nav: Some(REAL5K_NAV.to_string()),
         placements,
+        local_grid: None,
     };
     let mut zones = BTreeMap::new();
     zones.insert(zone.id.clone(), zone);

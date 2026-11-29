@@ -12,6 +12,8 @@ const el = {
   objectives: document.getElementById("objectives"), factions: document.getElementById("factions"),
   reputation: document.getElementById("reputation"), cityNote: document.getElementById("city-note"),
   batteryPct: document.getElementById("battery-pct"), batteryBar: document.getElementById("battery-bar"),
+  zoneGridZone: document.getElementById("zone-grid-zone"), zoneGridBattery: document.getElementById("zone-grid-battery"),
+  zoneGridWater: document.getElementById("zone-grid-water"), zoneGridLoad: document.getElementById("zone-grid-load"),
   batteryValue: document.getElementById("battery-value"), waterPct: document.getElementById("water-pct"),
   waterBar: document.getElementById("water-bar"), waterValue: document.getElementById("water-value"),
   load: document.getElementById("load"), net: document.getElementById("net"), ai: document.getElementById("ai"),
@@ -674,6 +676,20 @@ function renderSystems() {
   el.net.style.color = net < 0 ? "var(--danger)" : "var(--green)";
   el.ai.textContent = `${ai.toFixed(1)} kW`;
   el.policyLabel.textContent = s.policy;
+  const grid = current?.state?.zone_grids?.[current.state.zone_id];
+  if (grid) {
+    const zBattery = grid.battery_kwh / Math.max(1, grid.battery_capacity_kwh) * 100;
+    const zWater = grid.water_m3 / Math.max(1, grid.water_capacity_m3) * 100;
+    el.zoneGridZone.textContent = "LOCAL";
+    el.zoneGridBattery.textContent = `${zBattery.toFixed(0)}%`;
+    el.zoneGridWater.textContent = `${zWater.toFixed(0)}%`;
+    el.zoneGridLoad.textContent = `${grid.load_kw.toFixed(0)} kW`;
+  } else {
+    el.zoneGridZone.textContent = "—";
+    el.zoneGridBattery.textContent = "—";
+    el.zoneGridWater.textContent = "—";
+    el.zoneGridLoad.textContent = "—";
+  }
   const ready = directiveReady();
   el.directiveLock.textContent = ready ? "可签署" : !heardAll() ? "需与三方交谈" : "需恢复电力/水";
   el.directiveLock.style.color = ready ? "var(--green)" : "var(--danger)";

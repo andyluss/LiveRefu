@@ -9,6 +9,12 @@ healthy.world.systems.battery_kwh = 240;
 healthy.world.systems.initial_battery_kwh = 240;
 healthy.world.systems.water_m3 = 400;
 healthy.world.systems.initial_water_m3 = 400;
+for (const zone of Object.values(healthy.zones)) {
+  if (zone.local_grid) {
+    zone.local_grid.initial_battery_kwh = zone.local_grid.battery_kwh;
+    zone.local_grid.initial_water_m3 = zone.local_grid.water_m3;
+  }
+}
 const text = JSON.stringify(healthy);
 const world = new PreviewWorld(text);
 world.tick(16666);

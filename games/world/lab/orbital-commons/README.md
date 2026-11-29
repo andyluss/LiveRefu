@@ -60,7 +60,8 @@ node lab/orbital-commons/test/game.test.cjs
 - 2 个 Zone、5 个 NPC、10 个交互设施、1 条主线 + 5 条支线；
 - 每 Zone 实体持久化：离开/返回不重生已拾取道具；
 - 非活动 Zone 每 60 tick 推进 NPC 日程/behavior/粗略位置；L5 资源全局继续演化；
-- 非活动 Zone 压力从电池/水短缺累积，跨阈值发 `zone_pressure`/`zone_event`；
+- 每 Zone 独立 local_grid（电池/水/局部负载），上层与下层各有资源；
+- 非活动 Zone 压力从本地电池/水短缺累积，跨阈值发 `zone_pressure`/`zone_event`；
 - 压力事件会覆盖 NPC behavior（shelter/ration/repair）并临时关闭压力敏感设施（泄放阀）。
 - 定时故障链（冷却回路 / 信号继电）与城市压力面板；
 - 20:00 两组日程冲突：玛拉/伊沃、Rusk/Sana；议事环可调解；

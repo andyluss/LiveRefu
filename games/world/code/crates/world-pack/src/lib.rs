@@ -172,6 +172,7 @@ impl Pack {
             },
             nav: None,
             placements,
+            local_grid: None,
         };
         let mut zones = BTreeMap::new();
         zones.insert(zone.id.clone(), zone);
