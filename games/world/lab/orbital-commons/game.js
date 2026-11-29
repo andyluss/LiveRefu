@@ -514,8 +514,9 @@ function nextCycle() {
   const previousPressure = current.state.zone_pressure ?? {};
   const crisis = Boolean(current.state.flags["flag.orbital.crisis"]);
   const [title] = outcome();
+  const legacyGrade = endingGrade();
   try {
-    localStorage.setItem(LEGACY_KEY, JSON.stringify({ cycle, outcome: title, trust, grids: previousGrids, pressure: previousPressure, at: Date.now() }));
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({ cycle, outcome: title, grade: legacyGrade.grade, score: endingScore(), trust, grids: previousGrids, pressure: previousPressure, at: Date.now() }));
   } catch {}
   cycle += 1;
   world.reset();
@@ -577,15 +578,34 @@ function policyWeight(policy) {
   }[policy] ?? 0;
 }
 
+function endingScore() {
+  const m = current?.state?.metrics ?? {};
+  const policy = current?.state?.systems?.policy ?? "balance";
+  const social = current?.state?.social;
+  const trusts = Object.values(social?.factions ?? {}).map((f) => Number(f.trust ?? 0));
+  const avgTrust = trusts.length ? trusts.reduce((sum, value) => sum + value, 0) / trusts.length : 0;
+  const pressures = Object.values(current?.state?.zone_pressure ?? {}).map(Number);
+  const avgPressure = pressures.length ? pressures.reduce((sum, value) => sum + value, 0) / pressures.length : 0;
+  const crisis = current?.state?.flags?.["flag.orbital.crisis"] ? 1 : 0;
+  return policyWeight(policy) * 2 + civicScore() * 2 + avgTrust * 0.5 - avgPressure * 0.2 - crisis * 10;
+}
+
+function endingGrade() {
+  const score = endingScore();
+  if (score >= 20) return { grade: "典范", suffix: " · 互助典范", note: "城市把跨区互助写进了下一周期预算。" };
+  if (score >= 6) return { grade: "稳定", suffix: " · 互助环带", note: "城市在压力中保持了基本共识。" };
+  if (score >= -5) return { grade: "维持", suffix: "", note: "城市勉强维持；下一周期仍有账要补。" };
+  return { grade: "失衡", suffix: " · 失衡", note: "城市账本失衡；下一周期会更冷、更慢。" };
+}
+
 function outcome() {
   const f = current?.state?.flags ?? {};
-  const score = civicScore();
-  const suffix = score >= 8 ? " · 互助典范" : score >= 1 ? " · 互助环带" : "";
-  if (f["flag.orbital.outcome.commons"]) return [`公共公约${suffix}`, "居民优先，账本公开。食堂的灯亮到很晚；机务环保留了维修预算，但不再拥有配给权。"];
-  if (f["flag.orbital.outcome.irrigate"]) return [`绿洲协议${suffix}`, "水培层优先获得水与电。城市在下一个周期会有食物，但公共环要接受更严格的配给。"];
-  if (f["flag.orbital.outcome.compute"]) return [`冷光秩序${suffix}`, "AI 与机务环接管调度。效率最高，走廊里却少了人声。"];
-  if (f["flag.orbital.outcome.profit"]) return [`夜班市场${suffix}`, "配给被交给价格。城市没有停摆，但有些人开始用别的东西支付。"];
-  return [`环带共识${suffix}`, "折中方案。没有派系完全满意，但灯、水和人都还在。"];
+  const { suffix, note } = endingGrade();
+  if (f["flag.orbital.outcome.commons"]) return [`公共公约${suffix}`, `居民优先，账本公开。食堂的灯亮到很晚；机务环保留了维修预算，但不再拥有配给权。${note}`];
+  if (f["flag.orbital.outcome.irrigate"]) return [`绿洲协议${suffix}`, `水培层优先获得水与电。城市在下一个周期会有食物，但公共环要接受更严格的配给。${note}`];
+  if (f["flag.orbital.outcome.compute"]) return [`冷光秩序${suffix}`, `AI 与机务环接管调度。效率最高，走廊里却少了人声。${note}`];
+  if (f["flag.orbital.outcome.profit"]) return [`夜班市场${suffix}`, `配给被交给价格。城市没有停摆，但有些人开始用别的东西支付。${note}`];
+  return [`环带共识${suffix}`, `折中方案。没有派系完全满意，但灯、水和人都还在。${note}`];
 }
 
 function showEnd(kind) {
@@ -603,9 +623,8 @@ function showEnd(kind) {
   el.endTitle.textContent = title;
   const metrics = current?.state?.metrics ?? {};
   const weight = policyWeight(current?.state?.systems?.policy);
-  const civicNote = metrics["dispatch.transfers"] || metrics["repair.links"]
-    ? ` 跨区调度 ${metrics["dispatch.transfers"] ?? 0} 次，抢修 ${metrics["repair.links"] ?? 0} 次；政策互助权重 ${weight}。`
-    : "";
+  const grade = endingGrade();
+  const civicNote = ` 结局评分 ${endingScore().toFixed(1)} · ${grade.grade}${metrics["dispatch.transfers"] || metrics["repair.links"] ? `；跨区调度 ${metrics["dispatch.transfers"] ?? 0} 次，抢修 ${metrics["repair.links"] ?? 0} 次` : ""}；政策互助权重 ${weight}。`;
   el.endCopy.textContent = copy + civicNote + (current?.state?.flags?.["flag.orbital.crisis"] ? " 连锁故障让城市进入降级运行；下一周期将更冷、更慢。" : "");
   const social = current?.state?.social;
   el.endFactions.innerHTML = social ? Object.entries(social.factions).map(([id, f]) => `<span>${translate(f.name)} <b>${f.trust}</b></span>`).join("") + `<span>声望 <b>${social.reputation?.player ?? 0}</b></span>` : "";
