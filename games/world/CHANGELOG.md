@@ -6,6 +6,7 @@
 ## [未发布]
 
 ### 新增
+- **故障链 × L4 联动**：新增 `AdjustFactionTrust` 命令；故障/修复/危机/政策由 ScriptHost 改变派系 trust，UI 与测试可见。
 - **ORBITAL COMMONS 第二轮扩展**：新增三份协议台（公共/机务/水培）与支线、Rusk 日程、8 个交互设施；侧任务/故障/日程内容继续由内容包驱动。
 - **ORBITAL COMMONS 内容扩展**：新增 Rusk/码头网络、货运舱单支线、审计印、冷却/继电故障控制台与定时故障链；追加 CITY PRESSURE 与侧任务面板，危机影响结局。
 - **ORBITAL COMMONS · 环带公社**：新增 `lab/orbital-commons/` 2.5D 太空城叙事/系统模拟垂直切片；L0–L5 全栈、三派系、日程 NPC、政策与结局；含设计文档、内容包、wasm 端到端测试与 R-016 页面。

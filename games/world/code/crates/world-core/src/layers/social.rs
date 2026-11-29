@@ -165,6 +165,23 @@ impl Social {
         events
     }
 
+    /// City-level reaction: a faction's trust changes without a player proximity
+    /// check. Used by L3 scripted consequences (faults, crises, policies).
+    pub fn adjust_faction_trust(
+        &mut self,
+        faction_id: &str,
+        delta: i32,
+    ) -> Result<Vec<SocialEvent>, String> {
+        let Some(faction) = self.state.factions.get_mut(faction_id) else {
+            return Err(format!("派系不存在: {faction_id}"));
+        };
+        faction.trust = (faction.trust + delta).clamp(-100, 100);
+        Ok(vec![SocialEvent::Faction {
+            faction: faction_id.to_string(),
+            trust: faction.trust,
+        }])
+    }
+
     pub fn snapshot(&self) -> SocialSnapshot {
         self.state.clone()
     }

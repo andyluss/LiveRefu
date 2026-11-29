@@ -712,6 +712,14 @@ impl World {
                 self.emit(kind, None, data);
                 Ok(())
             }
+            Command::AdjustFactionTrust { faction, delta } => {
+                let Some(social) = self.social.as_mut() else {
+                    return Err("当前内容包未启用 L4 社会层".to_string());
+                };
+                let events = social.adjust_faction_trust(&faction, delta)?;
+                self.apply_social(events);
+                Ok(())
+            }
         }
     }
 

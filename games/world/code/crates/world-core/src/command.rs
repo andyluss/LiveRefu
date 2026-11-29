@@ -73,4 +73,8 @@ pub enum Command {
     SetSystemPolicy {
         policy: String,
     },
+    AdjustFactionTrust {
+        faction: String,
+        delta: i32,
+    },
 }

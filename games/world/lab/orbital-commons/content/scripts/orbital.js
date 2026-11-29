@@ -6,6 +6,10 @@ const OUTCOME_FLAGS = {
   balance: "flag.orbital.outcome.balance"
 };
 
+function reaction(faction, delta) {
+  return { op: "adjust_faction_trust", faction, delta };
+}
+
 function armFaults(ctx) {
   if (ctx.state.faultsArmed) return [];
   ctx.state.faultsArmed = true;
@@ -21,17 +25,28 @@ function onEvent(ctx) {
   const first = armFaults(ctx);
   if (ctx.event.kind === "orbital.fault.coolant") {
     return [{ op: "set_flag", flag: "flag.orbital.fault.coolant", value: true },
-      { op: "toast", text: "警报：冷却回路失压。" }];
+      { op: "toast", text: "警报：冷却回路失压。公共环开始质疑机务维护。" },
+      reaction("faction.ringworks", -2), reaction("faction.commons", 1)];
   }
   if (ctx.event.kind === "orbital.fault.relay") {
     return [{ op: "set_flag", flag: "flag.orbital.fault.relay", value: true },
-      { op: "toast", text: "警报：码头信号继电离线。" }];
+      { op: "toast", text: "警报：码头信号继电离线。码头网络被推到风口。" },
+      reaction("faction.dock", -1), reaction("faction.ringworks", -1), reaction("faction.commons", 1)];
+  }
+  if (ctx.event.kind === "orbital.coolant.fixed") {
+    return [reaction("faction.ringworks", 3), reaction("faction.commons", 1),
+      { op: "toast", text: "冷却恢复。机务环挽回了部分信任。" }];
+  }
+  if (ctx.event.kind === "orbital.relay.fixed") {
+    return [reaction("faction.dock", 2), reaction("faction.ringworks", 2),
+      { op: "toast", text: "继电恢复。码头与机务重新上线。" }];
   }
   if (ctx.event.kind === "orbital.crisis.check") {
     const unresolved = ctx.flags["flag.orbital.fault.coolant"] || ctx.flags["flag.orbital.fault.relay"];
     if (!unresolved) return [];
     return [{ op: "set_flag", flag: "flag.orbital.crisis", value: true },
-      { op: "toast", text: "连锁故障：城市进入降级运行。" }];
+      { op: "toast", text: "连锁故障：城市进入降级运行，所有派系都失去耐心。" },
+      reaction("faction.commons", -2), reaction("faction.ringworks", -2), reaction("faction.verdant", -2)];
   }
   if (ctx.event.kind !== "system_policy_changed") return first;
   const policy = ctx.event.data.policy;
@@ -40,5 +55,13 @@ function onEvent(ctx) {
   commands.push({ op: "set_flag", flag: chosen, value: true });
   commands.push({ op: "set_flag", flag: "flag.orbital.resolved", value: true });
   commands.push({ op: "toast", text: "公民指令已签署：" + policy });
+  const reactions = {
+    commons: [["faction.commons", 2], ["faction.ringworks", -1], ["faction.verdant", 1]],
+    irrigate: [["faction.verdant", 2], ["faction.commons", -1], ["faction.ringworks", 1]],
+    compute: [["faction.ringworks", 2], ["faction.commons", -2], ["faction.verdant", -1]],
+    profit: [["faction.dock", 2], ["faction.commons", -2], ["faction.ringworks", 1]],
+    balance: [["faction.commons", 1], ["faction.ringworks", 1], ["faction.verdant", 1], ["faction.dock", 1]]
+  }[policy] || [];
+  for (const [faction, delta] of reactions) commands.push(reaction(faction, delta));
   return first.concat(commands);
 }

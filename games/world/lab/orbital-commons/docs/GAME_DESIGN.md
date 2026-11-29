@@ -230,6 +230,7 @@ Web 入口：`lab/orbital-commons/index.html`
   - 135 分钟后仍未修复 → `flag.orbital.crisis`，结局进入降级运行；
 - **侧任务面板**与 **CITY PRESSURE** 面板；
 - 主线不被故障链强制阻断，但危机状态会改变结算文案；
+- 故障、修复、危机与最终政策会通过 `adjust_faction_trust` 改变 L4 派系 trust；
 - 第二轮内容扩展追加 **三份协议** 支线：公共 / 机务 / 水培三个协议台，签齐后 `flag.orbital.accords_done`；
 - Rusk 加入日程，L2 从 3 个日程 NPC 变为 4 个。
 
