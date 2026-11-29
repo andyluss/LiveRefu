@@ -54,6 +54,15 @@ function onEvent(ctx) {
     return [reaction("faction.dock", 2), reaction("faction.ringworks", 2),
       { op: "toast", text: "继电恢复。码头与机务重新上线。" }];
   }
+  if (ctx.event.kind === "schedule_conflict") {
+    return [{ op: "set_flag", flag: "flag.orbital.conflict", value: true },
+      { op: "toast", text: "班次冲突：两人同时占用了议事环。" },
+      reaction("faction.commons", -1), reaction("faction.ringworks", -1)];
+  }
+  if (ctx.event.kind === "orbital.conflict.resolved") {
+    return [reaction("faction.commons", 1), reaction("faction.ringworks", 1),
+      { op: "toast", text: "班次冲突已调解，议事环恢复秩序。" }];
+  }
   if (ctx.event.kind === "orbital.crisis.check") {
     const unresolved = ctx.flags["flag.orbital.fault.coolant"] || ctx.flags["flag.orbital.fault.relay"];
     if (!unresolved) return [];

@@ -232,7 +232,8 @@ Web 入口：`lab/orbital-commons/index.html`
 - 主线不被故障链强制阻断，但危机状态会改变结算文案；
 - 故障、修复、危机与最终政策会通过 `adjust_faction_trust` 改变 L4 派系 trust；
 - 第二轮内容扩展追加 **三份协议** 支线：公共 / 机务 / 水培三个协议台，签齐后 `flag.orbital.accords_done`；
-- Rusk 加入日程，L2 从 3 个日程 NPC 变为 4 个。
+- Rusk 加入日程，L2 从 3 个日程 NPC 变为 4 个；
+- **班次撞车**：Mara 与 Ivo 在 20:00 同抢议事环，L2 发 `schedule_conflict`；议事终端可调解并完成支线。
 
 故障链用 ScriptHost `ctx.after` 排程，不给 L0/L2 加特殊分支。
 

@@ -600,6 +600,9 @@ function renderFaults() {
     const isFixed = Boolean(flags[fixed]);
     return `<div class="fault ${isActive ? "active" : isFixed ? "fixed" : ""}"><span>${label}</span><b>${isActive ? "故障" : isFixed ? "已修复" : "待命"}</b></div>`;
   });
+  if (flags["flag.orbital.conflict"] || flags["flag.orbital.conflict_resolved"]) {
+    rows.push(`<div class="fault ${flags["flag.orbital.conflict_resolved"] ? "fixed" : "active"}"><span>议事环班次</span><b>${flags["flag.orbital.conflict_resolved"] ? "已调解" : "冲突"}</b></div>`);
+  }
   if (flags["flag.orbital.crisis"]) rows.push(`<div class="fault crisis"><span>连锁故障</span><b>降级运行</b></div>`);
   el.faults.innerHTML = rows.join("");
 }

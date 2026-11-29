@@ -48,5 +48,8 @@
   "quest.accords.title": "三份协议",
   "toast.accord.commons": "公共环签下配给透明条款。",
   "toast.accord.ringworks": "机务环签下维修优先条款。",
-  "toast.accord.verdant": "水培环签下生态水位条款。"
+  "toast.accord.verdant": "水培环签下生态水位条款。",
+  "quest.shift_conflict.title": "班次撞车",
+  "toast.conflict_resolved": "玛拉与伊沃同意了错峰使用议事环。",
+  "toast.no_conflict": "议事环目前没有待调解的班次冲突。"
 }

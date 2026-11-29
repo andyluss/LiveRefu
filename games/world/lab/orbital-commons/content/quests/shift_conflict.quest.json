@@ -1,0 +1,12 @@
+{
+  "id": "quest.orbital.shift_conflict",
+  "title": "loc:quest.shift_conflict.title",
+  "auto_start": true,
+  "objectives": [
+    { "kind": "flag", "flag": "flag.orbital.conflict", "value": true },
+    { "kind": "flag", "flag": "flag.orbital.conflict_resolved", "value": true }
+  ],
+  "rewards": [
+    { "kind": "flag", "flag": "flag.orbital.shift_conflict_done", "value": true }
+  ]
+}

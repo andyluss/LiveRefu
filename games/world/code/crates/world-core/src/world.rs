@@ -504,6 +504,30 @@ impl World {
                 }
             }
         }
+        // Two actors converging on the same small anchor is a real schedule
+        // conflict: expose it as an L2 event instead of silently stacking them.
+        for i in 0..changes.len() {
+            for j in (i + 1)..changes.len() {
+                let (Some(a), Some(b)) = (changes[i].target, changes[j].target) else {
+                    continue;
+                };
+                let dx = a[0] - b[0];
+                let dz = a[1] - b[1];
+                if dx * dx + dz * dz <= 4.0 {
+                    self.emit(
+                        "schedule_conflict",
+                        None,
+                        json!({
+                            "a": changes[i].content_id,
+                            "b": changes[j].content_id,
+                            "behavior_a": changes[i].behavior,
+                            "behavior_b": changes[j].behavior,
+                            "target": a,
+                        }),
+                    );
+                }
+            }
+        }
         self.behavior_changes = changes;
     }
 

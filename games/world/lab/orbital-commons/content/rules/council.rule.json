@@ -1,0 +1,16 @@
+{
+  "id": "rule.orbital.council",
+  "on": "interact",
+  "target": "lab.orbital.council",
+  "when": [
+    { "kind": "flag", "flag": "flag.orbital.conflict", "value": true }
+  ],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.conflict_resolved", "value": true },
+    { "kind": "toast", "text": "loc:toast.conflict_resolved" },
+    { "kind": "emit", "event": "orbital.conflict.resolved" }
+  ],
+  "else": [
+    { "kind": "toast", "text": "loc:toast.no_conflict" }
+  ]
+}
