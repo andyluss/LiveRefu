@@ -84,3 +84,8 @@ node web/test_orbital_playthrough.mjs   # 真实浏览器：开局政策→结�
 - 不做战斗、建造、存档槽 UI、Godot 版。
 
 后续里程碑见设计文档第十四节。
+
+## 项目记录
+
+- [变更日志](CHANGELOG.md)
+- [待办](TODO.md)

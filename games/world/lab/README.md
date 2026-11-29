@@ -9,6 +9,11 @@
 | [`tetris/godot/`](tetris/godot/) | Godot 4.7 原生落块版本 | 同一 pack / GDExtension | `godot --path lab/tetris/godot` |
 | [`orbital-commons/`](orbital-commons/) | 2.5D 太空城叙事/系统模拟 | 垂直切片，L0–L5 | `http://127.0.0.1:8787/lab/orbital-commons/` |
 
+## 项目日志与待办
+
+- [`orbital-commons/CHANGELOG.md`](orbital-commons/CHANGELOG.md) · [`orbital-commons/TODO.md`](orbital-commons/TODO.md)
+- [`tetris/CHANGELOG.md`](tetris/CHANGELOG.md) · [`tetris/TODO.md`](tetris/TODO.md)
+
 ## 与 Demo 的区别
 
 - Demo 验证世界层的一个能力；Lab 游戏要能独立发布、独立计时、独立测试。
