@@ -1,0 +1,13 @@
+{
+  "id": "quest.orbital.accords",
+  "title": "loc:quest.accords.title",
+  "auto_start": true,
+  "objectives": [
+    { "kind": "flag", "flag": "flag.orbital.accord.commons", "value": true },
+    { "kind": "flag", "flag": "flag.orbital.accord.ringworks", "value": true },
+    { "kind": "flag", "flag": "flag.orbital.accord.verdant", "value": true }
+  ],
+  "rewards": [
+    { "kind": "flag", "flag": "flag.orbital.accords_done", "value": true }
+  ]
+}

@@ -41,5 +41,12 @@
   "dlg.rusk.ledger": "我要看货运舱单。",
   "dlg.rusk.warn": "你最好别把所有人都写进报告。",
   "dlg.rusk.ledger_reply": "舱单在环闸边。拿走它，但别假装你没看见。",
-  "dlg.rusk.warn_reply": "聪明。城市需要一点不被审计的缝隙。"
+  "dlg.rusk.warn_reply": "聪明。城市需要一点不被审计的缝隙。",
+  "prop.accord.commons": "公共协议台",
+  "prop.accord.ringworks": "机务协议台",
+  "prop.accord.verdant": "水培协议台",
+  "quest.accords.title": "三份协议",
+  "toast.accord.commons": "公共环签下配给透明条款。",
+  "toast.accord.ringworks": "机务环签下维修优先条款。",
+  "toast.accord.verdant": "水培环签下生态水位条款。"
 }

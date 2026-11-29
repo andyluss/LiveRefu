@@ -124,6 +124,36 @@
       ],
       "yaw": 0,
       "persistent_id": "manifest"
+    },
+    {
+      "prop": "lab.orbital.accord.commons",
+      "at": [
+        4,
+        0,
+        3
+      ],
+      "yaw": 0,
+      "persistent_id": "accord.commons"
+    },
+    {
+      "prop": "lab.orbital.accord.ringworks",
+      "at": [
+        -4,
+        0,
+        3
+      ],
+      "yaw": 0,
+      "persistent_id": "accord.ringworks"
+    },
+    {
+      "prop": "lab.orbital.accord.verdant",
+      "at": [
+        0,
+        0,
+        -4
+      ],
+      "yaw": 0,
+      "persistent_id": "accord.verdant"
     }
   ]
 }

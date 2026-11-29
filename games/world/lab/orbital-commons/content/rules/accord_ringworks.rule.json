@@ -1,0 +1,12 @@
+{
+  "id": "rule.orbital.accord.ringworks",
+  "on": "interact",
+  "target": "lab.orbital.accord.ringworks",
+  "when": [],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.accord.ringworks", "value": true },
+    { "kind": "toast", "text": "loc:toast.accord.ringworks" },
+    { "kind": "emit", "event": "orbital.accord.ringworks" }
+  ],
+  "else": []
+}

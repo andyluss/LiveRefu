@@ -1,0 +1,8 @@
+{
+  "id": "schedule.rusk",
+  "entries": [
+    { "from": "18:00", "to": "20:00", "behavior": "dock", "at": "zone.orbital", "target": [-10, 5] },
+    { "from": "20:00", "to": "22:00", "behavior": "commons", "at": "zone.orbital", "target": [-2, 3] },
+    { "from": "22:00", "to": "06:00", "behavior": "dock", "at": "zone.orbital", "target": [-10, 5] }
+  ]
+}

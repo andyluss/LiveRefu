@@ -1,0 +1,9 @@
+{
+  "id": "lab.orbital.accord.ringworks",
+  "name": "loc:prop.accord.ringworks",
+  "tags": ["prop", "terminal", "orbital", "accord", "ringworks"],
+  "body": { "shape": "aabb", "size": [1.5, 1.2, 1.0] },
+  "interactable": { "verbs": ["inspect"] },
+  "locked_by": null,
+  "visual": null
+}

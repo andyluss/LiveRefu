@@ -1,0 +1,12 @@
+{
+  "id": "rule.orbital.accord.commons",
+  "on": "interact",
+  "target": "lab.orbital.accord.commons",
+  "when": [],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.accord.commons", "value": true },
+    { "kind": "toast", "text": "loc:toast.accord.commons" },
+    { "kind": "emit", "event": "orbital.accord.commons" }
+  ],
+  "else": []
+}

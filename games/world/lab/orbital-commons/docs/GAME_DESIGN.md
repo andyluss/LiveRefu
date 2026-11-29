@@ -229,7 +229,9 @@ Web 入口：`lab/orbital-commons/index.html`
   - 两座故障控制台可调查修复；
   - 135 分钟后仍未修复 → `flag.orbital.crisis`，结局进入降级运行；
 - **侧任务面板**与 **CITY PRESSURE** 面板；
-- 主线不被故障链强制阻断，但危机状态会改变结算文案。
+- 主线不被故障链强制阻断，但危机状态会改变结算文案；
+- 第二轮内容扩展追加 **三份协议** 支线：公共 / 机务 / 水培三个协议台，签齐后 `flag.orbital.accords_done`；
+- Rusk 加入日程，L2 从 3 个日程 NPC 变为 4 个。
 
 故障链用 ScriptHost `ctx.after` 排程，不给 L0/L2 加特殊分支。
 

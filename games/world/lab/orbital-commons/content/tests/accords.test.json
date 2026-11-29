@@ -1,0 +1,20 @@
+{
+  "name": "accords_side_quest",
+  "ticks": 80,
+  "steps": [
+    { "tick": 5, "command": { "op": "interact", "actor": "player", "target": "lab.orbital.accord.commons" } },
+    { "tick": 15, "command": { "op": "interact", "actor": "player", "target": "lab.orbital.accord.ringworks" } },
+    { "tick": 25, "command": { "op": "interact", "actor": "player", "target": "lab.orbital.accord.verdant" } }
+  ],
+  "expect": {
+    "flags": {
+      "flag.orbital.accord.commons": true,
+      "flag.orbital.accord.ringworks": true,
+      "flag.orbital.accord.verdant": true,
+      "flag.orbital.accords_done": true
+    },
+    "quests": { "quest.orbital.accords": "completed" },
+    "inventory": {},
+    "events": ["orbital.accord.commons", "orbital.accord.ringworks", "orbital.accord.verdant"]
+  }
+}

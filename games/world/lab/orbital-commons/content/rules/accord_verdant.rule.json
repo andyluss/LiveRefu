@@ -1,0 +1,12 @@
+{
+  "id": "rule.orbital.accord.verdant",
+  "on": "interact",
+  "target": "lab.orbital.accord.verdant",
+  "when": [],
+  "then": [
+    { "kind": "set_flag", "flag": "flag.orbital.accord.verdant", "value": true },
+    { "kind": "toast", "text": "loc:toast.accord.verdant" },
+    { "kind": "emit", "event": "orbital.accord.verdant" }
+  ],
+  "else": []
+}
