@@ -12,7 +12,9 @@
     "serve": "node tools/serve-web.mjs --port 8787",
     "web": "bash web/build.sh",
     "test:m0": "bash test/run_m0.sh",
-    "test:m1": "bash test/run_m1.sh"
+    "test:m1": "bash test/run_m1.sh",
+    "maintenance:check": "node tools/maintenance-check.mjs",
+    "maintenance:full": "node tools/maintenance-check.mjs --full"
   },
   "devDependencies": {
     "three": "^0.187.0",

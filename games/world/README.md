@@ -56,6 +56,20 @@ node tools/serve-web.mjs --port 8787
 
 > 当前有 **2D/2.5D/3D 多 Demo** 与 **Web 编辑器 v0.6**（布局/表单/对话图/撤销）；TS 类型检查与 `npm run dev` 已可用；动态导航/5k v2/浏览器运行时 CI/ScriptHost 持久状态已补做；真实作者试用仍待。
 
+## 长期维保
+
+RefuWorld 以长期维护为目标，而不是一次性架构演示。方案、兼容承诺、分级支持、成本与退出机制见
+[20 · 全生命周期维保方案](docs/20_全生命周期维保方案.md)，当前实测基线见
+[2026-11-30 维保基线](docs/maintenance/2026-11-30-baseline.md)。
+
+```bash
+cd games/world
+npm run maintenance:check   # 文档/链接/CHANGELOG/分层，约 1s
+npm run maintenance:full    # 另加 M1 + M2 + browser + ORBITAL playthrough，约 2min
+```
+
+当前基线：17 项检查全部通过，健康分 100/100；CI 可直接复用同一命令。
+
 ## 先读哪篇
 
 | 你想知道 | 读这篇 | 大约 |
@@ -118,6 +132,7 @@ node tools/serve-web.mjs --port 8787
 | [`docs/17_L4社会关系室.md`](docs/17_L4社会关系室.md) | L4 独立 Demo：派系、关系、声望、社会动作；不加载 L5 |
 | [`docs/18_L5世界系统控制室.md`](docs/18_L5世界系统控制室.md) | L5 独立 Demo：天气、能源、水、AI 负载、策略；只有 L5 |
 | [`docs/19_分层适配与游戏类型.md`](docs/19_分层适配与游戏类型.md) | 六层分别适合什么游戏、最小栈、不适用边界与后续研究问题 |
+| [`docs/20_全生命周期维保方案.md`](docs/20_全生命周期维保方案.md) | LTS、兼容承诺、分级支持、成本、退出与维护基线 |
 | [`brief/`](brief/) | 项目 HUB 与用户指南（R-016 三态主题） |
 | [`packages/world-authoring/`](packages/world-authoring/) | 类型化 TS DSL 与注册表 |
 | [`src/content/demo.harbor/`](src/content/demo.harbor/) | TS 版「港湾值班室」内容源 |
