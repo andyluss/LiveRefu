@@ -135,6 +135,8 @@ npm run maintenance:full    # 另加 M1 + M2 + browser + ORBITAL playthrough，�
 | [`docs/20_全生命周期维保方案.md`](docs/20_全生命周期维保方案.md) | LTS、兼容承诺、分级支持、成本、退出与维护基线 |
 | [`docs/21_世界运行规律总论.md`](docs/21_世界运行规律总论.md) | 跨物理/生命/心智/社会/技术的规则、约束、反馈、选择与涌现框架 |
 | [`docs/22_世阶_WorldScale.md`](docs/22_世阶_WorldScale.md) | 世阶 WorldScale：从单机实时 L0 到离线高保真 L5 的模拟、预测、成本与验证架构 |
+| [`docs/23_赛博朋克世界分析与设计.md`](docs/23_赛博朋克世界分析与设计.md) | 赛博朋克：权力/信息/债务结构、垂直城市、玩法与 WorldScale 映射 |
+| [`docs/24_太阳朋克世界分析与设计.md`](docs/24_太阳朋克世界分析与设计.md) | 太阳朋克：生态/照护/commons/治理、社区玩法与 WorldScale 映射 |
 | [`brief/`](brief/) | 项目 HUB 与用户指南（R-016 三态主题） |
 | [`packages/world-authoring/`](packages/world-authoring/) | 类型化 TS DSL 与注册表 |
 | [`src/content/demo.harbor/`](src/content/demo.harbor/) | TS 版「港湾值班室」内容源 |
