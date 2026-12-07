@@ -138,6 +138,7 @@ pub struct World {
     pub events: Vec<EventEnvelope>,
     pub event_seq: u64,
     pending: Vec<Command>,
+    script_enabled: bool,
     script_queue: Vec<ScriptInvocation>,
     pub player: EntityId,
     pub zone_id: String,
@@ -186,6 +187,7 @@ impl World {
             events: Vec::new(),
             event_seq: 0,
             pending: Vec::new(),
+            script_enabled: false,
             script_queue: Vec::new(),
             player: EntityId::NONE,
             zone_id: pack.world.start_zone.clone(),
@@ -282,6 +284,7 @@ impl World {
     /// 由宿主在内容包加载后注入脚本运行时；核心不依赖 QuickJS。
     pub fn set_script_host(&mut self, host: Box<dyn ScriptHost>) {
         self.narrative.set_script_host(host);
+        self.script_enabled = true;
         if let Some(state) = self.pending_script_state.take() {
             if let Err(error) = self.narrative.restore_script_state(&state) {
                 self.last_error = Some(format!("script state restore: {error}"));
@@ -295,7 +298,11 @@ impl World {
 
     /// Detach the script host so an external shell can own it.
     pub fn detach_script_host(&mut self) -> Option<Box<dyn ScriptHost>> {
-        self.narrative.take_script_host()
+        let host = self.narrative.take_script_host();
+        if host.is_some() {
+            self.script_enabled = true;
+        }
+        host
     }
 
     /// External-shell execution of all deferred script effects and the tick hook.
@@ -2211,7 +2218,7 @@ impl World {
     }
 
     fn enqueue_scripts(&mut self, event: &EventEnvelope) {
-        if !self.narrative.should_run_script(&event.kind) {
+        if !self.script_enabled || !self.narrative.should_run_script(&event.kind) {
             return;
         }
         match self.script_context(event) {

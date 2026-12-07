@@ -539,6 +539,16 @@ fn host_can_be_detached_and_driven_externally() {
 }
 
 #[test]
+fn no_script_host_does_not_serialize_or_queue_context() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.emit("test.no_scripts", None, serde_json::json!({}));
+    assert!(!world.has_pending_script_invocations());
+    assert!(world.take_script_invocations().is_empty());
+}
+
+#[test]
 fn known_trace_stays_deterministic() {
     let pack = Pack::load_dir(demo_pack()).unwrap();
     let text = std::fs::read_to_string(demo_pack().join("tests/m0.trace.json")).unwrap();
