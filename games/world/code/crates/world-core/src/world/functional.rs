@@ -93,6 +93,19 @@ pub enum PatchOp {
         path: Vec<[f32; 2]>,
         path_index: usize,
     },
+    EnterZone {
+        zone: String,
+        x: f32,
+        z: f32,
+    },
+    MoveProp {
+        target: EntityId,
+        x: f32,
+        z: f32,
+    },
+    RepairGridLink {
+        link: String,
+    },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -181,7 +194,10 @@ impl ProjectedState {
                 | PatchOp::AdjustFactionTrust { .. }
                 | PatchOp::SetZoneResources { .. }
                 | PatchOp::MoveIntent { .. }
-                | PatchOp::SetPath { .. } => {}
+                | PatchOp::SetPath { .. }
+                | PatchOp::EnterZone { .. }
+                | PatchOp::MoveProp { .. }
+                | PatchOp::RepairGridLink { .. } => {}
             }
         }
     }
@@ -406,6 +422,86 @@ fn plan_command_with(
                 ..Plan::default()
             }))
         }
+        Command::EnterZone { zone, x, z } => {
+            if !x.is_finite() || !z.is_finite() {
+                return Err(DomainError::InvalidBudget(
+                    "zone 入口坐标必须是有限数值".to_string(),
+                ));
+            }
+            if !world.pack.zones.contains_key(zone) {
+                return Err(DomainError::InvalidBudget(format!("区域不存在: {zone}")));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::EnterZone {
+                        zone: zone.clone(),
+                        x: *x,
+                        z: *z,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
+        Command::MoveProp { target, x, z } => {
+            if !x.is_finite() || !z.is_finite() {
+                return Err(DomainError::InvalidBudget(
+                    "move_prop 输入必须是有限数值".to_string(),
+                ));
+            }
+            let Some(entity) = world.entity(*target) else {
+                return Err(DomainError::InvalidBudget(format!(
+                    "target 不存在: {target}"
+                )));
+            };
+            if entity.kind != EntityKind::Prop {
+                return Err(DomainError::InvalidBudget(format!(
+                    "target 不是 Prop: {target}"
+                )));
+            }
+            if entity.tags.iter().any(|tag| tag == "door") {
+                return Err(DomainError::InvalidBudget(
+                    "门请使用 open_door，不要用 move_prop".to_string(),
+                ));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::MoveProp {
+                        target: *target,
+                        x: *x,
+                        z: *z,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
+        Command::RepairGridLink { link } => {
+            let Some(state) = world.grid_links.get(link) else {
+                return Err(DomainError::InvalidBudget(format!(
+                    "联络线不存在或未故障: {link}"
+                )));
+            };
+            if !state.offline || state.until_tick <= world.spacetime.tick {
+                return Err(DomainError::InvalidBudget(format!(
+                    "联络线未处于故障状态: {link}"
+                )));
+            }
+            let Some(grid) = world.zone_grids.get(&world.zone_id) else {
+                return Err(DomainError::InvalidBudget(
+                    "当前 Zone 没有 local_grid，无法抢修".to_string(),
+                ));
+            };
+            if grid.battery_kwh < 2.0 {
+                return Err(DomainError::InvalidBudget(
+                    "抢修需要当前 Zone 至少 2 kWh".to_string(),
+                ));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::RepairGridLink { link: link.clone() }],
+                },
+                ..Plan::default()
+            }))
+        }
         Command::Move { actor, x, z } => {
             if !x.is_finite() || !z.is_finite() {
                 return Err(DomainError::InvalidBudget(
@@ -548,6 +644,21 @@ pub fn apply_plan(world: &mut World, plan: Plan) {
                 world.spacetime.path = path;
                 world.spacetime.path_index = path_index;
                 world.spacetime.move_intent = [0.0, 0.0];
+            }
+            PatchOp::EnterZone { zone, x, z } => {
+                if let Err(error) = world.enter_zone(&zone, x, z) {
+                    world.last_error = Some(format!("plan enter_zone: {error}"));
+                }
+            }
+            PatchOp::MoveProp { target, x, z } => {
+                if let Err(error) = world.command_move_prop(target, x, z) {
+                    world.last_error = Some(format!("plan move_prop: {error}"));
+                }
+            }
+            PatchOp::RepairGridLink { link } => {
+                if let Err(error) = world.repair_grid_link(&link) {
+                    world.last_error = Some(format!("plan repair_grid_link: {error}"));
+                }
             }
         }
     }

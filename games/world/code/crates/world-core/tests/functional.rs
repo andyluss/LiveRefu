@@ -114,10 +114,9 @@ fn plan_tick_keeps_unsupported_commands_as_diagnostics() {
     let hash = pack.hash().unwrap();
     let world = World::from_pack(&pack, hash).unwrap();
     let plan = world
-        .plan_tick(&[Command::MoveProp {
+        .plan_tick(&[Command::Pickup {
+            actor: world.snapshot().player,
             target: world.snapshot().player,
-            x: 0.0,
-            z: 0.0,
         }])
         .unwrap();
     assert!(plan.patch.is_empty());
@@ -333,6 +332,63 @@ fn move_to_plans_path_without_mutation() {
     assert!(!plan.patch.is_empty());
     world.apply_plan(plan);
     assert!(!world.snapshot().path.is_empty());
+}
+
+#[test]
+fn enter_zone_is_validated_and_committed() {
+    let pack = Pack::load_dir(orbital_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let current = world.snapshot().zone_id;
+    let target = pack
+        .zones
+        .keys()
+        .find(|zone| **zone != current)
+        .expect("orbital has another zone")
+        .clone();
+    let before = world.state_hash();
+    let plan = world
+        .plan_command(&Command::EnterZone {
+            zone: target.clone(),
+            x: 0.0,
+            z: 0.0,
+        })
+        .unwrap()
+        .expect("enter zone migrated");
+    assert_eq!(world.state_hash(), before);
+    world.apply_plan(plan);
+    assert_eq!(world.snapshot().zone_id, target);
+    assert!(world
+        .plan_command(&Command::EnterZone {
+            zone: "zone.missing".to_string(),
+            x: 0.0,
+            z: 0.0,
+        })
+        .is_err());
+}
+
+#[test]
+fn move_prop_and_repair_validate_before_apply() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let player = world.snapshot().player;
+    let before = world.state_hash();
+    assert!(world
+        .plan_command(&Command::MoveProp {
+            target: player,
+            x: 0.0,
+            z: 0.0,
+        })
+        .is_err());
+    assert!(world
+        .plan_command(&Command::RepairGridLink {
+            link: "missing".to_string(),
+        })
+        .is_err());
+    assert_eq!(world.state_hash(), before);
 }
 
 #[test]

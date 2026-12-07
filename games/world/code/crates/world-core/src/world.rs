@@ -1497,20 +1497,17 @@ impl World {
                 choice,
             } => self.command_choose_dialogue(&dialogue, &node, choice),
             Command::Pickup { actor, target } => self.command_pickup(actor, target),
-            Command::MoveProp { target, x, z } => self.command_move_prop(target, x, z),
             Command::SocialAction {
                 actor,
                 target,
                 action,
             } => self.command_social(actor, target, &action),
-            Command::EnterZone { zone, x, z } => self.enter_zone(&zone, x, z),
             Command::TransferResource {
                 from_zone,
                 to_zone,
                 resource,
                 amount,
             } => self.transfer_resource(&from_zone, &to_zone, resource, amount, false),
-            Command::RepairGridLink { link } => self.repair_grid_link(&link),
             _ => Err("命令未迁移且没有旧路径".to_string()),
         }
     }
