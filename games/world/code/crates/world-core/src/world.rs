@@ -525,12 +525,17 @@ impl World {
     fn run_l5_phase(&mut self) {
         self.update_systems();
         self.update_zone_grids();
-        self.update_grid_links();
-        self.update_grid_flows();
+        if let Some((key, snapshot)) = self.plan_grid_link() {
+            self.apply_grid_link(key, snapshot);
+        }
+        if let Some(flows) = self.plan_grid_flows() {
+            self.apply_grid_flows(flows);
+        }
         self.reset_dispatch_usage();
         self.dispatch_zone_resources();
         self.expire_zone_conditions();
-        self.expire_grid_links();
+        let expired = self.plan_expired_grid_links();
+        self.apply_expired_grid_links(expired);
         self.update_zone_pressure();
         self.advance_inactive_zones();
     }
@@ -539,17 +544,17 @@ impl World {
         self.run_script_tick();
     }
 
-    fn update_grid_flows(&mut self) {
+    fn plan_grid_flows(&self) -> Option<BTreeMap<String, GridFlowSnapshot>> {
         if self.spacetime.tick % 60 != 0 {
-            return;
+            return None;
         }
-        self.grid_flows.clear();
+        let mut flows = BTreeMap::new();
         for (key, used) in &self.dispatch_usage {
             let Some(link) = key.strip_suffix(":power") else {
                 continue;
             };
             let power_kw = used * 6.0;
-            self.grid_flows.insert(
+            flows.insert(
                 link.to_string(),
                 GridFlowSnapshot {
                     power_kw,
@@ -557,44 +562,68 @@ impl World {
                 },
             );
         }
+        Some(flows)
     }
 
-    fn update_grid_links(&mut self) {
+    fn apply_grid_flows(&mut self, flows: BTreeMap<String, GridFlowSnapshot>) {
+        self.grid_flows = flows;
+    }
+
+    fn update_grid_flows(&mut self) {
+        if let Some(flows) = self.plan_grid_flows() {
+            self.apply_grid_flows(flows);
+        }
+    }
+
+    fn plan_grid_link(&self) -> Option<(String, GridLinkSnapshot)> {
         if self.spacetime.tick % 1800 != 0 {
-            return;
+            return None;
         }
         let ids: Vec<String> = self.pack.zones.keys().cloned().collect();
         if ids.len() < 2 {
-            return;
+            return None;
         }
         let pair = ((self.spacetime.tick / 1800) as usize + ids.len() - 1) % ids.len();
         let from = &ids[pair];
         let to = &ids[(pair + 1) % ids.len()];
         let key = format!("{from}>{to}");
         let until = self.spacetime.tick.saturating_add(300);
-        self.grid_links.insert(
-            key.clone(),
+        Some((
+            key,
             GridLinkSnapshot {
                 offline: true,
                 until_tick: until,
                 capacity_factor: 0.5,
             },
-        );
+        ))
+    }
+
+    fn apply_grid_link(&mut self, key: String, snapshot: GridLinkSnapshot) {
+        let until_tick = snapshot.until_tick;
+        let factor = snapshot.capacity_factor;
+        self.grid_links.insert(key.clone(), snapshot);
         self.emit(
             "grid_link_event",
             None,
-            json!({"link": key, "offline": true, "until_tick": until, "factor": 0.5}),
+            json!({"link": key, "offline": true, "until_tick": until_tick, "factor": factor}),
         );
     }
 
-    fn expire_grid_links(&mut self) {
-        let tick = self.spacetime.tick;
-        let expired: Vec<String> = self
-            .grid_links
+    fn update_grid_links(&mut self) {
+        if let Some((key, snapshot)) = self.plan_grid_link() {
+            self.apply_grid_link(key, snapshot);
+        }
+    }
+
+    fn plan_expired_grid_links(&self) -> Vec<String> {
+        self.grid_links
             .iter()
-            .filter(|(_, link)| link.offline && link.until_tick <= tick)
+            .filter(|(_, link)| link.offline && link.until_tick <= self.spacetime.tick)
             .map(|(key, _)| key.clone())
-            .collect();
+            .collect()
+    }
+
+    fn apply_expired_grid_links(&mut self, expired: Vec<String>) {
         for key in expired {
             self.grid_links.remove(&key);
             self.emit(
@@ -603,6 +632,11 @@ impl World {
                 json!({"link": key, "offline": false}),
             );
         }
+    }
+
+    fn expire_grid_links(&mut self) {
+        let expired = self.plan_expired_grid_links();
+        self.apply_expired_grid_links(expired);
     }
 
     fn adjust_stock(&mut self, key: &str, delta: i64) -> Result<(), String> {
