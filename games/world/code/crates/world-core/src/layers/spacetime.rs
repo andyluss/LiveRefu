@@ -23,6 +23,13 @@ pub(crate) struct Obstacle {
 }
 
 #[derive(Clone, Debug)]
+pub(crate) struct MovementStep {
+    pub position: Option<[f32; 3]>,
+    pub path: Vec<[f32; 2]>,
+    pub path_index: usize,
+}
+
+#[derive(Clone, Debug)]
 pub(crate) struct Spacetime {
     pub tick: u64,
     pub tick_hz: u32,
@@ -85,19 +92,23 @@ impl Spacetime {
         (n, exhausted)
     }
 
-    /// Apply this tick's player intent/path. Returns the resulting player position.
-    ///
-    /// The caller owns the entity slab; this layer only computes kinematics and
-    /// collision against the supplied obstacle snapshot.
-    pub fn apply_movement(&mut self, player: &Body, obstacles: &[Obstacle]) -> Option<[f32; 3]> {
+    /// Pure L0 planning: compute the next position and path state without
+    /// mutating the live Spacetime.
+    pub fn plan_movement(&self, player: &Body, obstacles: &[Obstacle]) -> MovementStep {
+        let mut path = self.path.clone();
+        let mut path_index = self.path_index;
         let [x, z] = self.move_intent;
         let len = (x * x + z * z).sqrt();
         if len > 1e-6 {
-            self.path.clear();
-            self.path_index = 0;
+            path.clear();
+            path_index = 0;
             let speed = player.speed.max(0.0);
             if speed <= 0.0 {
-                return None;
+                return MovementStep {
+                    position: None,
+                    path,
+                    path_index,
+                };
             }
             let step = speed / self.tick_hz.max(1) as f32;
             let magnitude = len.min(1.0);
@@ -110,39 +121,59 @@ impl Spacetime {
             if let Some(next) = self.try_move(player, obstacles, position, 0.0, dz) {
                 position = next;
             }
-            return Some(position);
+            return MovementStep {
+                position: Some(position),
+                path,
+                path_index,
+            };
         }
 
-        if self.path.is_empty() {
-            return None;
+        if path.is_empty() {
+            return MovementStep {
+                position: None,
+                path,
+                path_index,
+            };
         }
         let mut position = player.position;
-        while self.path_index < self.path.len() {
-            let waypoint = self.path[self.path_index];
+        while path_index < path.len() {
+            let waypoint = path[path_index];
             let dx = waypoint[0] - position[0];
             let dz = waypoint[1] - position[2];
             if dx * dx + dz * dz <= 0.04 {
-                self.path_index += 1;
+                path_index += 1;
             } else {
                 break;
             }
         }
-        if self.path_index >= self.path.len() {
-            self.path.clear();
-            self.path_index = 0;
-            return Some(position);
+        if path_index >= path.len() {
+            path.clear();
+            path_index = 0;
+            return MovementStep {
+                position: Some(position),
+                path,
+                path_index,
+            };
         }
-        let waypoint = self.path[self.path_index];
+        let waypoint = path[path_index];
         let speed = player.speed.max(0.0);
         if speed <= 0.0 {
-            return None;
+            return MovementStep {
+                position: None,
+                path,
+                path_index,
+            };
         }
         let dx = waypoint[0] - position[0];
         let dz = waypoint[1] - position[2];
         let distance = (dx * dx + dz * dz).sqrt();
         if distance <= 1e-6 {
-            self.path_index += 1;
-            return Some(position);
+            path_index += 1;
+            return MovementStep {
+                position: Some(position),
+                path,
+                path_index,
+            };
         }
         let step = (speed / self.tick_hz.max(1) as f32).min(distance);
         let moved_x = self
@@ -154,10 +185,26 @@ impl Spacetime {
             .map(|next| position = next)
             .is_some();
         if !moved_x && !moved_z {
-            self.path.clear();
-            self.path_index = 0;
+            path.clear();
+            path_index = 0;
         }
-        Some(position)
+        MovementStep {
+            position: Some(position),
+            path,
+            path_index,
+        }
+    }
+
+    pub fn apply_movement_step(&mut self, step: MovementStep) -> Option<[f32; 3]> {
+        self.path = step.path;
+        self.path_index = step.path_index;
+        step.position
+    }
+
+    /// Apply this tick's player intent/path. Returns the resulting player position.
+    pub fn apply_movement(&mut self, player: &Body, obstacles: &[Obstacle]) -> Option<[f32; 3]> {
+        let step = self.plan_movement(player, obstacles);
+        self.apply_movement_step(step)
     }
 
     fn try_move(

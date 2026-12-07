@@ -1194,7 +1194,8 @@ impl World {
         let mut obstacles = std::mem::take(&mut self.movement_obstacles);
         obstacles.clear();
         obstacles.extend(self.collect_obstacles(self.player));
-        let moved = self.spacetime.apply_movement(&body, &obstacles);
+        let step = self.spacetime.plan_movement(&body, &obstacles);
+        let moved = self.spacetime.apply_movement_step(step);
         self.movement_obstacles = obstacles;
         if let Some(position) = moved {
             if let Some(player) = self.entity_mut(self.player) {

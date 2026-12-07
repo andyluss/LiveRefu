@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **L0 移动规划**：`Spacetime::plan_movement` 只读计算位置与 path，`apply_movement_step` 提交；World 改为 plan→apply；补纯函数测试。
 - **L5 函数式步骤**：`Systems::plan_update` 纯计算、`apply_step` 提交，World 改为规划→应用→发事件；补纯函数测试。
 - **函数式核心 Phase 1/2**：新增 `world-core/src/world/functional.rs`（Plan/Patch/Effect/DomainError）；**24/24 命令**全部迁入 Plan（含 Interact/Talk/ChooseDialogue/SocialAction）；`apply_command` 只剩规划→应用一条路径；`plan_tick` 顺序投影；19 条不变量测试。
 - **函数式重构方案**：新增 `docs/27_函数式重构方案.md`，提出函数式核心/命令式外壳、纯规划 `plan_command/plan_tick`、事务 Patch、Effects as data、L0–L5 组合与 25–40 人日渐进迁移路线。
