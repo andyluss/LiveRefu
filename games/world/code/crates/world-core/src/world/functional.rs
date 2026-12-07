@@ -116,6 +116,24 @@ pub enum PatchOp {
         actor: EntityId,
         target: EntityId,
     },
+    Interact {
+        actor: EntityId,
+        target: EntityId,
+    },
+    Talk {
+        actor: EntityId,
+        target: EntityId,
+    },
+    ChooseDialogue {
+        dialogue: String,
+        node: String,
+        choice: usize,
+    },
+    SocialAction {
+        actor: EntityId,
+        target: Option<EntityId>,
+        action: String,
+    },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -209,7 +227,11 @@ impl ProjectedState {
                 | PatchOp::MoveProp { .. }
                 | PatchOp::RepairGridLink { .. }
                 | PatchOp::TransferResource { .. }
-                | PatchOp::Pickup { .. } => {}
+                | PatchOp::Pickup { .. }
+                | PatchOp::Interact { .. }
+                | PatchOp::Talk { .. }
+                | PatchOp::ChooseDialogue { .. }
+                | PatchOp::SocialAction { .. } => {}
             }
         }
     }
@@ -591,6 +613,135 @@ fn plan_command_with(
                 ..Plan::default()
             }))
         }
+        Command::Interact { actor, target } => {
+            world
+                .ensure_interaction_range(*actor, *target)
+                .map_err(DomainError::InvalidBudget)?;
+            let actor_entity = world
+                .entity(*actor)
+                .map(Entity::from)
+                .ok_or_else(|| format!("actor 不存在: {actor}"))
+                .map_err(DomainError::InvalidBudget)?;
+            let target_entity = world
+                .entity(*target)
+                .map(Entity::from)
+                .ok_or_else(|| format!("target 不存在: {target}"))
+                .map_err(DomainError::InvalidBudget)?;
+            if let Some(condition) = world.zone_conditions.get(&world.zone_id) {
+                if condition.until_tick > world.spacetime.tick && condition.facilities_offline {
+                    let blocked = target_entity.kind == EntityKind::Prop
+                        && target_entity.tags.iter().any(|tag| tag == "pressure")
+                        && !target_entity.tags.iter().any(|tag| tag == "travel");
+                    if blocked {
+                        return Err(DomainError::InvalidBudget(
+                            "区域设施离线：等待压力事件结束".to_string(),
+                        ));
+                    }
+                }
+            }
+            let _ = actor_entity;
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::Interact {
+                        actor: *actor,
+                        target: *target,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
+        Command::Talk { actor, target } => {
+            world
+                .ensure_interaction_range(*actor, *target)
+                .map_err(DomainError::InvalidBudget)?;
+            if world.entity(*actor).is_none() {
+                return Err(DomainError::InvalidBudget(format!("actor 不存在: {actor}")));
+            }
+            if world.entity(*target).is_none() {
+                return Err(DomainError::InvalidBudget(format!(
+                    "target 不存在: {target}"
+                )));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::Talk {
+                        actor: *actor,
+                        target: *target,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
+        Command::ChooseDialogue {
+            dialogue,
+            node,
+            choice,
+        } => {
+            let Some(dialogue_def) = world.narrative.dialogue(dialogue) else {
+                return Err(DomainError::InvalidBudget(format!(
+                    "对话不存在: {dialogue}"
+                )));
+            };
+            let Some(node_def) = dialogue_def.nodes.get(node) else {
+                return Err(DomainError::InvalidBudget(format!(
+                    "对话节点不存在: {node}"
+                )));
+            };
+            if node_def.choices.get(*choice).is_none() {
+                return Err(DomainError::InvalidBudget(format!(
+                    "对话选项越界: {choice}"
+                )));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::ChooseDialogue {
+                        dialogue: dialogue.clone(),
+                        node: node.clone(),
+                        choice: *choice,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
+        Command::SocialAction {
+            actor,
+            target,
+            action,
+        } => {
+            if world.social.is_none() {
+                return Err(DomainError::InvalidBudget(
+                    "当前内容包未启用 L4 社会层".to_string(),
+                ));
+            }
+            if !["support", "thank", "propose", "mediate", "insult"].contains(&action.as_str()) {
+                return Err(DomainError::InvalidBudget(format!(
+                    "未知 social action: {action}"
+                )));
+            }
+            if target.is_none() {
+                return Err(DomainError::InvalidBudget(
+                    "social action 缺少 target".to_string(),
+                ));
+            }
+            if let Some(target) = target {
+                world
+                    .ensure_interaction_range(*actor, *target)
+                    .map_err(DomainError::InvalidBudget)?;
+            }
+            if world.entity(*actor).is_none() {
+                return Err(DomainError::InvalidBudget(format!("actor 不存在: {actor}")));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::SocialAction {
+                        actor: *actor,
+                        target: *target,
+                        action: action.clone(),
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
         Command::Pickup { actor, target } => {
             world
                 .ensure_interaction_range(*actor, *target)
@@ -802,6 +953,26 @@ pub fn apply_plan(world: &mut World, plan: Plan) {
                     }
                     world.despawn(target);
                 }
+            }
+            PatchOp::Interact { actor, target } => {
+                let _ = world.command_interact(actor, target);
+            }
+            PatchOp::Talk { actor, target } => {
+                let _ = world.command_talk(actor, target);
+            }
+            PatchOp::ChooseDialogue {
+                dialogue,
+                node,
+                choice,
+            } => {
+                let _ = world.command_choose_dialogue(&dialogue, &node, choice);
+            }
+            PatchOp::SocialAction {
+                actor,
+                target,
+                action,
+            } => {
+                let _ = world.command_social(actor, target, &action);
             }
         }
     }

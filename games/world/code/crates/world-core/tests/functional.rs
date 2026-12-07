@@ -110,18 +110,25 @@ fn plan_tick_validates_dependent_stock_commands_sequentially() {
 }
 
 #[test]
-fn plan_tick_keeps_unsupported_commands_as_diagnostics() {
+fn plan_tick_covers_all_commands_without_diagnostics() {
     let pack = Pack::load_dir(demo_pack()).unwrap();
     let hash = pack.hash().unwrap();
     let world = World::from_pack(&pack, hash).unwrap();
+    let player = world.snapshot().player;
     let plan = world
-        .plan_tick(&[Command::Interact {
-            actor: world.snapshot().player,
-            target: world.snapshot().player,
-        }])
+        .plan_tick(&[
+            Command::Interact {
+                actor: player,
+                target: player,
+            },
+            Command::Talk {
+                actor: player,
+                target: player,
+            },
+        ])
         .unwrap();
-    assert!(plan.patch.is_empty());
-    assert_eq!(plan.diagnostics.len(), 1);
+    assert_eq!(plan.patch.ops.len(), 2);
+    assert!(plan.diagnostics.is_empty());
 }
 
 #[test]
@@ -437,6 +444,31 @@ fn pickup_rejects_non_item_without_mutation() {
         .plan_command(&Command::Pickup {
             actor: player,
             target: player,
+        })
+        .is_err());
+    assert_eq!(world.state_hash(), before);
+}
+
+#[test]
+fn dialogue_and_social_planning_rejects_invalid_inputs() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let player = world.snapshot().player;
+    let before = world.state_hash();
+    assert!(world
+        .plan_command(&Command::ChooseDialogue {
+            dialogue: "dialogue.missing".to_string(),
+            node: "start".to_string(),
+            choice: 0,
+        })
+        .is_err());
+    assert!(world
+        .plan_command(&Command::SocialAction {
+            actor: player,
+            target: Some(player),
+            action: "bogus".to_string(),
         })
         .is_err());
     assert_eq!(world.state_hash(), before);

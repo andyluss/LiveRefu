@@ -1481,28 +1481,12 @@ impl World {
     }
 
     pub fn apply_command(&mut self, command: Command) -> Result<(), String> {
-        if let Some(plan) = self
+        let plan = self
             .plan_command(&command)
             .map_err(|error| error.to_string())?
-        {
-            self.apply_plan(plan);
-            return Ok(());
-        }
-        match command {
-            Command::Interact { actor, target } => self.command_interact(actor, target),
-            Command::Talk { actor, target } => self.command_talk(actor, target),
-            Command::ChooseDialogue {
-                dialogue,
-                node,
-                choice,
-            } => self.command_choose_dialogue(&dialogue, &node, choice),
-            Command::SocialAction {
-                actor,
-                target,
-                action,
-            } => self.command_social(actor, target, &action),
-            _ => Err("命令未迁移且没有旧路径".to_string()),
-        }
+            .ok_or_else(|| "命令未迁移到 Plan".to_string())?;
+        self.apply_plan(plan);
+        Ok(())
     }
 
     fn command_move_prop(&mut self, target: EntityId, x: f32, z: f32) -> Result<(), String> {
