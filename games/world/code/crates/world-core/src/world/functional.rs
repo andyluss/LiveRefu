@@ -51,10 +51,28 @@ pub struct PlannedEvent {
 
 #[derive(Clone, Debug)]
 pub enum PatchOp {
-    SetFlag { flag: String, value: bool },
-    AdjustStock { key: String, delta: i64 },
-    StartQuest { quest: String },
-    SetZone { zone: String },
+    SetFlag {
+        flag: String,
+        value: bool,
+    },
+    AdjustStock {
+        key: String,
+        delta: i64,
+    },
+    StartQuest {
+        quest: String,
+    },
+    SetZone {
+        zone: String,
+    },
+    GiveItem {
+        actor: EntityId,
+        item: String,
+        count: u32,
+    },
+    OpenDoor {
+        target: EntityId,
+    },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -137,6 +155,7 @@ impl ProjectedState {
                 PatchOp::SetZone { zone } => {
                     self.zone = zone.clone();
                 }
+                PatchOp::GiveItem { .. } | PatchOp::OpenDoor { .. } => {}
             }
         }
     }
@@ -231,6 +250,49 @@ fn plan_command_with(
                 ..Plan::default()
             }))
         }
+        Command::GiveItem { actor, item, count } => {
+            if world.entity(*actor).is_none() {
+                return Err(DomainError::InvalidBudget(format!("actor 不存在: {actor}")));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::GiveItem {
+                        actor: *actor,
+                        item: item.clone(),
+                        count: *count,
+                    }],
+                },
+                events: vec![PlannedEvent {
+                    kind: "item_acquired".to_string(),
+                    source: Some(*actor),
+                    data: json!({"item": item, "count": count}),
+                }],
+                ..Plan::default()
+            }))
+        }
+        Command::OpenDoor { target } => {
+            let Some(entity) = world.entity(*target) else {
+                return Err(DomainError::InvalidBudget(format!(
+                    "target 不存在: {target}"
+                )));
+            };
+            if entity.door.is_none() {
+                return Err(DomainError::InvalidBudget(format!(
+                    "target 不是门: {target}"
+                )));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::OpenDoor { target: *target }],
+                },
+                events: vec![PlannedEvent {
+                    kind: "door_opened".to_string(),
+                    source: Some(*target),
+                    data: json!({"target": target}),
+                }],
+                ..Plan::default()
+            }))
+        }
         Command::AdjustStock { key, delta } => {
             let current = projected.stocks.get(key).copied().unwrap_or(0);
             let next = current.saturating_add(*delta);
@@ -279,6 +341,18 @@ pub fn apply_plan(world: &mut World, plan: Plan) {
             }
             PatchOp::SetZone { zone } => {
                 world.zone_id = zone;
+            }
+            PatchOp::GiveItem { actor, item, count } => {
+                if let Some(mut entity) = world.entity_mut(actor) {
+                    subject::give_item_mut(&mut entity, &item, count);
+                }
+            }
+            PatchOp::OpenDoor { target } => {
+                if let Some(mut entity) = world.entity_mut(target) {
+                    if let Some(door) = entity.door.as_mut() {
+                        door.open = true;
+                    }
+                }
             }
         }
     }

@@ -161,6 +161,50 @@ fn start_quest_is_validated_before_apply() {
 }
 
 #[test]
+fn give_item_plans_inventory_and_event() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let player = world.snapshot().player;
+    let plan = world
+        .plan_command(&Command::GiveItem {
+            actor: player,
+            item: "test.coin".to_string(),
+            count: 2,
+        })
+        .unwrap()
+        .expect("give item migrated");
+    assert_eq!(plan.events[0].kind, "item_acquired");
+    world.apply_plan(plan);
+    let snapshot = world.snapshot();
+    let found = snapshot
+        .entities
+        .iter()
+        .find(|entity| entity.id == player)
+        .and_then(|entity| {
+            entity
+                .inventory
+                .iter()
+                .find(|stack| stack.item == "test.coin")
+        });
+    assert_eq!(found.map(|stack| stack.count), Some(2));
+}
+
+#[test]
+fn open_door_rejects_non_door_without_mutation() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let player = world.snapshot().player;
+    let before = world.state_hash();
+    let result = world.plan_command(&Command::OpenDoor { target: player });
+    assert!(result.is_err());
+    assert_eq!(world.state_hash(), before);
+}
+
+#[test]
 fn known_trace_stays_deterministic() {
     let pack = Pack::load_dir(demo_pack()).unwrap();
     let text = std::fs::read_to_string(demo_pack().join("tests/m0.trace.json")).unwrap();

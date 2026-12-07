@@ -1497,21 +1497,8 @@ impl World {
                 choice,
             } => self.command_choose_dialogue(&dialogue, &node, choice),
             Command::Pickup { actor, target } => self.command_pickup(actor, target),
-            Command::GiveItem { actor, item, count } => {
-                let mut entity = self
-                    .entity_mut(actor)
-                    .ok_or_else(|| format!("actor 不存在: {actor}"))?;
-                subject::give_item_mut(&mut entity, &item, count);
-                self.emit(
-                    "item_acquired",
-                    Some(actor),
-                    json!({"item": item, "count": count}),
-                );
-                Ok(())
-            }
             Command::Move { actor, x, z } => self.command_move(actor, x, z),
             Command::MoveTo { actor, x, z } => self.command_move_to(actor, x, z),
-            Command::OpenDoor { target } => self.command_open_door(target),
             Command::MoveProp { target, x, z } => self.command_move_prop(target, x, z),
             Command::SocialAction {
                 actor,
@@ -1595,18 +1582,6 @@ impl World {
         self.spacetime.path_index = if path.len() > 1 { 1 } else { 0 };
         self.spacetime.path = path;
         self.spacetime.move_intent = [0.0, 0.0];
-        Ok(())
-    }
-
-    fn command_open_door(&mut self, target: EntityId) -> Result<(), String> {
-        let opened = self
-            .entity_mut(target)
-            .map(|mut entity| subject::force_open_door_mut(&mut entity))
-            .unwrap_or(false);
-        if !opened {
-            return Err(format!("target 不是门: {target}"));
-        }
-        self.emit("door_opened", Some(target), json!({"target": target}));
         Ok(())
     }
 
