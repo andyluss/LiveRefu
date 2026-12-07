@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use world_core::command::ResourceKind;
 use world_core::{run_trace, Command, World};
 use world_pack::Pack;
 
@@ -114,7 +115,7 @@ fn plan_tick_keeps_unsupported_commands_as_diagnostics() {
     let hash = pack.hash().unwrap();
     let world = World::from_pack(&pack, hash).unwrap();
     let plan = world
-        .plan_tick(&[Command::Pickup {
+        .plan_tick(&[Command::Interact {
             actor: world.snapshot().player,
             target: world.snapshot().player,
         }])
@@ -386,6 +387,56 @@ fn move_prop_and_repair_validate_before_apply() {
     assert!(world
         .plan_command(&Command::RepairGridLink {
             link: "missing".to_string(),
+        })
+        .is_err());
+    assert_eq!(world.state_hash(), before);
+}
+
+#[test]
+fn transfer_resource_is_validated_and_committed() {
+    let pack = Pack::load_dir(orbital_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let snapshot = world.snapshot();
+    let mut zones = snapshot.zone_grids.keys().cloned();
+    let from_zone = zones.next().expect("source grid");
+    let to_zone = zones.next().expect("target grid");
+    let before = snapshot.zone_grids[&from_zone].battery_kwh;
+    let plan = world
+        .plan_command(&Command::TransferResource {
+            from_zone: from_zone.clone(),
+            to_zone: to_zone.clone(),
+            resource: ResourceKind::Power,
+            amount: 0.5,
+        })
+        .unwrap()
+        .expect("transfer migrated");
+    world.apply_plan(plan);
+    let after = world.snapshot();
+    assert!(after.zone_grids[&from_zone].battery_kwh <= before);
+    assert!(world
+        .plan_command(&Command::TransferResource {
+            from_zone: from_zone.clone(),
+            to_zone: from_zone,
+            resource: ResourceKind::Power,
+            amount: 1.0,
+        })
+        .is_err());
+}
+
+#[test]
+fn pickup_rejects_non_item_without_mutation() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let player = world.snapshot().player;
+    let before = world.state_hash();
+    assert!(world
+        .plan_command(&Command::Pickup {
+            actor: player,
+            target: player,
         })
         .is_err());
     assert_eq!(world.state_hash(), before);

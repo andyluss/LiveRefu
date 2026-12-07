@@ -106,6 +106,16 @@ pub enum PatchOp {
     RepairGridLink {
         link: String,
     },
+    TransferResource {
+        from_zone: String,
+        to_zone: String,
+        resource: ResourceKind,
+        amount: f32,
+    },
+    Pickup {
+        actor: EntityId,
+        target: EntityId,
+    },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -197,7 +207,9 @@ impl ProjectedState {
                 | PatchOp::SetPath { .. }
                 | PatchOp::EnterZone { .. }
                 | PatchOp::MoveProp { .. }
-                | PatchOp::RepairGridLink { .. } => {}
+                | PatchOp::RepairGridLink { .. }
+                | PatchOp::TransferResource { .. }
+                | PatchOp::Pickup { .. } => {}
             }
         }
     }
@@ -474,6 +486,83 @@ fn plan_command_with(
                 ..Plan::default()
             }))
         }
+        Command::TransferResource {
+            from_zone,
+            to_zone,
+            resource,
+            amount,
+        } => {
+            if from_zone == to_zone {
+                return Err(DomainError::InvalidBudget(
+                    "源 Zone 与目标 Zone 相同".to_string(),
+                ));
+            }
+            if !amount.is_finite() || *amount <= 0.0 {
+                return Err(DomainError::InvalidBudget("转移量必须是正数".to_string()));
+            }
+            let Some(from) = world.zone_grids.get(from_zone) else {
+                return Err(DomainError::InvalidBudget(format!(
+                    "源 Zone 没有 local_grid: {from_zone}"
+                )));
+            };
+            if !world
+                .pack
+                .zones
+                .get(to_zone)
+                .and_then(|z| z.local_grid.as_ref())
+                .is_some()
+            {
+                return Err(DomainError::InvalidBudget(format!(
+                    "目标 Zone 没有 local_grid: {to_zone}"
+                )));
+            }
+            let available = match resource {
+                ResourceKind::Power => from.battery_kwh,
+                ResourceKind::Water => from.water_m3,
+            };
+            let moved = amount.min(available);
+            if moved <= 0.0 {
+                return Err(DomainError::InvalidBudget("源 Zone 资源不足".to_string()));
+            }
+            let link_key = format!("{from_zone}>{to_zone}");
+            let (factor, link_offline) = world
+                .grid_links
+                .get(&link_key)
+                .map(|link| {
+                    (
+                        link.capacity_factor,
+                        link.offline && link.until_tick > world.spacetime.tick,
+                    )
+                })
+                .unwrap_or((1.0, false));
+            if link_offline {
+                return Err(DomainError::InvalidBudget(format!(
+                    "联络线故障：{link_key} 暂不可用"
+                )));
+            }
+            let limit = match resource {
+                ResourceKind::Power => 10.0,
+                ResourceKind::Water => 4.0,
+            } * factor;
+            let key = World::dispatch_key(from_zone, to_zone, *resource);
+            let used = world.dispatch_usage.get(&key).copied().unwrap_or(0.0);
+            if used + moved > limit {
+                return Err(DomainError::InvalidBudget(format!(
+                    "线路容量不足：本窗口已用 {used:.1}/{limit:.1}"
+                )));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::TransferResource {
+                        from_zone: from_zone.clone(),
+                        to_zone: to_zone.clone(),
+                        resource: *resource,
+                        amount: *amount,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
         Command::RepairGridLink { link } => {
             let Some(state) = world.grid_links.get(link) else {
                 return Err(DomainError::InvalidBudget(format!(
@@ -499,6 +588,44 @@ fn plan_command_with(
                 patch: StatePatch {
                     ops: vec![PatchOp::RepairGridLink { link: link.clone() }],
                 },
+                ..Plan::default()
+            }))
+        }
+        Command::Pickup { actor, target } => {
+            world
+                .ensure_interaction_range(*actor, *target)
+                .map_err(DomainError::InvalidBudget)?;
+            let target_entity = world
+                .entity(*target)
+                .map(Entity::from)
+                .ok_or_else(|| format!("target 不存在: {target}"))
+                .map_err(DomainError::InvalidBudget)?;
+            if target_entity.kind != EntityKind::Item {
+                return Err(DomainError::InvalidBudget(format!(
+                    "target 不是可拾取物品: {target}"
+                )));
+            }
+            let item = target_entity.content_id.clone();
+            let pack_id = target.pack();
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::Pickup {
+                        actor: *actor,
+                        target: *target,
+                    }],
+                },
+                events: vec![
+                    PlannedEvent {
+                        kind: "item_acquired".to_string(),
+                        source: Some(*actor),
+                        data: json!({"item": item, "count": 1, "source": target_entity.persistent_id}),
+                    },
+                    PlannedEvent {
+                        kind: "entity_despawned".to_string(),
+                        source: None,
+                        data: json!({"content_id": target_entity.content_id, "entity": pack_id}),
+                    },
+                ],
                 ..Plan::default()
             }))
         }
@@ -658,6 +785,22 @@ pub fn apply_plan(world: &mut World, plan: Plan) {
             PatchOp::RepairGridLink { link } => {
                 if let Err(error) = world.repair_grid_link(&link) {
                     world.last_error = Some(format!("plan repair_grid_link: {error}"));
+                }
+            }
+            PatchOp::TransferResource {
+                from_zone,
+                to_zone,
+                resource,
+                amount,
+            } => {
+                let _ = world.transfer_resource(&from_zone, &to_zone, resource, amount, false);
+            }
+            PatchOp::Pickup { actor, target } => {
+                if let Some(target_entity) = world.entity(target).map(Entity::from) {
+                    if let Some(mut actor_entity) = world.entity_mut(actor) {
+                        let _ = subject::pickup_item_mut(&mut actor_entity, &target_entity);
+                    }
+                    world.despawn(target);
                 }
             }
         }

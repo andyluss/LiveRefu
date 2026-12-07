@@ -1496,18 +1496,11 @@ impl World {
                 node,
                 choice,
             } => self.command_choose_dialogue(&dialogue, &node, choice),
-            Command::Pickup { actor, target } => self.command_pickup(actor, target),
             Command::SocialAction {
                 actor,
                 target,
                 action,
             } => self.command_social(actor, target, &action),
-            Command::TransferResource {
-                from_zone,
-                to_zone,
-                resource,
-                amount,
-            } => self.transfer_resource(&from_zone, &to_zone, resource, amount, false),
             _ => Err("命令未迁移且没有旧路径".to_string()),
         }
     }
@@ -1791,32 +1784,6 @@ impl World {
                 json!({"dialogue": dialogue_id, "node": next_id}),
             );
         }
-        Ok(())
-    }
-
-    fn command_pickup(&mut self, actor: EntityId, target: EntityId) -> Result<(), String> {
-        self.ensure_interaction_range(actor, target)?;
-        let target_entity = self
-            .entity(target)
-            .map(Entity::from)
-            .ok_or_else(|| format!("target 不存在: {target}"))?;
-        let item = {
-            let mut actor_entity = self
-                .entity_mut(actor)
-                .ok_or_else(|| format!("actor 不存在: {actor}"))?;
-            subject::pickup_item_mut(&mut actor_entity, &target_entity)?
-        };
-        self.despawn(target);
-        self.emit(
-            "item_acquired",
-            Some(actor),
-            json!({"item": item, "count": 1, "source": target_entity.persistent_id}),
-        );
-        self.emit(
-            "entity_despawned",
-            None,
-            json!({"content_id": target_entity.content_id, "entity": target.pack()}),
-        );
         Ok(())
     }
 
