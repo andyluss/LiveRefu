@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **L5 调度规划**：`plan_dispatch` 只读选择源/目标/资源量，`apply_dispatch` 逐笔 transfer。
 - **L1/L3 纯规划收尾**：`door_outcome` 纯门结果；`plan_quests/apply_quest_plan` 克隆任务状态后提交。
 - **Script Effect 队列**：事件触发的脚本调用不再在 `emit` 内递归执行，改为捕获上下文入队，在 L3 阶段 drain；保留命令延迟与错误事件。
 - **L3/L5 规划扩展**：`plan_rule` 只读规则选择；`plan_zone_grids` 克隆电网计算后提交。

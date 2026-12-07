@@ -545,7 +545,8 @@ impl World {
             self.apply_grid_flows(flows);
         }
         self.reset_dispatch_usage();
-        self.dispatch_zone_resources();
+        let transfers = self.plan_dispatch();
+        self.apply_dispatch(transfers);
         self.expire_zone_conditions();
         let expired = self.plan_expired_grid_links();
         self.apply_expired_grid_links(expired);
@@ -892,9 +893,9 @@ impl World {
         Ok(())
     }
 
-    fn dispatch_zone_resources(&mut self) {
+    fn plan_dispatch(&self) -> Vec<(String, String, ResourceKind, f32)> {
         if self.spacetime.tick % 600 != 0 {
-            return;
+            return Vec::new();
         }
         let policy = self
             .systems
@@ -902,12 +903,13 @@ impl World {
             .map(|systems| systems.snapshot().policy)
             .unwrap_or_else(|| "balance".to_string());
         if policy != "commons" {
-            return;
+            return Vec::new();
         }
         let ids: Vec<String> = self.zone_grids.keys().cloned().collect();
         if ids.len() < 2 {
-            return;
+            return Vec::new();
         }
+        let mut transfers = Vec::new();
         for resource in [ResourceKind::Power, ResourceKind::Water] {
             let mut ranked: Vec<(String, f32, f32)> = ids
                 .iter()
@@ -932,8 +934,20 @@ impl World {
                 ResourceKind::Water => 2.0,
             };
             let amount = cap.min(low.2 * 0.2);
-            let _ = self.transfer_resource(&high.0, &low.0, resource, amount, true);
+            transfers.push((high.0.clone(), low.0.clone(), resource, amount));
         }
+        transfers
+    }
+
+    fn apply_dispatch(&mut self, transfers: Vec<(String, String, ResourceKind, f32)>) {
+        for (from, to, resource, amount) in transfers {
+            let _ = self.transfer_resource(&from, &to, resource, amount, true);
+        }
+    }
+
+    fn dispatch_zone_resources(&mut self) {
+        let transfers = self.plan_dispatch();
+        self.apply_dispatch(transfers);
     }
 
     fn plan_zone_grids(&self) -> Option<BTreeMap<String, ZoneGridSnapshot>> {
