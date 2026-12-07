@@ -524,7 +524,9 @@ impl World {
 
     fn run_l5_phase(&mut self) {
         self.update_systems();
-        self.update_zone_grids();
+        if let Some(grids) = self.plan_zone_grids() {
+            self.apply_zone_grids(grids);
+        }
         if let Some((key, snapshot)) = self.plan_grid_link() {
             self.apply_grid_link(key, snapshot);
         }
@@ -922,7 +924,7 @@ impl World {
         }
     }
 
-    fn update_zone_grids(&mut self) {
+    fn plan_zone_grids(&self) -> Option<BTreeMap<String, ZoneGridSnapshot>> {
         let zones: Vec<(String, world_pack::ZoneGridDef)> = self
             .pack
             .zones
@@ -934,8 +936,9 @@ impl World {
             })
             .collect();
         if zones.is_empty() {
-            return;
+            return None;
         }
+        let mut grids = self.zone_grids.clone();
         const DT: f32 = 1.0 / 60.0;
         let snapshot = self.systems.as_ref().map(|systems| systems.snapshot());
         let weather = snapshot
@@ -980,18 +983,15 @@ impl World {
             _ => -0.006,
         } + if weather == "rain" { 0.06 } else { 0.0 };
         for (zone_id, def) in zones {
-            let state = self
-                .zone_grids
-                .entry(zone_id)
-                .or_insert_with(|| ZoneGridSnapshot {
-                    battery_kwh: def.initial_battery_kwh.unwrap_or(def.battery_kwh),
-                    battery_capacity_kwh: def.battery_kwh.max(1.0),
-                    water_m3: def.initial_water_m3.unwrap_or(def.water_m3),
-                    water_capacity_m3: def.water_m3.max(1.0),
-                    solar_kw: 0.0,
-                    wind_kw: 0.0,
-                    load_kw: def.base_load_kw,
-                });
+            let state = grids.entry(zone_id).or_insert_with(|| ZoneGridSnapshot {
+                battery_kwh: def.initial_battery_kwh.unwrap_or(def.battery_kwh),
+                battery_capacity_kwh: def.battery_kwh.max(1.0),
+                water_m3: def.initial_water_m3.unwrap_or(def.water_m3),
+                water_capacity_m3: def.water_m3.max(1.0),
+                solar_kw: 0.0,
+                wind_kw: 0.0,
+                load_kw: def.base_load_kw,
+            });
             let solar = def.solar_kw * daylight * weather_factor;
             let wind = def.wind_kw * wind_factor;
             let load = def.base_load_kw + policy_load;
@@ -1002,6 +1002,17 @@ impl World {
             state.solar_kw = solar;
             state.wind_kw = wind;
             state.load_kw = load;
+        }
+        Some(grids)
+    }
+
+    fn apply_zone_grids(&mut self, grids: BTreeMap<String, ZoneGridSnapshot>) {
+        self.zone_grids = grids;
+    }
+
+    fn update_zone_grids(&mut self) {
+        if let Some(grids) = self.plan_zone_grids() {
+            self.apply_zone_grids(grids);
         }
     }
 
@@ -1692,7 +1703,8 @@ impl World {
             json!({"actor": actor_entity.content_id, "target": target_entity.content_id}),
         );
 
-        if self.try_rules("interact", &actor_entity, &target_entity) {
+        if let Some(actions) = self.plan_rule("interact", &actor_entity, &target_entity) {
+            self.apply_rule_actions(&actions, actor_entity.id, target_entity.id);
             return Ok(());
         }
 
@@ -1826,9 +1838,10 @@ impl World {
         Ok(())
     }
 
-    fn try_rules(&mut self, on: &str, actor: &Entity, target: &Entity) -> bool {
-        let rules = self.narrative.rules.clone();
-        for rule in &rules {
+    /// L3 pure rule selection: choose the first matching rule and return its
+    /// action list. Conditions are read-only; no action is executed.
+    fn plan_rule(&self, on: &str, actor: &Entity, target: &Entity) -> Option<Vec<ActionDef>> {
+        for rule in &self.narrative.rules {
             if rule.on != on {
                 continue;
             }
@@ -1840,15 +1853,17 @@ impl World {
             let passes = rule
                 .when
                 .iter()
-                .all(|c| self.narrative.condition_ok(c, actor));
+                .all(|condition| self.narrative.condition_ok(condition, actor));
             let actions = if passes { &rule.then } else { &rule.otherwise };
             if !actions.is_empty() {
-                let actions = actions.clone();
-                self.run_actions(&actions, actor.id, target.id);
-                return true;
+                return Some(actions.clone());
             }
         }
-        false
+        None
+    }
+
+    fn apply_rule_actions(&mut self, actions: &[ActionDef], actor: EntityId, target: EntityId) {
+        self.run_actions(actions, actor, target);
     }
 
     fn run_actions(&mut self, actions: &[ActionDef], actor: EntityId, target: EntityId) {

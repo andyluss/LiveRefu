@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **L3/L5 规划扩展**：`plan_rule` 只读规则选择；`plan_zone_grids` 克隆电网计算后提交。
 - **L5 Grid 规划**：`plan_grid_link/plan_expired_grid_links/plan_grid_flows` + apply；联络线/流量路径统一规划→提交。
 - **L4 Social 规划**：`plan_action/plan_talk/plan_faction_trust` + `apply_step`；Talk/Social/Trust 路径统一 plan→apply；补纯函数测试。
 - **L2 日程规划**：`Agency::plan_changes` 纯计算 + World 应用；`tick_once` 拆为命令/L0/L2/L5/L3 显式阶段。
