@@ -89,12 +89,74 @@ impl Plan {
     }
 }
 
+/// Small projection of the mutable state touched by currently migrated commands.
+/// It lets `plan_tick` validate dependent commands sequentially without cloning
+/// the whole ECS.
+#[derive(Clone, Debug)]
+struct ProjectedState {
+    stocks: BTreeMap<String, i64>,
+    flags: BTreeMap<String, bool>,
+    zone: String,
+    started_quests: std::collections::BTreeSet<String>,
+}
+
+impl ProjectedState {
+    fn from_world(world: &World) -> Self {
+        Self {
+            stocks: world.stocks.clone(),
+            flags: world.narrative.flags.clone(),
+            zone: world.zone_id.clone(),
+            started_quests: world
+                .narrative
+                .quests
+                .iter()
+                .filter(|(_, state)| state.active)
+                .map(|(id, _)| id.clone())
+                .collect(),
+        }
+    }
+
+    fn apply(&mut self, plan: &Plan) {
+        for op in &plan.patch.ops {
+            match op {
+                PatchOp::SetFlag { flag, value } => {
+                    self.flags.insert(flag.clone(), *value);
+                }
+                PatchOp::AdjustStock { key, delta } => {
+                    let value = self
+                        .stocks
+                        .get(key)
+                        .copied()
+                        .unwrap_or(0)
+                        .saturating_add(*delta);
+                    self.stocks.insert(key.clone(), value);
+                }
+                PatchOp::StartQuest { quest } => {
+                    self.started_quests.insert(quest.clone());
+                }
+                PatchOp::SetZone { zone } => {
+                    self.zone = zone.clone();
+                }
+            }
+        }
+    }
+}
+
 /// Read-only planning for a supported command. `None` means "not migrated yet",
 /// which lets the imperative shell keep the old path during incremental migration.
 pub fn plan_command(world: &World, command: &Command) -> Result<Option<Plan>, DomainError> {
+    let projected = ProjectedState::from_world(world);
+    plan_command_with(world, command, &projected)
+}
+
+fn plan_command_with(
+    world: &World,
+    command: &Command,
+    projected: &ProjectedState,
+) -> Result<Option<Plan>, DomainError> {
     match command {
         Command::SetFlag { flag, value } => {
-            let old = world.narrative.flags.get(flag).copied().unwrap_or(false);
+            let old = projected.flags.get(flag).copied().unwrap_or(false);
             if old == *value {
                 return Ok(Some(Plan::default()));
             }
@@ -141,6 +203,9 @@ pub fn plan_command(world: &World, command: &Command) -> Result<Option<Plan>, Do
             if !world.narrative.quest_defs.contains_key(quest) {
                 return Err(DomainError::InvalidBudget(format!("任务不存在: {quest}")));
             }
+            if projected.started_quests.contains(quest) {
+                return Ok(Some(Plan::default()));
+            }
             Ok(Some(Plan {
                 patch: StatePatch {
                     ops: vec![PatchOp::StartQuest {
@@ -167,7 +232,7 @@ pub fn plan_command(world: &World, command: &Command) -> Result<Option<Plan>, Do
             }))
         }
         Command::AdjustStock { key, delta } => {
-            let current = world.stocks.get(key).copied().unwrap_or(0);
+            let current = projected.stocks.get(key).copied().unwrap_or(0);
             let next = current.saturating_add(*delta);
             if next < 0 {
                 return Err(DomainError::StockUnderflow {
@@ -251,14 +316,16 @@ impl World {
     }
 }
 
-/// Plan a batch of commands for preview. Unsupported commands produce a
-/// diagnostic but keep the already-planned prefix; they are not applied by
-/// this function.
+/// Plan a batch of commands sequentially against a small projected state.
+/// Unsupported commands produce a diagnostic but keep the already-planned prefix;
+/// they are not applied by this function.
 pub fn plan_tick(world: &World, commands: &[Command]) -> Result<Plan, DomainError> {
+    let mut projected = ProjectedState::from_world(world);
     let mut plan = Plan::default();
     for command in commands {
-        match plan_command(world, command)? {
+        match plan_command_with(world, command, &projected)? {
             Some(next) => {
+                projected.apply(&next);
                 plan.patch.ops.extend(next.patch.ops);
                 plan.events.extend(next.events);
                 plan.effects.extend(next.effects);

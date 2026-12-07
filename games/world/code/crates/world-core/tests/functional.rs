@@ -87,6 +87,40 @@ fn emit_toast_and_zone_are_planned() {
 }
 
 #[test]
+fn plan_tick_validates_dependent_stock_commands_sequentially() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let world = World::from_pack(&pack, hash).unwrap();
+    let result = world.plan_tick(&[
+        Command::AdjustStock {
+            key: "coal".to_string(),
+            delta: 3,
+        },
+        Command::AdjustStock {
+            key: "coal".to_string(),
+            delta: -4,
+        },
+    ]);
+    assert!(result.is_err(), "projected 3 - 4 must underflow");
+}
+
+#[test]
+fn plan_tick_keeps_unsupported_commands_as_diagnostics() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let world = World::from_pack(&pack, hash).unwrap();
+    let plan = world
+        .plan_tick(&[Command::Move {
+            actor: world.snapshot().player,
+            x: 0.0,
+            z: 0.0,
+        }])
+        .unwrap();
+    assert!(plan.patch.is_empty());
+    assert_eq!(plan.diagnostics.len(), 1);
+}
+
+#[test]
 fn start_quest_is_validated_before_apply() {
     let pack = Pack::load_dir(demo_pack()).unwrap();
     let hash = pack.hash().unwrap();
