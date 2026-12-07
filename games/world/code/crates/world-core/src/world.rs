@@ -1720,10 +1720,14 @@ impl World {
             return Ok(());
         }
 
-        let outcome = self
-            .entity_mut(target)
-            .map(|mut entity| subject::interact_door_mut(&actor_entity, &mut entity))
-            .unwrap_or(DoorInteraction::NoDoor);
+        let outcome = subject::door_outcome(&actor_entity, &target_entity);
+        if outcome == DoorInteraction::Opened {
+            if let Some(mut entity) = self.entity_mut(target) {
+                if let Some(door) = entity.door.as_mut() {
+                    door.open = true;
+                }
+            }
+        }
         match outcome {
             DoorInteraction::AlreadyOpen => {
                 self.emit(
@@ -1949,10 +1953,11 @@ impl World {
         &self.narrative.quests
     }
 
-    fn progress_quests(&mut self, event: &EventEnvelope) {
+    fn plan_quests(&self, event: &EventEnvelope) -> (BTreeMap<String, QuestState>, Vec<String>) {
         let defs = self.narrative.quest_defs.clone();
+        let mut quests = self.narrative.quests.clone();
         let mut completed = Vec::new();
-        for (id, state) in self.narrative.quests.iter_mut() {
+        for (id, state) in quests.iter_mut() {
             if !state.active || state.completed {
                 continue;
             }
@@ -1978,7 +1983,12 @@ impl World {
                 completed.push(id.clone());
             }
         }
+        (quests, completed)
+    }
 
+    fn apply_quest_plan(&mut self, quests: BTreeMap<String, QuestState>, completed: Vec<String>) {
+        self.narrative.quests = quests;
+        let defs = self.narrative.quest_defs.clone();
         for id in completed {
             self.emit("quest_completed", None, json!({"quest": id}));
             if let Some(def) = defs.get(&id).cloned() {
@@ -1999,6 +2009,11 @@ impl World {
                 }
             }
         }
+    }
+
+    fn progress_quests(&mut self, event: &EventEnvelope) {
+        let (quests, completed) = self.plan_quests(event);
+        self.apply_quest_plan(quests, completed);
     }
 
     pub fn emit(&mut self, kind: &str, source: Option<EntityId>, data: Value) {

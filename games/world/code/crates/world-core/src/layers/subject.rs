@@ -64,6 +64,24 @@ pub(crate) fn force_open_door(target: &mut Entity) -> bool {
     true
 }
 
+/// Pure door outcome: determine whether a door would open, without mutating it.
+pub(crate) fn door_outcome(actor: &Entity, target: &Entity) -> DoorInteraction {
+    let Some(door) = target.door.as_ref() else {
+        return DoorInteraction::NoDoor;
+    };
+    if door.open {
+        return DoorInteraction::AlreadyOpen;
+    }
+    let allowed = match &door.locked_by {
+        None => true,
+        Some(item) => has_item(actor, item),
+    };
+    if !allowed {
+        return DoorInteraction::Locked;
+    }
+    DoorInteraction::Opened
+}
+
 /// Resolve an `Interact` against a door, including the locked_by item check.
 #[cfg(test)]
 pub(crate) fn interact_door(actor: &Entity, target: &mut Entity) -> DoorInteraction {
