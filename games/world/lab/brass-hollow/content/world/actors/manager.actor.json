@@ -1,0 +1,25 @@
+{
+  "id": "lab.brass.manager",
+  "name": "loc:actor.manager.name",
+  "tags": [
+    "l2",
+    "brass",
+    "company"
+  ],
+  "body": {
+    "shape": "capsule",
+    "radius": 0.35,
+    "height": 1.7,
+    "size": null
+  },
+  "stats": {
+    "health": 100,
+    "speed": 0.9
+  },
+  "brain": {
+    "profile": "idle"
+  },
+  "inventory": null,
+  "dialogue": "dialogue.manager",
+  "visual": null
+}

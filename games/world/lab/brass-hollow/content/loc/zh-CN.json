@@ -35,5 +35,15 @@
   "dlg.cook.leave": "别把配给写成惩罚。",
   "dlg.foreman.leave_reply": "账本不会替你值夜班。",
   "dlg.engineer.leave_reply": "零件到之前，别把压力烧到红线。",
-  "dlg.cook.leave_reply": "先吃饭，再谈原则。"
+  "dlg.cook.leave_reply": "先吃饭，再谈原则。",
+  "zone.tower.name": "公司塔 · 铁轨终点",
+  "actor.manager.name": "经理 郝尔",
+  "prop.company_office.name": "公司合同室",
+  "prop.return_lift.name": "回程升降梯",
+  "quest.contract.title": "公司保底合同",
+  "dlg.manager.intro": "铁路不是慈善。你要保底，就得把一部分山谷交出来。",
+  "dlg.manager.contract": "签保底合同。",
+  "dlg.manager.contract_reply": "八箱货，三十票据。公司会记得你。食堂会记得你。",
+  "dlg.manager.leave": "先看货，再看合同。",
+  "dlg.manager.leave_reply": "合同不会等人，但锅炉会先炸。"
 }

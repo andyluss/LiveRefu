@@ -1,0 +1,30 @@
+{
+  "id": "dialogue.manager",
+  "start": "intro",
+  "nodes": {
+    "intro": {
+      "speaker": "lab.brass.manager",
+      "text": "loc:dlg.manager.intro",
+      "choices": [
+        {
+          "text": "loc:dlg.manager.contract",
+          "next": "contract"
+        },
+        {
+          "text": "loc:dlg.manager.leave",
+          "next": "leave"
+        }
+      ]
+    },
+    "contract": {
+      "speaker": "lab.brass.manager",
+      "text": "loc:dlg.manager.contract_reply",
+      "end": true
+    },
+    "leave": {
+      "speaker": "lab.brass.manager",
+      "text": "loc:dlg.manager.leave_reply",
+      "end": true
+    }
+  }
+}

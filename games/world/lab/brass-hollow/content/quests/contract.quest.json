@@ -1,0 +1,19 @@
+{
+  "id": "quest.brass.contract",
+  "title": "loc:quest.contract.title",
+  "auto_start": true,
+  "objectives": [
+    {
+      "kind": "flag",
+      "flag": "brass.contract_signed",
+      "value": true
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "flag",
+      "flag": "brass.contract_done",
+      "value": true
+    }
+  ]
+}

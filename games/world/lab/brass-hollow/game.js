@@ -2,7 +2,7 @@ import init, { PreviewWorld } from "../../web/pkg/world_wasm.js";
 
 const TICK_US = 16666;
 const MAX_DAYS = 12;
-const WORKFORCE = 12;
+const WORKFORCE = 6;
 const SAVE_KEY = "brass-hollow.save.v1";
 const canvas = document.getElementById("scene");
 const stage = canvas.parentElement;
@@ -16,7 +16,8 @@ const el = {
   targetName: document.getElementById("target-name"), targetMeta: document.getElementById("target-meta"),
   targetBody: document.getElementById("target-body"), policies: document.getElementById("policies"),
   run: document.getElementById("run-day"), workforce: document.getElementById("workforce"),
-  events: document.getElementById("events"), save: document.getElementById("save"), reset: document.getElementById("reset"),
+  events: document.getElementById("events"), crew: document.getElementById("crew"),
+  save: document.getElementById("save"), reset: document.getElementById("reset"),
   startScreen: document.getElementById("start-screen"), continueButton: document.getElementById("continue"),
   start: document.getElementById("start"), eventScreen: document.getElementById("event-screen"),
   eventKicker: document.getElementById("event-kicker"), eventTitle: document.getElementById("event-title"),
@@ -46,6 +47,18 @@ const FACILITIES = [
   { id: "hall", prop: "lab.brass.hall", name: "议事厅", color: "#e58b68", max: 3, desc: "照护、配给和争吵都在这里发生。它不是装饰，是基础设施。", recipe: "每名工人 +2 照护", policy: "care" },
 ];
 const FACILITY_BY_ID = Object.fromEntries(FACILITIES.map((f) => [f.id, f]));
+const TOWER_PROPS = [
+  { id: "company_office", prop: "lab.brass.company_office", name: "公司合同室", color: "#d8a24a", desc: "合同不是纸，是一段未来的劳动。签下去，山谷会多三十票据，少八箱货。", recipe: "8 货箱 → 30 票据 + 公司信任" },
+  { id: "return_lift", prop: "lab.brass.return_lift", name: "回程升降梯", color: "#c6a7ff", desc: "回到黄铜谷。公司塔的空气太干净，反而让人不安。", recipe: "返回山谷" },
+];
+const WORKER_DEFS = [
+  { id: "ada", name: "Ada", role: "矿工", specialty: 1 },
+  { id: "bo", name: "Bo", role: "铸铁工", specialty: 2 },
+  { id: "cy", name: "Cy", role: "农工", specialty: 3 },
+  { id: "dara", name: "Dara", role: "磨坊工", specialty: 4 },
+  { id: "eli", name: "Eli", role: "锅炉工", specialty: 5 },
+  { id: "fen", name: "Fen", role: "机修工", specialty: 6 },
+];
 const POLICY = {
   profit: { label: "公司合同", desc: "产量优先，照护让位。", industry: 1.2, food: 0.9, utility: 1.1, care: 0.8, trade: 1.2, repair: 0.9, morale: -3 },
   balance: { label: "行会协定", desc: "均衡，但没有奇迹。", industry: 1.0, food: 1.0, utility: 1.0, care: 1.0, trade: 1.0, repair: 1.0, morale: 0 },
@@ -55,7 +68,6 @@ const WEATHER_LABEL = { clear: "晴冷", cloudy: "阴霜", rain: "冻雨", breez
 
 let world = null, pack = null, zone = null, current = null;
 let started = false, ended = false, day = 1, selected = null;
-let assignments = { mine: 3, foundry: 2, farm: 3, mill: 1, boiler: 1, workshop: 1, depot: 0, hall: 1 };
 let logs = [], toastTimer = 0, activeEvent = null, activeDialogue = null, dialogueClosed = false;
 let lastWeather = "clear", stormDay = false;
 let W = 900, H = 700, S = 26, CX = 0, CY = 0, hits = [];
@@ -63,6 +75,12 @@ let W = 900, H = 700, S = 26, CX = 0, CY = 0, hits = [];
 function policy() { return current?.state?.systems?.policy ?? "balance"; }
 function stock(key) { return Number(current?.state?.stocks?.[key] ?? 0); }
 function stockMap() { return { ...(current?.state?.stocks ?? {}) }; }
+function workerValue(id, key) { return Number(current?.state?.stocks?.[`crew.${id}.${key}`] ?? 0); }
+function assignedCode(id) { return workerValue(id, "assigned"); }
+function workersFor(code) { return WORKER_DEFS.filter((w) => assignedCode(w.id) === code); }
+function totalAssigned() { return WORKER_DEFS.filter((w) => assignedCode(w.id) !== 0).length; }
+function facilityCode(id) { return FACILITIES.findIndex((f) => f.id === id) + 1; }
+function workerName(id) { return WORKER_DEFS.find((w) => w.id === id)?.name ?? id; }
 function translate(text) {
   if (typeof text !== "string" || !text.startsWith("loc:")) return text;
   return pack?.loc?.["zh-CN"]?.[text.slice(4)] ?? text.slice(4);
@@ -100,15 +118,15 @@ function log(text) {
 }
 function dayFlag(n) { return `brass.day${n}`; }
 
-function totalAssigned() { return Object.values(assignments).reduce((a, b) => a + b, 0); }
 function weatherFactor() {
   const w = stormDay ? "storm" : (current?.state?.systems?.weather ?? "clear");
   return { clear: 1.0, cloudy: 0.9, rain: 0.8, breezy: 1.05, storm: 0.45 }[w] ?? 1;
 }
 function policyFactor(kind) { return POLICY[policy()]?.[kind] ?? 1; }
 
+function currentZone() { return pack?.zones?.[current?.state?.zone_id] ?? zone; }
 function facilityPlacement(id) {
-  return zone?.placements?.find((p) => p.persistent_id === id);
+  return currentZone()?.placements?.find((p) => p.persistent_id === id);
 }
 function facilityAt(id) {
   const p = facilityPlacement(id);
@@ -161,70 +179,6 @@ function dayEvent(n) {
   return null;
 }
 
-function applyProduction(s) {
-  const pol = POLICY[policy()];
-  const result = { goods: 0, scrip: 0, food: 0, care: 0, repaired: 0, shortages: 0 };
-  for (const f of FACILITIES) {
-    let n = Math.min(assignments[f.id] ?? 0, f.max);
-    if (!n) continue;
-    const factor = pol[f.policy] ?? 1;
-    if (f.id === "mine") s.coal += Math.round(n * 2 * factor);
-    if (f.id === "foundry") {
-      for (let i = 0; i < n; i++) {
-        if (s.coal >= 2 && s.iron >= 1) { s.coal -= 2; s.iron -= 1; s.goods += Math.round(1 * factor); result.goods += 1; }
-        else result.shortages++;
-      }
-    }
-    if (f.id === "farm") {
-      const weather = stormDay ? 0.45 : ({ clear: 1.0, cloudy: 0.9, rain: 1.15, breezy: 1.05 }[current.state.systems?.weather] ?? 1);
-      s.grain += Math.round(n * 2 * factor * weather);
-      result.food += n * 2;
-    }
-    if (f.id === "mill") {
-      for (let i = 0; i < n; i++) {
-        if (s.grain >= 2) { s.grain -= 2; s.flour += Math.round(2 * factor); }
-        else result.shortages++;
-      }
-    }
-    if (f.id === "boiler") {
-      for (let i = 0; i < n; i++) {
-        if (s.coal >= 2 && s.water >= 1) {
-          s.coal -= 2; s.water -= 1; s.steam += Math.round(2 * factor); s.wear += 1;
-        } else result.shortages++;
-      }
-    }
-    if (f.id === "workshop") {
-      for (let i = 0; i < n; i++) {
-        if (s.parts >= 1) { s.parts -= 1; s.tools += Math.round(1 * factor); s.wear = Math.max(0, s.wear - 1); result.repaired += 1; }
-        else result.shortages++;
-      }
-    }
-    if (f.id === "depot") {
-      for (let i = 0; i < n; i++) {
-        if (s.goods >= 2) { s.goods -= 2; s.scrip += Math.round(5 * factor); result.scrip += 5; }
-        else result.shortages++;
-      }
-    }
-    if (f.id === "hall") { s.care += Math.round(n * 2 * factor); result.care += n * 2; s.morale += n * 0.25; }
-  }
-  return result;
-}
-
-function applyConsumption(s) {
-  const warnings = [];
-  if (s.coal >= 2) s.coal -= 2; else { s.coal = 0; s.morale -= 3; warnings.push("取暖煤不足"); }
-  if (s.flour >= 5) s.flour -= 5; else { s.flour = 0; s.morale -= 8; s.health -= 4; warnings.push("面粉不足"); }
-  if (s.water >= 4) s.water -= 4; else { s.water = 0; s.health -= 5; warnings.push("水不足"); }
-  if (s.steam >= 4) s.steam -= 4; else { s.steam = 0; s.morale -= 5; warnings.push("蒸汽不足"); }
-  const careNeeded = 4;
-  if (s.care >= careNeeded) { s.care -= careNeeded; s.morale += 1; } else { s.care = 0; s.morale -= 3; warnings.push("照护不足"); }
-  if (s.wear >= 8) { s.health -= 3; warnings.push("锅炉磨损"); }
-  s.morale = Math.max(0, Math.min(100, s.morale + (POLICY[policy()]?.morale ?? 0)));
-  s.health = Math.max(0, Math.min(100, s.health));
-  s.care = Math.max(0, s.care);
-  return warnings;
-}
-
 function diffCommit(s, factionDeltas, flags) {
   const before = current?.state?.stocks ?? {};
   for (const [key, value] of Object.entries(s)) {
@@ -258,38 +212,40 @@ function runDay(choiceId = null) {
     el.eventScreen.hidden = false;
     return;
   }
-  const s = stockMap();
+  const before = stockMap();
   let faction = { company: 0, guild: 0, commons: 0 };
+  const eventFlags = [];
   if (ev) {
-    if (ev.apply) Object.assign(faction, ev.apply(s));
-    faction = { ...faction, ...applyEventEffects(s, ev, choiceId) };
+    if (ev.apply) Object.assign(faction, ev.apply(before));
+    faction = { ...faction, ...applyEventEffects(before, ev, choiceId) };
+    if (stormDay) eventFlags.push("brass.event.storm");
     log(`${ev.title}：${choiceId ? (ev.choices.find((c) => c.id === choiceId)?.copy ?? "") : ev.copy}`);
   }
-  const production = applyProduction(s);
-  const warnings = applyConsumption(s);
-  if (production.goods) faction.company += 1;
-  if (production.scrip) faction.company += 1;
-  if (production.repaired) faction.guild += 1;
-  if (production.food) faction.commons += 1;
-  if (warnings.length) { faction.commons -= 1; faction.company -= 1; }
-  if (s.wear > 6) faction.guild -= 1;
-  if (s.morale < 30) faction.commons -= 1;
-  s.morale = Math.max(0, Math.min(100, s.morale));
-  s.health = Math.max(0, Math.min(100, s.health));
-
-  const flags = [];
-  if ([3, 6, 9, 12].includes(day)) flags.push(dayFlag(day));
-  if (s.wear <= 3 && s.tools >= 3) flags.push("brass.boiler_ok");
-  if (s.flour >= 0 && s.morale >= 40) flags.push("brass.fed");
-  if (policy() === "commons" || policy() === "balance") flags.push("brass.accord");
-  diffCommit(s, faction, flags);
+  diffCommit(before, faction, eventFlags);
+  try { world.command(JSON.stringify({ op: "emit", event: "brass.day.resolve" })); }
+  catch (e) { log(`生产结算失败：${e}`); }
+  // Let the ScriptHost settle production/consumption, then let core apply commands.
+  advance(3);
+  current = JSON.parse(world.state());
   advance(120);
   current = JSON.parse(world.state());
-  const summary = [`DAY ${String(day).padStart(2, "0")} 结算：+${production.goods} 货箱 · +${production.scrip} 票据 · +${production.food} 食物 · +${production.care} 照护`];
-  if (warnings.length) summary.push(`缺口：${warnings.join(" / ")}`);
+  const after = current.state.stocks ?? {};
+  const deltas = (k) => Math.round(Number(after[k] ?? 0) - Number(before[k] ?? 0));
+  const flags = [];
+  if ([3, 6, 9, 12].includes(day)) flags.push(dayFlag(day));
+  if (Number(after.wear ?? 0) <= 3 && Number(after.tools ?? 0) >= 3) flags.push("brass.boiler_ok");
+  if (Number(after.morale ?? 0) >= 40) flags.push("brass.fed");
+  if (policy() === "commons" || policy() === "balance") flags.push("brass.accord");
+  for (const flag of flags) {
+    try { world.command(JSON.stringify({ op: "set_flag", flag, value: true })); } catch {}
+  }
+  advance(1);
+  current = JSON.parse(world.state());
+  const summary = [`DAY ${String(day).padStart(2, "0")} 结算：${deltas("goods") >= 0 ? "+" : ""}${deltas("goods")} 货箱 · ${deltas("scrip") >= 0 ? "+" : ""}${deltas("scrip")} 票据 · ${deltas("flour") >= 0 ? "+" : ""}${deltas("flour")} 面粉 · ${deltas("care") >= 0 ? "+" : ""}${deltas("care")} 照护`];
+  if (Number(after.flour ?? 0) <= 0 || Number(after.steam ?? 0) <= 0 || Number(after.care ?? 0) <= 0) summary.push("存在配给缺口");
   if (ev) summary.push(ev.title);
   log(summary.join(" · "));
-  toast(warnings.length ? `配给出现缺口：${warnings[0]}` : "一天过去了。账本又翻了一页。");
+  toast(Number(after.flour ?? 0) <= 0 ? "面粉见底。明天先修食堂，还是先修锅炉？" : "一天过去了。账本又翻了一页。");
   if (day >= MAX_DAYS) { finish(); return; }
   day += 1;
   stormDay = false;
@@ -324,7 +280,7 @@ function finish() {
 function saveGame(manual = true) {
   if (!world || (!started && !ended)) return false;
   try {
-    const payload = { version: 1, day, assignments, logs, state: world.save_state(), savedAt: Date.now() };
+    const payload = { version: 1, day, logs, state: world.save_state(), savedAt: Date.now() };
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
     if (manual) toast(`第 ${day} 天已保存`);
     return true;
@@ -346,7 +302,6 @@ function continueGame() {
     world.load_state(saved.state);
     current = JSON.parse(world.state());
     day = Math.max(1, Math.min(MAX_DAYS, Number(saved.day ?? 1)));
-    assignments = { ...assignments, ...(saved.assignments ?? {}) };
     logs = Array.isArray(saved.logs) ? saved.logs : [];
     started = true; ended = false;
     el.startScreen.hidden = true; el.endScreen.hidden = true; el.eventScreen.hidden = true;
@@ -359,7 +314,6 @@ function startNew() {
   world.reset();
   current = JSON.parse(world.state());
   day = 1; ended = false; started = true; stormDay = false;
-  assignments = { mine: 3, foundry: 2, farm: 3, mill: 1, boiler: 1, workshop: 1, depot: 0, hall: 1 };
   logs = [];
   el.startScreen.hidden = true; el.endScreen.hidden = true; el.eventScreen.hidden = true;
   log("第十二日冬约开始。铁路会看货，工会会看锅炉，食堂会看人。");
@@ -371,6 +325,34 @@ function detectSave() {
   const saved = readSave();
   el.continueButton.hidden = !saved;
   if (saved) el.start.textContent = "开始新的十二日";
+}
+
+function travel(zoneId, x, z) {
+  if (!started || ended) return;
+  try {
+    world.command(JSON.stringify({ op: "enter_zone", zone: zoneId, x, z }));
+    advance(3);
+    current = JSON.parse(world.state());
+    selected = null;
+    resize();
+    render();
+    toast(zoneId === "zone.brass.tower" ? "铁轨尽头。公司塔的空气很干净。" : "回到黄铜谷。煤烟和蒸汽都还在。");
+  } catch (e) { toast(`无法通行：${e}`); }
+}
+function signContract() {
+  if (current?.state?.zone_id !== "zone.brass.tower") return;
+  if (current.state.flags?.["brass.contract_signed"]) { toast("合同已经签过了。"); return; }
+  if (stock("goods") < 8) { toast("需要 8 箱货才能签保底合同。"); return; }
+  adjustStock("goods", -8); adjustStock("scrip", 30);
+  try {
+    world.command(JSON.stringify({ op: "set_flag", flag: "brass.contract_signed", value: true }));
+    world.command(JSON.stringify({ op: "adjust_faction_trust", faction: "faction.company", delta: 4 }));
+    world.command(JSON.stringify({ op: "adjust_faction_trust", faction: "faction.commons", delta: -2 }));
+  } catch {}
+  advance(2); current = JSON.parse(world.state());
+  log("公司与山谷签下保底合同：-8 货箱，+30 票据。食堂会记住这件事。");
+  toast("合同签了。铁路会留下，但山谷欠了人情。");
+  render();
 }
 
 function setPolicy(next) {
@@ -450,14 +432,30 @@ function renderDialogue() {
   }
 }
 
-function assign(fid, delta) {
+function assignWorker(fid, workerId) {
   if (!started || ended) return;
   const f = FACILITY_BY_ID[fid];
-  const next = Math.max(0, Math.min(f.max, (assignments[fid] ?? 0) + delta));
-  const total = totalAssigned() - (assignments[fid] ?? 0) + next;
-  if (total > WORKFORCE) { toast(`工人只有 ${WORKFORCE} 名。`); return; }
-  assignments[fid] = next;
+  const code = facilityCode(fid);
+  const currentCode = assignedCode(workerId);
+  let next = code;
+  if (currentCode === code) next = 0;
+  else if (workersFor(code).length >= f.max) { toast(`${f.name}最多 ${f.max} 人。`); return; }
+  try {
+    world.command(JSON.stringify({ op: "adjust_stock", key: `crew.${workerId}.assigned`, delta: next - currentCode }));
+    advance(1);
+    current = JSON.parse(world.state());
+  } catch (e) { toast(`排班失败：${e}`); return; }
   render();
+}
+
+function renderCrew() {
+  if (!el.crew) return;
+  el.crew.innerHTML = WORKER_DEFS.map((w) => {
+    const code = assignedCode(w.id);
+    const f = code ? FACILITIES[code - 1] : null;
+    const fatigue = workerValue(w.id, "fatigue");
+    return `<div class="crew-row ${code ? "busy" : ""}"><div class="crew-head"><b>${w.name}</b><span>${w.role}</span></div><div class="crew-meta"><span>SKILL ${workerValue(w.id, "skill")}</span><span>FATIGUE ${fatigue}</span></div><div class="crew-role">${f ? f.name : "休息"}</div></div>`;
+  }).join("");
 }
 
 function selectFacility(id) {
@@ -469,14 +467,18 @@ function selectActor(contentId) { selected = { kind: "actor", id: contentId }; r
 function targetEntity() {
   if (!selected) return null;
   if (selected.kind === "facility") return { id: selected.id, kind: "facility", ...FACILITY_BY_ID[selected.id] };
+  if (selected.kind === "tower") return { id: selected.id, kind: "tower", ...TOWER_PROPS.find((p) => p.id === selected.id) };
   return current?.state?.entities?.find((e) => e.content_id === selected.id);
 }
 
 function facilityInfoHtml(f) {
-  const n = assignments[f.id] ?? 0;
+  const crew = workersFor(facilityCode(f.id));
   return `<div class="target-line"><span>配方</span><b>${f.recipe}</b></div>
-    <div class="target-line"><span>工人</span><b>${n} / ${f.max}</b></div>
-    <div class="stepper"><button type="button" data-assign="${f.id}" data-delta="-1">−</button><b>${n}</b><button type="button" data-assign="${f.id}" data-delta="1">＋</button></div>`;
+    <div class="target-line"><span>工人</span><b>${crew.length} / ${f.max}</b></div>
+    <div class="crew-pick">${WORKER_DEFS.map((w) => {
+      const active = assignedCode(w.id) === facilityCode(f.id);
+      return `<button type="button" data-worker="${w.id}" class="${active ? "active" : ""}">${w.name}<small>${workerValue(w.id, "skill")} / ${workerValue(w.id, "fatigue")}</small></button>`;
+    }).join("")}</div>`;
 }
 
 function renderTarget() {
@@ -489,12 +491,19 @@ function renderTarget() {
   }
   if (target.kind === "facility") {
     el.targetName.textContent = target.name;
-    el.targetMeta.textContent = `设施 · 已分配 ${assignments[target.id] ?? 0} 人`;
+    el.targetMeta.textContent = `设施 · 已分配 ${workersFor(facilityCode(target.id)).length} 人`;
     let extra = "";
-    if (target.id === "depot") extra = `<div class="actions"><button type="button" data-trade="sell">卖 2 货箱 → 6 票据</button><button type="button" data-trade="coal">6 票据 → 6 煤</button><button type="button" data-trade="medicine">8 票据 → 2 药</button><button type="button" data-trade="water">4 票据 → 8 水</button></div>`;
+    if (target.id === "depot") extra = `<div class="actions"><button type="button" data-trade="sell">卖 2 货箱 → 6 票据</button><button type="button" data-trade="coal">6 票据 → 6 煤</button><button type="button" data-trade="medicine">8 票据 → 2 药</button><button type="button" data-trade="water">4 票据 → 8 水</button><button type="button" data-travel="tower">乘铁轨去公司塔</button></div>`;
     if (target.id === "boiler") extra = `<div class="actions"><button type="button" data-repair="boiler">检修 · 1 零件 + 1 工具</button></div>`;
     if (target.id === "hall") extra = `<p class="micro">政策在右侧。照护与配给都由这里决定。</p>`;
     el.targetBody.innerHTML = `<p class="micro">${target.desc}</p>${facilityInfoHtml(target)}${extra}`;
+  } else if (target.kind === "tower") {
+    el.targetName.textContent = target.name;
+    el.targetMeta.textContent = "公司塔 · 合同/回程";
+    let actions = "";
+    if (target.id === "company_office") actions = `<div class="actions"><button type="button" data-contract="sign">签保底合同</button></div>`;
+    if (target.id === "return_lift") actions = `<div class="actions"><button type="button" data-travel="brass">返回黄铜谷</button></div>`;
+    el.targetBody.innerHTML = `<p class="micro">${target.desc}</p><div class="target-line"><span>条件</span><b>${target.recipe}</b></div>${actions}`;
   } else {
     el.targetName.textContent = nameOf(target.content_id);
     el.targetMeta.textContent = `${target.kind === "actor" ? "人物" : target.kind} · 点击交谈`;
@@ -506,9 +515,11 @@ function render() {
   if (!current) return;
   const s = current.state;
   el.day.textContent = `DAY ${String(day).padStart(2, "0")} / ${MAX_DAYS}`;
+  el.zone.textContent = translate(currentZone()?.name ?? "黄铜谷");
   el.weather.textContent = `${WEATHER_LABEL[stormDay ? "rain" : s.systems?.weather] ?? "霜雾"} · ${policy() === "profit" ? "公司合同" : policy() === "commons" ? "公共食堂" : "行会协定"}`;
-  el.shift.textContent = assignments.boiler > 0 ? "锅炉在线" : "锅炉停摆";
-  el.workforce.textContent = `${totalAssigned()}/${WORKFORCE} 工人`;
+  el.shift.textContent = workersFor(5).length > 0 ? "锅炉在线" : "锅炉停摆";
+  el.workforce.textContent = `${totalAssigned()}/${WORKER_DEFS.length} 工人`;
+  renderCrew();
   el.stocks.innerHTML = STOCKS.map(([k, label]) => {
     const critical = ["flour", "water", "steam", "medicine"].includes(k) && Number(s.stocks?.[k] ?? 0) <= 2;
     return `<div class="stock"><span>${label}</span><b style="${critical ? "color:var(--danger)" : ""}">${Math.round(Number(s.stocks?.[k] ?? 0))}</b></div>`;
@@ -570,10 +581,12 @@ function draw() {
   }
   // facilities
   hits = [];
-  for (const f of FACILITIES) {
+  const tower = current.state.zone_id === "zone.brass.tower";
+  const props = tower ? TOWER_PROPS : FACILITIES;
+  for (const f of props) {
     const [x, , z] = facilityAt(f.id);
     const p = project(x, z);
-    const selectedNow = selected?.kind === "facility" && selected.id === f.id;
+    const selectedNow = selected?.id === f.id && (selected.kind === "facility" || selected.kind === "tower");
     const w = 2.2, h = 1.6;
     drawDiamond(x, z, w, h, dark ? "rgba(10,12,9,.45)" : "rgba(255,250,238,.6)", selectedNow ? f.color : (dark ? "rgba(217,164,65,.42)" : "rgba(93,72,32,.35)"), selectedNow ? 3 : 1);
     const top = project(x, z); const hh = 20;
@@ -583,10 +596,11 @@ function draw() {
     ctx.fillRect(top.x - 52, top.y + 8, 104, 20);
     ctx.fillStyle = dark ? "#efe6d0" : "#26251d";
     ctx.font = "9px monospace"; ctx.textAlign = "center";
-    ctx.fillText(`${f.name} · ${assignments[f.id] ?? 0}人`, top.x, top.y + 22);
+    const suffix = tower ? "" : ` · ${workersFor(facilityCode(f.id)).length}人`;
+    ctx.fillText(`${f.name}${suffix}`, top.x, top.y + 22);
     ctx.strokeStyle = f.color; ctx.globalAlpha = .35;
     ctx.beginPath(); ctx.moveTo(p.x, p.y - 8); ctx.lineTo(p.x, p.y - hh); ctx.stroke(); ctx.globalAlpha = 1;
-    hits.push({ kind: "facility", id: f.id, x: p.x, y: p.y - 10, r: 45 });
+    hits.push({ kind: tower ? "tower" : "facility", id: f.id, x: p.x, y: p.y - 10, r: 45 });
   }
   // actors/player
   for (const e of current.state.entities ?? []) {
@@ -617,13 +631,14 @@ function clickCanvas(event) {
   const hit = hitTest(sx, sy);
   if (hit) {
     if (hit.kind === "facility") selectFacility(hit.id);
+    else if (hit.kind === "tower") { selected = { kind: "tower", id: hit.id }; render(); }
     else selectActor(hit.id);
     return;
   }
   // screen -> world (inverse isometric)
   const dx = (sx - CX) / S, dz = (sy - CY) / (S * 0.5);
   const x = (dx + dz) / 2, z = (dz - dx) / 2;
-  const b = zone?.bounds;
+  const b = currentZone()?.bounds;
   if (b && x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2]) {
     try { world.move_to(x, z); advance(3); current = JSON.parse(world.state()); render(); } catch {}
   }
@@ -645,10 +660,14 @@ function bind() {
     if (id) { el.eventScreen.hidden = true; const ev = activeEvent; activeEvent = null; runDay(id); }
   });
   el.targetBody.addEventListener("click", (e) => {
-    const assignId = e.target?.dataset?.assign;
-    if (assignId) { assign(assignId, Number(e.target.dataset.delta)); return; }
+    const workerId = e.target?.dataset?.worker;
+    if (workerId && selected?.kind === "facility") { assignWorker(selected.id, workerId); return; }
     const tradeId = e.target?.dataset?.trade;
     if (tradeId) { trade(tradeId); return; }
+    const travelId = e.target?.dataset?.travel;
+    if (travelId === "tower") { travel("zone.brass.tower", 0, 3); return; }
+    if (travelId === "brass") { travel("zone.brass", 12, 7); return; }
+    if (e.target?.dataset?.contract) { signContract(); return; }
     if (e.target?.dataset?.repair) { repairBoiler(); return; }
     const talkId = e.target?.dataset?.talk;
     if (talkId) talkTo(talkId);
@@ -688,6 +707,7 @@ async function boot() {
     if (new URLSearchParams(location.search).has("test")) {
       window.__BRASS_TEST__ = {
         state: () => current?.state, day: () => day, runDay, startNew, saveGame,
+        travel, assignWorker,
         finish: () => { finish(); return current?.state; },
       };
     }

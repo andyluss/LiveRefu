@@ -19,8 +19,10 @@
 ## 世界结构
 
 - 一个 Zone：黄铜谷；
-- 8 个生产设施；
-- 3 个 NPC：公司工头、行会工程师、公共食堂厨娘；
+- 2 个 Zone：黄铜谷 + 公司塔；
+- 8 个生产设施 + 公司合同室/回程梯；
+- 4 个 NPC：工头、工程师、厨娘、公司经理；
+- 6 名有专长/技能/疲劳的工人；
 - 3 个派系：Company / Guild / Commons；
 - 12 天；
 - 1 条主任务 + 3 条支线；
@@ -52,6 +54,28 @@
 - 不能直接替工人工作；
 - 可以分配劳动、交易、谈判、调整政策；
 - 必须解释自己的取舍。
+
+## 工人模型
+
+每名工人用 stocks 键保存：
+
+```text
+crew.<id>.specialty  专长设施代码
+crew.<id>.skill      0–10
+crew.<id>.fatigue    0–10
+crew.<id>.assigned   当前设施代码（0=休息）
+```
+
+ScriptHost 按专长/技能/疲劳计算效率；连续工作加疲劳，休息减疲劳；专长工作提升技能。这样“人”不是抽象劳动力，但也不需要为每个工人建独立 ECS 实体。
+
+## 第二个 Zone
+
+公司塔：
+
+- `zone.brass.tower`；
+- 公司合同室、回程升降梯、经理郝尔；
+- 合同室：8 货箱换 30 票据，公司 +4 / Commons -2；
+- 通过 `enter_zone` 往返，存档保存当前 Zone 与局部实体。
 
 ## 生产链
 
@@ -101,6 +125,15 @@ tests/*.test.json
 ```
 
 `pack.data` 由 `build.sh` 生成，不手改。
+
+生产结算在 `content/scripts/brass.js`：
+
+```text
+JS emit("brass.day.resolve")
+→ ScriptHost 读 ctx.stocks / ctx.systems
+→ 返回 adjust_stock / adjust_faction_trust
+→ 核心应用
+```
 
 ## 后续可扩展
 

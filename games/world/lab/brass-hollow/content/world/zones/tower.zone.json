@@ -1,0 +1,49 @@
+{
+  "id": "zone.brass.tower",
+  "name": "loc:zone.tower.name",
+  "bounds": {
+    "min": [
+      -8,
+      0,
+      -6
+    ],
+    "max": [
+      8,
+      6,
+      6
+    ]
+  },
+  "nav": "nav.tower",
+  "placements": [
+    {
+      "actor": "lab.brass.manager",
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "yaw": 0,
+      "persistent_id": "manager"
+    },
+    {
+      "prop": "lab.brass.company_office",
+      "at": [
+        3,
+        0,
+        3
+      ],
+      "yaw": 0,
+      "persistent_id": "company_office"
+    },
+    {
+      "prop": "lab.brass.return_lift",
+      "at": [
+        -3,
+        0,
+        3
+      ],
+      "yaw": 0,
+      "persistent_id": "return_lift"
+    }
+  ]
+}

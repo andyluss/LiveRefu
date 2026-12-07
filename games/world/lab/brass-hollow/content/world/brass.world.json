@@ -18,7 +18,8 @@
         "name": "loc:faction.company.name",
         "color": "#d8a24a",
         "members": [
-          "lab.brass.foreman"
+          "lab.brass.foreman",
+          "lab.brass.manager"
         ]
       },
       "faction.guild": {
@@ -86,7 +87,31 @@
     "morale": 70,
     "health": 75,
     "care": 0,
-    "wear": 0
+    "wear": 0,
+    "crew.ada.specialty": 1,
+    "crew.ada.skill": 6,
+    "crew.ada.fatigue": 0,
+    "crew.ada.assigned": 1,
+    "crew.bo.specialty": 2,
+    "crew.bo.skill": 5,
+    "crew.bo.fatigue": 0,
+    "crew.bo.assigned": 2,
+    "crew.cy.specialty": 3,
+    "crew.cy.skill": 6,
+    "crew.cy.fatigue": 0,
+    "crew.cy.assigned": 3,
+    "crew.dara.specialty": 4,
+    "crew.dara.skill": 5,
+    "crew.dara.fatigue": 0,
+    "crew.dara.assigned": 4,
+    "crew.eli.specialty": 5,
+    "crew.eli.skill": 7,
+    "crew.eli.fatigue": 0,
+    "crew.eli.assigned": 5,
+    "crew.fen.specialty": 6,
+    "crew.fen.skill": 4,
+    "crew.fen.fatigue": 0,
+    "crew.fen.assigned": 6
   },
   "ending": {
     "policy_weights": {

@@ -2103,6 +2103,8 @@ impl World {
             "zone_id": snapshot.zone_id,
             "metrics": self.metrics,
             "stocks": self.stocks,
+            "systems": snapshot.systems,
+            "social": snapshot.social,
         }))
         .map_err(|e| format!("脚本上下文序列化失败: {e}"))
     }
