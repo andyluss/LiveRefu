@@ -62,6 +62,71 @@ fn flag_plan_matches_old_event_behavior() {
 }
 
 #[test]
+fn emit_toast_and_zone_are_planned() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let before = world.state_hash();
+    let plan = world
+        .plan_tick(&[
+            Command::Emit {
+                event: "test.functional".to_string(),
+            },
+            Command::Toast {
+                actor: None,
+                text: "functional toast".to_string(),
+            },
+        ])
+        .unwrap();
+    assert_eq!(world.state_hash(), before);
+    assert_eq!(plan.events.len(), 2);
+    assert!(plan.diagnostics.is_empty());
+    world.apply_plan(plan);
+    assert!(world.events.iter().any(|e| e.kind == "test.functional"));
+}
+
+#[test]
+fn start_quest_is_validated_before_apply() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let before = world
+        .snapshot()
+        .quests
+        .get("quest.coffee_break")
+        .map(|q| q.active);
+    let plan = world
+        .plan_command(&Command::StartQuest {
+            quest: "quest.coffee_break".to_string(),
+        })
+        .unwrap()
+        .expect("start quest should be migrated");
+    assert_eq!(
+        world
+            .snapshot()
+            .quests
+            .get("quest.coffee_break")
+            .map(|q| q.active),
+        before
+    );
+    world.apply_plan(plan);
+    assert_eq!(
+        world
+            .snapshot()
+            .quests
+            .get("quest.coffee_break")
+            .map(|q| q.active),
+        Some(true)
+    );
+    let invalid = world.plan_command(&Command::StartQuest {
+        quest: "quest.missing".to_string(),
+    });
+    assert!(invalid.is_err());
+}
+
+#[test]
 fn known_trace_stays_deterministic() {
     let pack = Pack::load_dir(demo_pack()).unwrap();
     let text = std::fs::read_to_string(demo_pack().join("tests/m0.trace.json")).unwrap();

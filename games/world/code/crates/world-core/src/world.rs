@@ -1509,29 +1509,6 @@ impl World {
                 );
                 Ok(())
             }
-            Command::SetFlag { flag, value } => {
-                self.set_flag(&flag, value);
-                Ok(())
-            }
-            Command::StartQuest { quest } => self.start_quest(&quest),
-            Command::Toast { actor, text } => {
-                let text = self.localize(&text);
-                self.emit("toast", actor, json!({"text": text}));
-                Ok(())
-            }
-            Command::PlaySound { id } => {
-                self.emit("sound", None, json!({"id": id}));
-                Ok(())
-            }
-            Command::Emit { event } => {
-                self.emit(&event, None, json!({}));
-                Ok(())
-            }
-            Command::ActivateZone { zone } => {
-                self.zone_id = zone.clone();
-                self.emit("zone_activated", None, json!({"zone": zone}));
-                Ok(())
-            }
             Command::Move { actor, x, z } => self.command_move(actor, x, z),
             Command::MoveTo { actor, x, z } => self.command_move_to(actor, x, z),
             Command::OpenDoor { target } => self.command_open_door(target),
@@ -1562,7 +1539,6 @@ impl World {
                 battery_kwh,
                 water_m3,
             } => self.set_zone_resources(&zone, battery_kwh, water_m3),
-            Command::AdjustStock { key, delta } => self.adjust_stock(&key, delta),
             Command::SetInitialPolicy { policy } => {
                 let Some(systems) = self.systems.as_mut() else {
                     return Err("当前内容包未启用 L5 世界系统".to_string());
@@ -1578,6 +1554,7 @@ impl World {
                 self.apply_social(events);
                 Ok(())
             }
+            _ => Err("命令未迁移且没有旧路径".to_string()),
         }
     }
 
