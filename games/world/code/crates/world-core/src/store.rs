@@ -4,9 +4,7 @@
 //! struct is retained as the snapshot/C-ABI DTO so `Snapshot` JSON and the
 //! golden state hash stay byte-for-byte compatible.
 
-use crate::entity::{
-    Collider, Door, Entity, EntityKind, Interactable, ItemStack, Transform,
-};
+use crate::entity::{Collider, Door, Entity, EntityKind, Interactable, ItemStack, Transform};
 use crate::ids::EntityId;
 
 #[derive(Clone, Debug)]
@@ -74,8 +72,6 @@ pub(crate) struct EntityStore {
 }
 
 impl EntityStore {
-
-
     pub fn get(&self, id: EntityId) -> Option<EntityView<'_>> {
         self.view(id.index as usize)
     }
@@ -288,16 +284,21 @@ pub(crate) struct ScheduleView<'a> {
 impl EntityStore {
     /// Hot-path view for kinematics: avoids materializing full EntityView columns.
 
-
     /// Allocation-free hot path: caller reuses its obstacle buffer.
     pub(crate) fn for_each_obstacle<F>(&self, exclude: EntityId, mut f: F)
     where
         F: FnMut([f32; 3], Option<Collider>, bool),
     {
         for i in 0..self.core.len() {
-            let Some(core) = self.core[i].as_ref() else { continue; };
-            if core.id == exclude || core.kind == EntityKind::Item { continue; }
-            let Some(transform) = self.transform[i].as_ref() else { continue; };
+            let Some(core) = self.core[i].as_ref() else {
+                continue;
+            };
+            if core.id == exclude || core.kind == EntityKind::Item {
+                continue;
+            }
+            let Some(transform) = self.transform[i].as_ref() else {
+                continue;
+            };
             let open = self.door[i].as_ref().map(|d| d.open).unwrap_or(false);
             f(transform.position, self.collider[i].clone(), open);
         }
@@ -315,7 +316,6 @@ impl EntityStore {
         })
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -351,7 +351,10 @@ mod tests {
         {
             let mut view = store.get_mut(id).unwrap();
             *view.behavior = Some("work".into());
-            view.inventory.push(ItemStack { item: "key".into(), count: 1 });
+            view.inventory.push(ItemStack {
+                item: "key".into(),
+                count: 1,
+            });
         }
         let dtos = store.to_entities();
         assert_eq!(dtos[0].behavior.as_deref(), Some("work"));

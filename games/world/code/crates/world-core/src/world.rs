@@ -20,6 +20,11 @@ use world_pack::{
 
 pub use crate::layers::narrative::QuestState;
 
+pub mod functional;
+pub use functional::{
+    apply_plan, plan_command, DomainError, Effect, PatchOp, Plan, PlannedEvent, StatePatch, StepEnv,
+};
+
 /// Per-NPC path state. Keyed by content ID so the snapshot stays JSON-friendly.
 /// Old packs have no targets, so this map stays empty and omitted from the hash.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1476,6 +1481,13 @@ impl World {
     }
 
     pub fn apply_command(&mut self, command: Command) -> Result<(), String> {
+        if let Some(plan) = self
+            .plan_command(&command)
+            .map_err(|error| error.to_string())?
+        {
+            self.apply_plan(plan);
+            return Ok(());
+        }
         match command {
             Command::Interact { actor, target } => self.command_interact(actor, target),
             Command::Talk { actor, target } => self.command_talk(actor, target),

@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **函数式核心 Phase 1/2**：新增 `world-core/src/world/functional.rs`（Plan/Patch/Effect/DomainError）；`AdjustStock`/`SetFlag` 迁移到纯规划→事务应用；新增 `World::plan_command/apply_plan/run_functional_command` 与不变量测试。
 - **函数式重构方案**：新增 `docs/27_函数式重构方案.md`，提出函数式核心/命令式外壳、纯规划 `plan_command/plan_tick`、事务 Patch、Effects as data、L0–L5 组合与 25–40 人日渐进迁移路线。
 - **复古未来生产体系**：新增 `docs/world-scale/26_复古未来世界的底层生产体系.md`，按能源体制比较石/钟表/蒸汽/柴油/原子/卡带/赛博/太阳朋克的粮食、材料、物流、维护与社会秩序。
 - **慢岛案例**：新增 `docs/world-scale/25_慢岛_嵌入式太阳朋克社会模拟.md`，设计嵌入赛博朋克内卷社会的 312 人太阳朋克共同体；含双重经济、照护/治理、外部接口、压力测试与 L0–L5 仿真。

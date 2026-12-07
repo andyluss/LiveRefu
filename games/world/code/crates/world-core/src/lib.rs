@@ -16,11 +16,14 @@ pub use command::Command;
 pub use entity::{Door, Entity, EntityKind, Interactable, ItemStack, Transform};
 pub use event::EventEnvelope;
 pub use ids::EntityId;
+pub use layers::social::SocialSnapshot;
+pub use layers::systems::SystemsSnapshot;
 pub use rng::Rng;
 pub use runner::{first_divergence, run_idle, run_trace, run_trace_with_host, Keyframe, RunResult};
 pub use trace::{Trace, TraceCommand, TraceStep};
-pub use world::{QuestState, Snapshot, World};
-pub use layers::social::SocialSnapshot;
-pub use layers::systems::SystemsSnapshot;
+pub use world::{
+    apply_plan, plan_command, DomainError, Effect, PatchOp, Plan, PlannedEvent, QuestState,
+    Snapshot, StatePatch, StepEnv, World,
+};
 
 pub const CORE_VERSION: &str = env!("CARGO_PKG_VERSION");
