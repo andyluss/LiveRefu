@@ -114,8 +114,8 @@ fn plan_tick_keeps_unsupported_commands_as_diagnostics() {
     let hash = pack.hash().unwrap();
     let world = World::from_pack(&pack, hash).unwrap();
     let plan = world
-        .plan_tick(&[Command::Move {
-            actor: world.snapshot().player,
+        .plan_tick(&[Command::MoveProp {
+            target: world.snapshot().player,
             x: 0.0,
             z: 0.0,
         }])
@@ -282,6 +282,57 @@ fn zone_resources_are_planned_with_bounds() {
             water_m3: 1.0,
         })
         .is_err());
+}
+
+#[test]
+fn move_intent_is_planned_and_normalized() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let player = world.snapshot().player;
+    let before = world.state_hash();
+    let plan = world
+        .plan_command(&Command::Move {
+            actor: player,
+            x: 2.0,
+            z: 0.0,
+        })
+        .unwrap()
+        .expect("move migrated");
+    assert_eq!(world.state_hash(), before);
+    world.apply_plan(plan);
+    let after = world.snapshot();
+    assert!((after.move_intent[0] - 1.0).abs() < 1e-5);
+    assert!(world
+        .plan_command(&Command::Move {
+            actor: player,
+            x: f32::NAN,
+            z: 0.0,
+        })
+        .is_err());
+}
+
+#[test]
+fn move_to_plans_path_without_mutation() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let player = world.snapshot().player;
+    let before = world.state_hash();
+    let plan = world
+        .plan_command(&Command::MoveTo {
+            actor: player,
+            x: 0.0,
+            z: 0.0,
+        })
+        .unwrap()
+        .expect("move_to migrated");
+    assert_eq!(world.state_hash(), before);
+    assert!(!plan.patch.is_empty());
+    world.apply_plan(plan);
+    assert!(!world.snapshot().path.is_empty());
 }
 
 #[test]

@@ -1497,8 +1497,6 @@ impl World {
                 choice,
             } => self.command_choose_dialogue(&dialogue, &node, choice),
             Command::Pickup { actor, target } => self.command_pickup(actor, target),
-            Command::Move { actor, x, z } => self.command_move(actor, x, z),
-            Command::MoveTo { actor, x, z } => self.command_move_to(actor, x, z),
             Command::MoveProp { target, x, z } => self.command_move_prop(target, x, z),
             Command::SocialAction {
                 actor,
@@ -1515,46 +1513,6 @@ impl World {
             Command::RepairGridLink { link } => self.repair_grid_link(&link),
             _ => Err("命令未迁移且没有旧路径".to_string()),
         }
-    }
-
-    fn command_move(&mut self, actor: EntityId, x: f32, z: f32) -> Result<(), String> {
-        if !x.is_finite() || !z.is_finite() {
-            return Err("move 输入必须是有限数值".to_string());
-        }
-        if self.entity(actor).is_none() {
-            return Err(format!("actor 不存在: {actor}"));
-        }
-        let len = (x * x + z * z).sqrt();
-        if len > 1.0 {
-            self.spacetime.move_intent = [x / len, z / len];
-        } else {
-            self.spacetime.move_intent = [x, z];
-        }
-        Ok(())
-    }
-
-    fn command_move_to(&mut self, actor: EntityId, x: f32, z: f32) -> Result<(), String> {
-        if !x.is_finite() || !z.is_finite() {
-            return Err("move_to 输入必须是有限数值".to_string());
-        }
-        let entity = self
-            .entity(actor)
-            .ok_or_else(|| format!("actor 不存在: {actor}"))?;
-        let from = [entity.transform.position[0], entity.transform.position[2]];
-        let open_boxes = self.open_door_boxes();
-        let path = self
-            .spacetime
-            .find_path_with_open(from, [x, z], &open_boxes)
-            .ok_or_else(|| {
-                format!(
-                    "区域 {} 没有导航网格或无法从 {from:?} 寻路到 ({x}, {z})",
-                    self.zone_id
-                )
-            })?;
-        self.spacetime.path_index = if path.len() > 1 { 1 } else { 0 };
-        self.spacetime.path = path;
-        self.spacetime.move_intent = [0.0, 0.0];
-        Ok(())
     }
 
     fn command_move_prop(&mut self, target: EntityId, x: f32, z: f32) -> Result<(), String> {

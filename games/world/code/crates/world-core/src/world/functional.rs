@@ -86,6 +86,13 @@ pub enum PatchOp {
         battery_kwh: f32,
         water_m3: f32,
     },
+    MoveIntent {
+        intent: [f32; 2],
+    },
+    SetPath {
+        path: Vec<[f32; 2]>,
+        path_index: usize,
+    },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -172,7 +179,9 @@ impl ProjectedState {
                 | PatchOp::OpenDoor { .. }
                 | PatchOp::SetPolicy { .. }
                 | PatchOp::AdjustFactionTrust { .. }
-                | PatchOp::SetZoneResources { .. } => {}
+                | PatchOp::SetZoneResources { .. }
+                | PatchOp::MoveIntent { .. }
+                | PatchOp::SetPath { .. } => {}
             }
         }
     }
@@ -397,6 +406,57 @@ fn plan_command_with(
                 ..Plan::default()
             }))
         }
+        Command::Move { actor, x, z } => {
+            if !x.is_finite() || !z.is_finite() {
+                return Err(DomainError::InvalidBudget(
+                    "move 输入必须是有限数值".to_string(),
+                ));
+            }
+            if world.entity(*actor).is_none() {
+                return Err(DomainError::InvalidBudget(format!("actor 不存在: {actor}")));
+            }
+            let len = (x * x + z * z).sqrt();
+            let intent = if len > 1.0 {
+                [x / len, z / len]
+            } else {
+                [*x, *z]
+            };
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::MoveIntent { intent }],
+                },
+                ..Plan::default()
+            }))
+        }
+        Command::MoveTo { actor, x, z } => {
+            if !x.is_finite() || !z.is_finite() {
+                return Err(DomainError::InvalidBudget(
+                    "move_to 输入必须是有限数值".to_string(),
+                ));
+            }
+            let entity = world
+                .entity(*actor)
+                .ok_or_else(|| format!("actor 不存在: {actor}"))
+                .map_err(DomainError::InvalidBudget)?;
+            let from = [entity.transform.position[0], entity.transform.position[2]];
+            let open_boxes = world.open_door_boxes();
+            let path = world
+                .spacetime
+                .find_path_with_open(from, [*x, *z], &open_boxes)
+                .ok_or_else(|| {
+                    DomainError::InvalidBudget(format!(
+                        "区域 {} 无法从 {from:?} 寻路到 ({x}, {z})",
+                        world.zone_id
+                    ))
+                })?;
+            let path_index = if path.len() > 1 { 1 } else { 0 };
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::SetPath { path, path_index }],
+                },
+                ..Plan::default()
+            }))
+        }
         Command::AdjustStock { key, delta } => {
             let current = projected.stocks.get(key).copied().unwrap_or(0);
             let next = current.saturating_add(*delta);
@@ -480,6 +540,14 @@ pub fn apply_plan(world: &mut World, plan: Plan) {
                 water_m3,
             } => {
                 let _ = world.set_zone_resources(&zone, battery_kwh, water_m3);
+            }
+            PatchOp::MoveIntent { intent } => {
+                world.spacetime.move_intent = intent;
+            }
+            PatchOp::SetPath { path, path_index } => {
+                world.spacetime.path = path;
+                world.spacetime.path_index = path_index;
+                world.spacetime.move_intent = [0.0, 0.0];
             }
         }
     }
