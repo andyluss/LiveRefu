@@ -1,0 +1,30 @@
+{
+  "id": "dialogue.engineer",
+  "start": "intro",
+  "nodes": {
+    "intro": {
+      "speaker": "lab.brass.engineer",
+      "text": "loc:dlg.engineer.intro",
+      "choices": [
+        {
+          "text": "loc:dlg.engineer.ask",
+          "next": "ask"
+        },
+        {
+          "text": "loc:dlg.engineer.leave",
+          "next": "leave"
+        }
+      ]
+    },
+    "ask": {
+      "speaker": "lab.brass.engineer",
+      "text": "loc:dlg.engineer.ask_reply",
+      "end": true
+    },
+    "leave": {
+      "speaker": "lab.brass.engineer",
+      "text": "loc:dlg.engineer.leave_reply",
+      "end": true
+    }
+  }
+}

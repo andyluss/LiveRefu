@@ -97,6 +97,7 @@ try {
     ["L4", "/web/society.html"],
     ["L5", "/web/systems.html"],
     ["ORBITAL", "/lab/orbital-commons/index.html"],
+    ["BRASS", "/lab/brass-hollow/index.html"],
     ["2D", "/web/index.html"],
     ["2.5D", "/web/iso.html?demo=market"],
     ["3D", "/web/solarfarm3d.html"],

@@ -28,7 +28,10 @@ node "$ROOT/lab/orbital-commons/test/zone_grid.test.cjs"
 node "$ROOT/lab/orbital-commons/test/zone_transfer.test.cjs"
 node "$ROOT/lab/orbital-commons/test/grid_link.test.cjs"
 node "$ROOT/lab/orbital-commons/test/ending.test.cjs"
+node "$ROOT/lab/brass-hollow/test/static.test.mjs"
+node "$ROOT/lab/brass-hollow/test/game.test.cjs"
 "$CODE/run.sh" run -q -p world-cli -- content-test --pack "$ROOT/lab/orbital-commons/content"
+"$CODE/run.sh" run -q -p world-cli -- content-test --pack "$ROOT/lab/brass-hollow/content"
 
 echo "== 0. TypeScript 类型检查 =="
 if [ -x "$ROOT/node_modules/.bin/tsc" ]; then
@@ -77,7 +80,7 @@ node "$ROOT/test/demo3d_static.mjs"
 node "$ROOT/test/demos_static.mjs"
 
 echo "== 9. R-016 三态主题检查 =="
-node "$ROOT/../../design/tools/check_html_theme.ts" "$ROOT/web/index.html" "$ROOT/web/editor.html" "$ROOT/web/demo3d.html" "$ROOT/web/iso.html" "$ROOT/web/orbit3d.html" "$ROOT/web/scene3d.html" "$ROOT/web/dock3d.html" "$ROOT/web/solarfarm3d.html" "$ROOT/web/cybercity3d.html" "$ROOT/web/whale.html" "$ROOT/web/demos.html" "$ROOT/brief/HUB.html" "$ROOT/brief/GUIDE.html" "$ROOT/lab/tetris/index.html" "$ROOT/lab/tetris/refuworld.html" "$ROOT/web/spacetime.html" "$ROOT/web/subject.html" "$ROOT/web/agency.html" "$ROOT/web/narrative.html" "$ROOT/web/society.html" "$ROOT/web/systems.html" "$ROOT/lab/orbital-commons/index.html"
+node "$ROOT/../../design/tools/check_html_theme.ts" "$ROOT/web/index.html" "$ROOT/web/editor.html" "$ROOT/web/demo3d.html" "$ROOT/web/iso.html" "$ROOT/web/orbit3d.html" "$ROOT/web/scene3d.html" "$ROOT/web/dock3d.html" "$ROOT/web/solarfarm3d.html" "$ROOT/web/cybercity3d.html" "$ROOT/web/whale.html" "$ROOT/web/demos.html" "$ROOT/brief/HUB.html" "$ROOT/lab/brass-hollow/index.html" "$ROOT/brief/GUIDE.html" "$ROOT/lab/tetris/index.html" "$ROOT/lab/tetris/refuworld.html" "$ROOT/web/spacetime.html" "$ROOT/web/subject.html" "$ROOT/web/agency.html" "$ROOT/web/narrative.html" "$ROOT/web/society.html" "$ROOT/web/systems.html" "$ROOT/lab/orbital-commons/index.html"
 
 echo "== 9.5 ScriptHost 文件 watcher smoke =="
 "$CODE/run.sh" run -q -p world-cli -- watch-scripts --pack "$ROOT/data/demo.orbit" --ticks 5 --interval-ms 0

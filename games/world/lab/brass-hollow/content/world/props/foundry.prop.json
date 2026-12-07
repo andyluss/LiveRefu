@@ -1,0 +1,24 @@
+{
+  "id": "lab.brass.foundry",
+  "name": "loc:prop.foundry.name",
+  "tags": [
+    "prop",
+    "industry",
+    "iron"
+  ],
+  "body": {
+    "shape": "aabb",
+    "size": [
+      3.0,
+      1.6,
+      2.2
+    ]
+  },
+  "interactable": {
+    "verbs": [
+      "inspect"
+    ]
+  },
+  "locked_by": null,
+  "visual": null
+}

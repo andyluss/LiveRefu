@@ -1,0 +1,139 @@
+{
+  "id": "zone.brass",
+  "name": "loc:zone.brass.name",
+  "bounds": {
+    "min": [
+      -18,
+      0,
+      -12
+    ],
+    "max": [
+      18,
+      8,
+      12
+    ]
+  },
+  "nav": "nav.brass",
+  "placements": [
+    {
+      "actor": "lab.brass.foreman",
+      "at": [
+        5,
+        0,
+        4
+      ],
+      "yaw": 0,
+      "persistent_id": "foreman"
+    },
+    {
+      "actor": "lab.brass.engineer",
+      "at": [
+        -4,
+        0,
+        -3
+      ],
+      "yaw": 0,
+      "persistent_id": "engineer"
+    },
+    {
+      "actor": "lab.brass.cook",
+      "at": [
+        3,
+        0,
+        7
+      ],
+      "yaw": 0,
+      "persistent_id": "cook"
+    },
+    {
+      "prop": "lab.brass.mine",
+      "at": [
+        -12,
+        0,
+        -6
+      ],
+      "yaw": 0,
+      "persistent_id": "mine"
+    },
+    {
+      "prop": "lab.brass.foundry",
+      "at": [
+        9,
+        0,
+        -6
+      ],
+      "yaw": 0,
+      "persistent_id": "foundry"
+    },
+    {
+      "prop": "lab.brass.farm",
+      "at": [
+        -12,
+        0,
+        7
+      ],
+      "yaw": 0,
+      "persistent_id": "farm"
+    },
+    {
+      "prop": "lab.brass.mill",
+      "at": [
+        -4,
+        0,
+        8
+      ],
+      "yaw": 0,
+      "persistent_id": "mill"
+    },
+    {
+      "prop": "lab.brass.boiler",
+      "at": [
+        4,
+        0,
+        -2
+      ],
+      "yaw": 0,
+      "persistent_id": "boiler"
+    },
+    {
+      "prop": "lab.brass.depot",
+      "at": [
+        12,
+        0,
+        7
+      ],
+      "yaw": 0,
+      "persistent_id": "depot"
+    },
+    {
+      "prop": "lab.brass.hall",
+      "at": [
+        0,
+        0,
+        6
+      ],
+      "yaw": 0,
+      "persistent_id": "hall"
+    },
+    {
+      "prop": "lab.brass.workshop",
+      "at": [
+        9,
+        0,
+        2
+      ],
+      "yaw": 0,
+      "persistent_id": "workshop"
+    },
+    {
+      "item": "lab.brass.ledger",
+      "at": [
+        -1,
+        0,
+        4
+      ],
+      "yaw": 0,
+      "persistent_id": "ledger"
+    }
+  ]
+}

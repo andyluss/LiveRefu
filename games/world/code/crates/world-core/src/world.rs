@@ -110,6 +110,8 @@ pub struct Snapshot {
     pub metrics: BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ending: Option<EndingSnapshot>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stocks: BTreeMap<String, i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script_state: Option<String>,
 }
@@ -147,6 +149,7 @@ pub struct World {
     grid_links: BTreeMap<String, GridLinkSnapshot>,
     grid_flows: BTreeMap<String, GridFlowSnapshot>,
     metrics: BTreeMap<String, u64>,
+    stocks: BTreeMap<String, i64>,
     pending_script_state: Option<String>,
     pub max_catchup: u32,
     pub interaction_range: f32,
@@ -193,6 +196,7 @@ impl World {
             grid_links: BTreeMap::new(),
             grid_flows: BTreeMap::new(),
             metrics: BTreeMap::new(),
+            stocks: pack.world.stocks.clone(),
             pending_script_state: None,
             max_catchup: 4,
             interaction_range: pack.world.interaction_range.unwrap_or(f32::INFINITY),
@@ -576,6 +580,21 @@ impl World {
                 json!({"link": key, "offline": false}),
             );
         }
+    }
+
+    fn adjust_stock(&mut self, key: &str, delta: i64) -> Result<(), String> {
+        let current = self.stocks.get(key).copied().unwrap_or(0);
+        let next = current.saturating_add(delta);
+        if next < 0 {
+            return Err(format!("库存不足: {key} 当前 {current}, 需要调整 {delta}"));
+        }
+        self.stocks.insert(key.to_string(), next);
+        self.emit(
+            "stock_changed",
+            None,
+            json!({"key": key, "delta": delta, "value": next}),
+        );
+        Ok(())
     }
 
     fn set_zone_resources(
@@ -1531,6 +1550,7 @@ impl World {
                 battery_kwh,
                 water_m3,
             } => self.set_zone_resources(&zone, battery_kwh, water_m3),
+            Command::AdjustStock { key, delta } => self.adjust_stock(&key, delta),
             Command::SetInitialPolicy { policy } => {
                 let Some(systems) = self.systems.as_mut() else {
                     return Err("当前内容包未启用 L5 世界系统".to_string());
@@ -1975,6 +1995,11 @@ impl World {
                         self.last_error = Some(format!("进入区域失败: {error}"));
                     }
                 }
+                ActionDef::AdjustStock { key, delta } => {
+                    if let Err(error) = self.adjust_stock(key, *delta) {
+                        self.last_error = Some(format!("库存调整失败: {error}"));
+                    }
+                }
             }
         }
     }
@@ -2077,6 +2102,7 @@ impl World {
             "player": snapshot.player,
             "zone_id": snapshot.zone_id,
             "metrics": self.metrics,
+            "stocks": self.stocks,
         }))
         .map_err(|e| format!("脚本上下文序列化失败: {e}"))
     }
@@ -2309,6 +2335,7 @@ impl World {
             grid_flows: self.grid_flows.clone(),
             metrics: self.metrics.clone(),
             ending: self.ending_snapshot(),
+            stocks: self.stocks.clone(),
             script_state: self.narrative.script_state(),
         }
     }
@@ -2356,6 +2383,7 @@ impl World {
         self.grid_links = snap.grid_links;
         self.grid_flows = snap.grid_flows;
         self.metrics = snap.metrics;
+        self.stocks = snap.stocks;
         self.pending_script_state = snap.script_state;
         self.events.clear();
         self.event_seq = 0;

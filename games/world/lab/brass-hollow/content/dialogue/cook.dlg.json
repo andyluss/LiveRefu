@@ -1,0 +1,30 @@
+{
+  "id": "dialogue.cook",
+  "start": "intro",
+  "nodes": {
+    "intro": {
+      "speaker": "lab.brass.cook",
+      "text": "loc:dlg.cook.intro",
+      "choices": [
+        {
+          "text": "loc:dlg.cook.ask",
+          "next": "ask"
+        },
+        {
+          "text": "loc:dlg.cook.leave",
+          "next": "leave"
+        }
+      ]
+    },
+    "ask": {
+      "speaker": "lab.brass.cook",
+      "text": "loc:dlg.cook.ask_reply",
+      "end": true
+    },
+    "leave": {
+      "speaker": "lab.brass.cook",
+      "text": "loc:dlg.cook.leave_reply",
+      "end": true
+    }
+  }
+}

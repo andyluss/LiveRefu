@@ -1,0 +1,19 @@
+{
+  "id": "quest.brass.feed",
+  "title": "loc:quest.feed.title",
+  "auto_start": true,
+  "objectives": [
+    {
+      "kind": "flag",
+      "flag": "brass.fed",
+      "value": true
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "flag",
+      "flag": "brass.feed_award",
+      "value": true
+    }
+  ]
+}

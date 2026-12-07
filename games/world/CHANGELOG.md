@@ -2,7 +2,7 @@
 
 > 记录 `games/world/` 世界系统中间层的方案与工程变更。遵循工作区 [R05 变更日志约定](../../rules/R05-changelog.md)。
 >
-> Lab 独立日志：[ORBITAL COMMONS](lab/orbital-commons/CHANGELOG.md) · [NEON DRIFT](lab/tetris/CHANGELOG.md)
+> Lab 独立日志：[ORBITAL COMMONS](lab/orbital-commons/CHANGELOG.md) · [NEON DRIFT](lab/tetris/CHANGELOG.md) · [BRASS HOLLOW](lab/brass-hollow/CHANGELOG.md)
 > 时间取该版本最后一个提交的作者时间（东八区，精确到分）；未发布改动集中在 `[未发布]`。
 
 ## [未发布]

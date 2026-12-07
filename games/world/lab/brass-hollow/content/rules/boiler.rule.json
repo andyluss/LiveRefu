@@ -1,0 +1,18 @@
+{
+  "id": "rule.brass.boiler",
+  "on": "interact",
+  "target": "lab.brass.boiler",
+  "when": [],
+  "then": [
+    {
+      "kind": "set_flag",
+      "flag": "brass.boiler_seen",
+      "value": true
+    },
+    {
+      "kind": "toast",
+      "text": "loc:toast.boiler"
+    }
+  ],
+  "else": []
+}

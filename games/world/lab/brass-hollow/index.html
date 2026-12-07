@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BRASS HOLLOW · 黄铜谷</title>
+  <meta name="description" content="BRASS HOLLOW：一座蒸汽朋克山谷的十二日生产模拟。煤、铁、粮食、蒸汽、劳工与三方政治。" />
+  <meta name="theme-color" content="#0b0d0c" />
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        var stored = localStorage.getItem('lrds-theme');
+        var mode = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+        var dark = mode === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : mode === 'dark';
+        root.dataset.themeMode = mode;
+        root.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) { root.dataset.themeMode = 'system'; root.dataset.theme = 'dark'; }
+      root.classList.add('js');
+    })();
+  </script>
+  <link rel="stylesheet" href="./game.css" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="top">
+    <a class="brand" href="../README.md" aria-label="RefuWorld Lab">
+      <span class="mark">BH</span>
+      <span><b>BRASS HOLLOW</b><small>黄铜谷 / 12-DAY WINTER CONTRACT</small></span>
+    </a>
+    <div class="daybox">
+      <span class="eyebrow">WINTER SHIFT</span>
+      <b id="day-label">DAY 01 / 12</b>
+      <span id="weather-label">霜雾 · 北风</span>
+    </div>
+    <div class="top-actions">
+      <a class="quiet-link" href="./DESIGN.md">设计</a>
+      <button id="save" class="quiet-button" type="button">保存</button>
+      <button id="reset" class="quiet-button" type="button">重开</button>
+      <div class="theme-switch" role="group" aria-label="主题">
+        <button type="button" data-theme-choice="system" aria-pressed="true">系统</button>
+        <button type="button" data-theme-choice="light" aria-pressed="false">浅色</button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false">深色</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="rail left">
+      <section class="panel">
+        <p class="eyebrow">STOCKPILE / 仓库</p>
+        <div id="stocks" class="stocks"></div>
+      </section>
+      <section class="panel">
+        <p class="eyebrow">TOWN / 城镇</p>
+        <div id="town" class="town"></div>
+      </section>
+      <section class="panel">
+        <p class="eyebrow">FACTIONS / 派系</p>
+        <div id="factions"></div>
+      </section>
+      <section class="panel">
+        <p class="eyebrow">CONTRACT / 合约</p>
+        <div id="quests" class="quests"></div>
+      </section>
+    </aside>
+
+    <section class="stage">
+      <canvas id="scene" aria-label="黄铜谷生产设施地图"></canvas>
+      <div class="stage-top"><span id="zone-name">黄铜谷 · 北岭</span><span id="shift-state">晨班</span></div>
+      <div class="stage-hint">点击设施分配工人 · 点击人物交谈 · 点击地面移动</div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <section id="start-screen" class="screen">
+        <p class="eyebrow">REFUWORLD LAB · BRASS HOLLOW</p>
+        <h1>黄铜谷<br /><em>BRASS HOLLOW</em></h1>
+        <p class="screen-copy">一座被煤烟、债务和冬天围住的山谷。十二天后，铁路会来决定这条支线是否继续存在。你是外部生产审计员：不能变出煤，也不能替工人值夜班。你只能安排、谈判、取舍。</p>
+        <div class="screen-actions">
+          <button id="start" class="primary" type="button">开始十二日 <kbd>↵</kbd></button>
+          <button id="continue" class="secondary" type="button" hidden>继续存档</button>
+        </div>
+        <div class="screen-keys"><span>8 个设施</span><span>3 个派系</span><span>12 天</span><span>1 条生产链</span></div>
+      </section>
+
+      <section id="event-screen" class="screen event-screen" hidden>
+        <p class="eyebrow" id="event-kicker">EVENT</p>
+        <h2 id="event-title">—</h2>
+        <p id="event-copy" class="screen-copy"></p>
+        <div id="event-actions" class="screen-actions"></div>
+      </section>
+
+      <section id="end-screen" class="screen" hidden>
+        <p class="eyebrow">12-DAY REPORT</p>
+        <h2 id="end-title">—</h2>
+        <p id="end-copy" class="screen-copy"></p>
+        <div id="end-stats" class="end-stats"></div>
+        <div class="screen-actions">
+          <button id="again" class="primary" type="button">再来一个冬天</button>
+          <button id="review" class="secondary" type="button">查看账本</button>
+        </div>
+      </section>
+
+      <section id="dialogue" class="dialogue" hidden>
+        <p id="speaker" class="speaker">—</p>
+        <p id="line" class="line">—</p>
+        <div id="choices" class="choices"></div>
+      </section>
+    </section>
+
+    <aside class="rail right">
+      <section class="panel detail">
+        <p class="eyebrow">SELECTED / 选中</p>
+        <h2 id="target-name">未选择</h2>
+        <p id="target-meta" class="micro">点击设施或人物</p>
+        <div id="target-body" class="target-body"></div>
+      </section>
+      <section class="panel">
+        <p class="eyebrow">CIVIC POLICY / 生产政策</p>
+        <div id="policies" class="policies">
+          <button type="button" data-policy="profit"><b>公司合同</b><small>产量优先</small></button>
+          <button type="button" data-policy="balance"><b>行会协定</b><small>均衡</small></button>
+          <button type="button" data-policy="commons"><b>公共食堂</b><small>照护优先</small></button>
+        </div>
+        <div class="run-row"><button id="run-day" class="primary" type="button">运行一天 <kbd>N</kbd></button><span id="workforce">0/12</span></div>
+      </section>
+      <section class="panel">
+        <p class="eyebrow">LEDGER / 账本</p>
+        <pre id="events" class="events">—</pre>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="foot"><span>BRASS HOLLOW · RefuWorld Lab · L0–L5</span><span>固定 tick · 库存快照 · 内容包</span></footer>
+
+  <script type="importmap">
+    {"imports":{"env":"../../web/vendor/quickjs-env.js"}}
+  </script>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

@@ -163,6 +163,7 @@ impl Pack {
             social: None,
             systems: None,
             ending: None,
+            stocks: Default::default(),
         };
         let zone = ZoneDef {
             id: "zone.bench".to_string(),

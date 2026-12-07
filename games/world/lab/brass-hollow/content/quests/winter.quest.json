@@ -1,0 +1,34 @@
+{
+  "id": "quest.brass.winter",
+  "title": "loc:quest.winter.title",
+  "auto_start": true,
+  "objectives": [
+    {
+      "kind": "flag",
+      "flag": "brass.day3",
+      "value": true
+    },
+    {
+      "kind": "flag",
+      "flag": "brass.day6",
+      "value": true
+    },
+    {
+      "kind": "flag",
+      "flag": "brass.day9",
+      "value": true
+    },
+    {
+      "kind": "flag",
+      "flag": "brass.day12",
+      "value": true
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "flag",
+      "flag": "brass.done",
+      "value": true
+    }
+  ]
+}

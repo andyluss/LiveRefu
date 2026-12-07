@@ -1,0 +1,35 @@
+{
+  "id": "schedule.foreman",
+  "entries": [
+    {
+      "from": "06:00",
+      "to": "14:00",
+      "behavior": "foundry",
+      "at": "zone.brass",
+      "target": [
+        7,
+        -4
+      ]
+    },
+    {
+      "from": "14:00",
+      "to": "22:00",
+      "behavior": "hall",
+      "at": "zone.brass",
+      "target": [
+        0,
+        8
+      ]
+    },
+    {
+      "from": "22:00",
+      "to": "06:00",
+      "behavior": "rest",
+      "at": "zone.brass",
+      "target": [
+        4,
+        3
+      ]
+    }
+  ]
+}

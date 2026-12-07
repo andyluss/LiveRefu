@@ -1,0 +1,24 @@
+{
+  "id": "lab.brass.mine",
+  "name": "loc:prop.mine.name",
+  "tags": [
+    "prop",
+    "industry",
+    "coal"
+  ],
+  "body": {
+    "shape": "aabb",
+    "size": [
+      3.2,
+      1.4,
+      2.4
+    ]
+  },
+  "interactable": {
+    "verbs": [
+      "inspect"
+    ]
+  },
+  "locked_by": null,
+  "visual": null
+}

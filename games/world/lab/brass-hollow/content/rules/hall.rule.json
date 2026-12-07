@@ -1,0 +1,18 @@
+{
+  "id": "rule.brass.hall",
+  "on": "interact",
+  "target": "lab.brass.hall",
+  "when": [],
+  "then": [
+    {
+      "kind": "set_flag",
+      "flag": "brass.hall_seen",
+      "value": true
+    },
+    {
+      "kind": "toast",
+      "text": "loc:toast.hall"
+    }
+  ],
+  "else": []
+}

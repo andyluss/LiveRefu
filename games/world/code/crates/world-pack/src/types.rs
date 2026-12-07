@@ -53,6 +53,8 @@ pub struct WorldDef {
     pub systems: Option<SystemsDef>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ending: Option<EndingDef>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stocks: BTreeMap<String, i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -402,6 +404,7 @@ pub enum ActionDef {
     StartQuest { quest: String },
     OpenDoor,
     EnterZone { zone: String, x: f32, z: f32 },
+    AdjustStock { key: String, delta: i64 },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

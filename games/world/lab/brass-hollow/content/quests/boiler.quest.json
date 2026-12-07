@@ -1,0 +1,19 @@
+{
+  "id": "quest.brass.boiler",
+  "title": "loc:quest.boiler.title",
+  "auto_start": true,
+  "objectives": [
+    {
+      "kind": "flag",
+      "flag": "brass.boiler_ok",
+      "value": true
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "flag",
+      "flag": "brass.boiler_award",
+      "value": true
+    }
+  ]
+}

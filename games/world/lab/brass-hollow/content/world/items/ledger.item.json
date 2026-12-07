@@ -1,0 +1,10 @@
+{
+  "id": "lab.brass.ledger",
+  "name": "loc:item.ledger.name",
+  "stack": 1,
+  "tags": [
+    "audit",
+    "brass"
+  ],
+  "visual": null
+}

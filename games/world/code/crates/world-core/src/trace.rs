@@ -80,6 +80,10 @@ pub enum TraceCommand {
         x: f32,
         z: f32,
     },
+    AdjustStock {
+        key: String,
+        delta: i64,
+    },
 }
 
 impl TraceCommand {
@@ -148,6 +152,10 @@ impl TraceCommand {
                 actor: find(world, actor)?,
                 x: *x,
                 z: *z,
+            },
+            TraceCommand::AdjustStock { key, delta } => Command::AdjustStock {
+                key: key.clone(),
+                delta: *delta,
             },
         })
     }

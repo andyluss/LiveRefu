@@ -1,0 +1,114 @@
+{
+  "id": "world.brass",
+  "start_zone": "zone.brass",
+  "start_time": "06:00",
+  "seed": 1897,
+  "player": {
+    "at": [
+      0,
+      0,
+      0
+    ],
+    "inventory": []
+  },
+  "interaction_range": 7.0,
+  "social": {
+    "factions": {
+      "faction.company": {
+        "name": "loc:faction.company.name",
+        "color": "#d8a24a",
+        "members": [
+          "lab.brass.foreman"
+        ]
+      },
+      "faction.guild": {
+        "name": "loc:faction.guild.name",
+        "color": "#63d3c0",
+        "members": [
+          "lab.brass.engineer"
+        ]
+      },
+      "faction.commons": {
+        "name": "loc:faction.commons.name",
+        "color": "#e58b68",
+        "members": [
+          "lab.brass.cook"
+        ]
+      }
+    },
+    "relationships": [
+      {
+        "a": "lab.brass.foreman",
+        "b": "lab.brass.engineer",
+        "trust": -4,
+        "affinity": -2
+      },
+      {
+        "a": "lab.brass.engineer",
+        "b": "lab.brass.cook",
+        "trust": 5,
+        "affinity": 4
+      },
+      {
+        "a": "lab.brass.foreman",
+        "b": "lab.brass.cook",
+        "trust": -2,
+        "affinity": 1
+      }
+    ],
+    "reputations": {
+      "player": 0
+    }
+  },
+  "systems": {
+    "solar_kw": 14.0,
+    "wind_kw": 0.0,
+    "battery_kwh": 120.0,
+    "initial_battery_kwh": 60.0,
+    "water_m3": 180.0,
+    "initial_water_m3": 90.0,
+    "ai_count": 2,
+    "base_load_kw": 18.0,
+    "policy": "balance"
+  },
+  "stocks": {
+    "coal": 42,
+    "iron": 18,
+    "grain": 30,
+    "flour": 20,
+    "goods": 8,
+    "tools": 5,
+    "parts": 6,
+    "medicine": 4,
+    "scrip": 20,
+    "water": 60,
+    "steam": 24,
+    "morale": 70,
+    "health": 75,
+    "care": 0,
+    "wear": 0
+  },
+  "ending": {
+    "policy_weights": {
+      "balance": {
+        "power": 1,
+        "water": 1
+      },
+      "commons": {
+        "power": 2,
+        "water": 2,
+        "repair": 2
+      },
+      "profit": {
+        "power": 2,
+        "water": 0,
+        "manual": 1
+      }
+    },
+    "grades": {
+      "exemplary": 20,
+      "stable": 6,
+      "maintain": -5
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "dialogue.foreman",
+  "start": "intro",
+  "nodes": {
+    "intro": {
+      "speaker": "lab.brass.foreman",
+      "text": "loc:dlg.foreman.intro",
+      "choices": [
+        {
+          "text": "loc:dlg.foreman.ask",
+          "next": "ask"
+        },
+        {
+          "text": "loc:dlg.foreman.leave",
+          "next": "leave"
+        }
+      ]
+    },
+    "ask": {
+      "speaker": "lab.brass.foreman",
+      "text": "loc:dlg.foreman.ask_reply",
+      "end": true
+    },
+    "leave": {
+      "speaker": "lab.brass.foreman",
+      "text": "loc:dlg.foreman.leave_reply",
+      "end": true
+    }
+  }
+}

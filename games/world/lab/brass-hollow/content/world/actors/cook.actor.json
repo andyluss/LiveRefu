@@ -1,0 +1,26 @@
+{
+  "id": "lab.brass.cook",
+  "name": "loc:actor.cook.name",
+  "tags": [
+    "l2",
+    "brass",
+    "commons"
+  ],
+  "body": {
+    "shape": "capsule",
+    "radius": 0.35,
+    "height": 1.7,
+    "size": null
+  },
+  "stats": {
+    "health": 100,
+    "speed": 1.0
+  },
+  "brain": {
+    "profile": "schedule",
+    "schedule": "schedule.cook"
+  },
+  "inventory": null,
+  "dialogue": "dialogue.cook",
+  "visual": null
+}

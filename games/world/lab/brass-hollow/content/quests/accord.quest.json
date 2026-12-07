@@ -1,0 +1,19 @@
+{
+  "id": "quest.brass.accord",
+  "title": "loc:quest.accord.title",
+  "auto_start": true,
+  "objectives": [
+    {
+      "kind": "flag",
+      "flag": "brass.accord",
+      "value": true
+    }
+  ],
+  "rewards": [
+    {
+      "kind": "flag",
+      "flag": "brass.accord_award",
+      "value": true
+    }
+  ]
+}

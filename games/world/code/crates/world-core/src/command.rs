@@ -106,4 +106,8 @@ pub enum Command {
     SetInitialPolicy {
         policy: String,
     },
+    AdjustStock {
+        key: String,
+        delta: i64,
+    },
 }

@@ -1,0 +1,26 @@
+{
+  "id": "lab.brass.engineer",
+  "name": "loc:actor.engineer.name",
+  "tags": [
+    "l2",
+    "brass",
+    "guild"
+  ],
+  "body": {
+    "shape": "capsule",
+    "radius": 0.35,
+    "height": 1.7,
+    "size": null
+  },
+  "stats": {
+    "health": 100,
+    "speed": 1.1
+  },
+  "brain": {
+    "profile": "schedule",
+    "schedule": "schedule.engineer"
+  },
+  "inventory": null,
+  "dialogue": "dialogue.engineer",
+  "visual": null
+}

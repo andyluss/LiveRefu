@@ -1,0 +1,35 @@
+{
+  "id": "schedule.cook",
+  "entries": [
+    {
+      "from": "06:00",
+      "to": "14:00",
+      "behavior": "mill",
+      "at": "zone.brass",
+      "target": [
+        -3,
+        6
+      ]
+    },
+    {
+      "from": "14:00",
+      "to": "22:00",
+      "behavior": "hall",
+      "at": "zone.brass",
+      "target": [
+        1,
+        8
+      ]
+    },
+    {
+      "from": "22:00",
+      "to": "06:00",
+      "behavior": "rest",
+      "at": "zone.brass",
+      "target": [
+        3,
+        6
+      ]
+    }
+  ]
+}

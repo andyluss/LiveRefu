@@ -1,0 +1,35 @@
+{
+  "id": "schedule.engineer",
+  "entries": [
+    {
+      "from": "06:00",
+      "to": "14:00",
+      "behavior": "boiler",
+      "at": "zone.brass",
+      "target": [
+        3,
+        -1
+      ]
+    },
+    {
+      "from": "14:00",
+      "to": "22:00",
+      "behavior": "workshop",
+      "at": "zone.brass",
+      "target": [
+        8,
+        2
+      ]
+    },
+    {
+      "from": "22:00",
+      "to": "06:00",
+      "behavior": "rest",
+      "at": "zone.brass",
+      "target": [
+        -3,
+        -2
+      ]
+    }
+  ]
+}

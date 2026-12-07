@@ -1,0 +1,24 @@
+{
+  "id": "lab.brass.depot",
+  "name": "loc:prop.depot.name",
+  "tags": [
+    "prop",
+    "trade",
+    "rail"
+  ],
+  "body": {
+    "shape": "aabb",
+    "size": [
+      3.2,
+      1.4,
+      2.2
+    ]
+  },
+  "interactable": {
+    "verbs": [
+      "inspect"
+    ]
+  },
+  "locked_by": null,
+  "visual": null
+}
