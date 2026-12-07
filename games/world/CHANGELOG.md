@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **L5 Inactive Zones 规划**：`plan_inactive_zones` 克隆 parked 实体表计算，`apply_inactive_zones` 提交。
 - **L3 对话规划**：`plan_dialogue_step` 纯事件生成，`apply_dialogue_step` 提交；补选择节点测试。
 - **L5 压力规划**：`plan_zone_pressure` 只读计算压力表，`apply_zone_pressure` 提交阈值/条件事件。
 - **L5 调度规划**：`plan_dispatch` 只读选择源/目标/资源量，`apply_dispatch` 逐笔 transfer。

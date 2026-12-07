@@ -553,7 +553,9 @@ impl World {
         if let Some(pressures) = self.plan_zone_pressure() {
             self.apply_zone_pressure(pressures);
         }
-        self.advance_inactive_zones();
+        if let Some(zones) = self.plan_inactive_zones() {
+            self.apply_inactive_zones(zones);
+        }
     }
 
     fn run_l3_phase(&mut self) {
@@ -1208,21 +1210,18 @@ impl World {
     /// Low-frequency background simulation for parked zones. Actor behavior
     /// and target positions advance every 60 ticks; collision/path following
     /// remains an active-zone concern.
-    fn advance_inactive_zones(&mut self) {
+    fn plan_inactive_zones(&self) -> Option<BTreeMap<String, Vec<Entity>>> {
         if self.spacetime.tick % 60 != 0 || self.zone_entities.is_empty() {
-            return;
+            return None;
         }
         let minute = self.spacetime.clock_minutes;
-        let zones: Vec<String> = self.zone_entities.keys().cloned().collect();
-        for zone_id in zones {
-            let Some(zone) = self.pack.zones.get(&zone_id) else {
+        let mut zones = self.zone_entities.clone();
+        for (zone_id, entities) in zones.iter_mut() {
+            let Some(zone) = self.pack.zones.get(zone_id) else {
                 continue;
             };
             let bounds = &zone.bounds;
-            let Some(mut entities) = self.zone_entities.remove(&zone_id) else {
-                continue;
-            };
-            let condition = self.zone_conditions.get(&zone_id).cloned();
+            let condition = self.zone_conditions.get(zone_id).cloned();
             for entity in entities.iter_mut() {
                 if entity.kind != EntityKind::Actor {
                     continue;
@@ -1260,7 +1259,17 @@ impl World {
                 entity.transform.position[2] = (z + dz / distance * step)
                     .clamp(bounds.min[2] + radius, bounds.max[2] - radius);
             }
-            self.zone_entities.insert(zone_id, entities);
+        }
+        Some(zones)
+    }
+
+    fn apply_inactive_zones(&mut self, zones: BTreeMap<String, Vec<Entity>>) {
+        self.zone_entities = zones;
+    }
+
+    fn advance_inactive_zones(&mut self) {
+        if let Some(zones) = self.plan_inactive_zones() {
+            self.apply_inactive_zones(zones);
         }
     }
 
