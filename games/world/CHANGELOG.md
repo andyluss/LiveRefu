@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **EffectExecutor 外置 API**：`detach_script_host`/`run_pending_script_effects_with`/`run_script_tick_with`；补外部宿主测试。
 - **Effect 外部边界**：新增 `take_script_invocations` / `apply_script_commands` / `has_pending_script_invocations`；补外部命令测试。
 - **函数式重构验收**：记录 24/24 命令、L0–L5 plan/apply、20 条测试、5k/Godot/browser 证据与残余项（EffectExecutor 外置未完成）。
 - **L5 Inactive Zones 规划**：`plan_inactive_zones` 克隆 parked 实体表计算，`apply_inactive_zones` 提交。

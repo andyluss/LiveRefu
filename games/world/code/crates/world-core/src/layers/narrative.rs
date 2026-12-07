@@ -113,6 +113,10 @@ impl Narrative {
         self.script_host.as_mut()
     }
 
+    pub fn take_script_host(&mut self) -> Option<Box<dyn ScriptHost>> {
+        self.script_host.take()
+    }
+
     pub fn script_state(&self) -> Option<String> {
         self.script_host.as_ref().and_then(|host| host.state_json())
     }

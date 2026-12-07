@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 use world_core::command::ResourceKind;
-use world_core::{run_trace, Command, World};
+use world_core::{run_trace, Command, ScriptHost, World};
 use world_pack::Pack;
 
 fn demo_pack() -> PathBuf {
@@ -511,6 +511,31 @@ fn external_effect_boundary_accepts_commands() {
     }]);
     world.tick_once();
     assert_eq!(world.flags().get("test.external_effect"), Some(&true));
+}
+
+struct ExternalHost;
+
+impl ScriptHost for ExternalHost {
+    fn on_event(&mut self, _context_json: &str) -> Result<Vec<Command>, String> {
+        Ok(vec![Command::SetFlag {
+            flag: "test.external_host".to_string(),
+            value: true,
+        }])
+    }
+}
+
+#[test]
+fn host_can_be_detached_and_driven_externally() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.set_script_host(Box::new(ExternalHost));
+    world.emit("test.external_trigger", None, serde_json::json!({}));
+    assert!(world.has_pending_script_invocations());
+    let mut host = world.detach_script_host().expect("host attached");
+    world.run_pending_script_effects_with(&mut *host);
+    world.tick_once();
+    assert_eq!(world.flags().get("test.external_host"), Some(&true));
 }
 
 #[test]

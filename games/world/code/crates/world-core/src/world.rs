@@ -293,6 +293,48 @@ impl World {
         self.narrative.has_script_host()
     }
 
+    /// Detach the script host so an external shell can own it.
+    pub fn detach_script_host(&mut self) -> Option<Box<dyn ScriptHost>> {
+        self.narrative.take_script_host()
+    }
+
+    /// External-shell execution of all deferred script effects and the tick hook.
+    pub fn run_pending_script_effects_with(&mut self, host: &mut dyn ScriptHost) {
+        let queue = self.take_script_invocations();
+        for invocation in queue {
+            match host.on_event(&invocation.context) {
+                Ok(commands) => self.apply_script_commands(commands),
+                Err(error) => {
+                    self.last_error = Some(format!("script: {error}"));
+                    let seq = self.event_seq;
+                    self.event_seq = self.event_seq.saturating_add(1);
+                    self.events.push(EventEnvelope {
+                        seq,
+                        tick: self.spacetime.tick,
+                        kind: "script_error".to_string(),
+                        source: invocation.source,
+                        data: json!({"error": error, "script_event": invocation.event_kind}),
+                    });
+                }
+            }
+        }
+    }
+
+    /// External-shell execution of the deterministic per-tick script hook.
+    pub fn run_script_tick_with(&mut self, host: &mut dyn ScriptHost) {
+        match host.on_tick(self.spacetime.tick) {
+            Ok(commands) => self.apply_script_commands(commands),
+            Err(error) => {
+                self.last_error = Some(format!("script tick: {error}"));
+                self.emit(
+                    "script_error",
+                    None,
+                    json!({"error": error, "script_event": "tick"}),
+                );
+            }
+        }
+    }
+
     /// Hot-reload script sources from a pack while preserving persistent state.
     pub fn reload_scripts(&mut self, pack: &Pack) -> Result<(), String> {
         let Some(host) = self.narrative.script_host_mut() else {
