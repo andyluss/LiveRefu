@@ -1505,14 +1505,6 @@ impl World {
                 target,
                 action,
             } => self.command_social(actor, target, &action),
-            Command::SetSystemPolicy { policy } => {
-                let Some(systems) = self.systems.as_mut() else {
-                    return Err("当前内容包未启用 L5 世界系统".to_string());
-                };
-                let (kind, data) = systems.set_policy(&policy)?;
-                self.emit(kind, None, data);
-                Ok(())
-            }
             Command::EnterZone { zone, x, z } => self.enter_zone(&zone, x, z),
             Command::TransferResource {
                 from_zone,
@@ -1521,26 +1513,6 @@ impl World {
                 amount,
             } => self.transfer_resource(&from_zone, &to_zone, resource, amount, false),
             Command::RepairGridLink { link } => self.repair_grid_link(&link),
-            Command::SetZoneResources {
-                zone,
-                battery_kwh,
-                water_m3,
-            } => self.set_zone_resources(&zone, battery_kwh, water_m3),
-            Command::SetInitialPolicy { policy } => {
-                let Some(systems) = self.systems.as_mut() else {
-                    return Err("当前内容包未启用 L5 世界系统".to_string());
-                };
-                systems.set_policy(&policy)?;
-                Ok(())
-            }
-            Command::AdjustFactionTrust { faction, delta } => {
-                let Some(social) = self.social.as_mut() else {
-                    return Err("当前内容包未启用 L4 社会层".to_string());
-                };
-                let events = social.adjust_faction_trust(&faction, delta)?;
-                self.apply_social(events);
-                Ok(())
-            }
             _ => Err("命令未迁移且没有旧路径".to_string()),
         }
     }

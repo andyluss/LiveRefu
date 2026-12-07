@@ -73,6 +73,19 @@ pub enum PatchOp {
     OpenDoor {
         target: EntityId,
     },
+    SetPolicy {
+        policy: String,
+        emit: bool,
+    },
+    AdjustFactionTrust {
+        faction: String,
+        delta: i32,
+    },
+    SetZoneResources {
+        zone: String,
+        battery_kwh: f32,
+        water_m3: f32,
+    },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -155,7 +168,11 @@ impl ProjectedState {
                 PatchOp::SetZone { zone } => {
                     self.zone = zone.clone();
                 }
-                PatchOp::GiveItem { .. } | PatchOp::OpenDoor { .. } => {}
+                PatchOp::GiveItem { .. }
+                | PatchOp::OpenDoor { .. }
+                | PatchOp::SetPolicy { .. }
+                | PatchOp::AdjustFactionTrust { .. }
+                | PatchOp::SetZoneResources { .. } => {}
             }
         }
     }
@@ -293,6 +310,93 @@ fn plan_command_with(
                 ..Plan::default()
             }))
         }
+        Command::SetSystemPolicy { policy } => {
+            let Some(_) = world.systems else {
+                return Err(DomainError::InvalidBudget(
+                    "当前内容包未启用 L5 世界系统".to_string(),
+                ));
+            };
+            if !["balance", "irrigate", "compute", "profit", "commons"].contains(&policy.as_str()) {
+                return Err(DomainError::InvalidBudget(format!(
+                    "未知能源策略: {policy}"
+                )));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::SetPolicy {
+                        policy: policy.clone(),
+                        emit: true,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
+        Command::SetInitialPolicy { policy } => {
+            let Some(_) = world.systems else {
+                return Err(DomainError::InvalidBudget(
+                    "当前内容包未启用 L5 世界系统".to_string(),
+                ));
+            };
+            if !["balance", "irrigate", "compute", "profit", "commons"].contains(&policy.as_str()) {
+                return Err(DomainError::InvalidBudget(format!(
+                    "未知能源策略: {policy}"
+                )));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::SetPolicy {
+                        policy: policy.clone(),
+                        emit: false,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
+        Command::AdjustFactionTrust { faction, delta } => {
+            let Some(social) = world.social.as_ref() else {
+                return Err(DomainError::InvalidBudget(
+                    "当前内容包未启用 L4 社会层".to_string(),
+                ));
+            };
+            if !social.snapshot().factions.contains_key(faction) {
+                return Err(DomainError::InvalidBudget(format!("派系不存在: {faction}")));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::AdjustFactionTrust {
+                        faction: faction.clone(),
+                        delta: *delta,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
+        Command::SetZoneResources {
+            zone,
+            battery_kwh,
+            water_m3,
+        } => {
+            if !battery_kwh.is_finite() || !water_m3.is_finite() {
+                return Err(DomainError::InvalidBudget(
+                    "资源量必须是有限数值".to_string(),
+                ));
+            }
+            if !world.zone_grids.contains_key(zone) {
+                return Err(DomainError::InvalidBudget(format!(
+                    "Zone 电网尚未初始化: {zone}"
+                )));
+            }
+            Ok(Some(Plan {
+                patch: StatePatch {
+                    ops: vec![PatchOp::SetZoneResources {
+                        zone: zone.clone(),
+                        battery_kwh: *battery_kwh,
+                        water_m3: *water_m3,
+                    }],
+                },
+                ..Plan::default()
+            }))
+        }
         Command::AdjustStock { key, delta } => {
             let current = projected.stocks.get(key).copied().unwrap_or(0);
             let next = current.saturating_add(*delta);
@@ -353,6 +457,29 @@ pub fn apply_plan(world: &mut World, plan: Plan) {
                         door.open = true;
                     }
                 }
+            }
+            PatchOp::SetPolicy { policy, emit } => {
+                if let Some(systems) = world.systems.as_mut() {
+                    if let Ok((kind, data)) = systems.set_policy(&policy) {
+                        if emit {
+                            world.emit(kind, None, data);
+                        }
+                    }
+                }
+            }
+            PatchOp::AdjustFactionTrust { faction, delta } => {
+                if let Some(social) = world.social.as_mut() {
+                    if let Ok(events) = social.adjust_faction_trust(&faction, delta) {
+                        world.apply_social(events);
+                    }
+                }
+            }
+            PatchOp::SetZoneResources {
+                zone,
+                battery_kwh,
+                water_m3,
+            } => {
+                let _ = world.set_zone_resources(&zone, battery_kwh, water_m3);
             }
         }
     }

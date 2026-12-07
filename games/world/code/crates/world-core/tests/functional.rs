@@ -6,6 +6,10 @@ fn demo_pack() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../data/demo.harbor")
 }
 
+fn orbital_pack() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../lab/orbital-commons/content")
+}
+
 #[test]
 fn plan_is_pure_and_apply_commits() {
     let pack = Pack::load_dir(demo_pack()).unwrap();
@@ -202,6 +206,82 @@ fn open_door_rejects_non_door_without_mutation() {
     let result = world.plan_command(&Command::OpenDoor { target: player });
     assert!(result.is_err());
     assert_eq!(world.state_hash(), before);
+}
+
+#[test]
+fn l4_l5_commands_are_planned_and_committed() {
+    let pack = Pack::load_dir(orbital_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let social = world.snapshot().social.expect("orbital has social");
+    let faction = social
+        .factions
+        .keys()
+        .next()
+        .expect("orbital has factions")
+        .clone();
+    let before = social.factions[&faction].trust;
+    let plan = world
+        .plan_command(&Command::AdjustFactionTrust {
+            faction: faction.clone(),
+            delta: 5,
+        })
+        .unwrap()
+        .expect("trust migrated");
+    world.apply_plan(plan);
+    assert_eq!(
+        world.snapshot().social.unwrap().factions[&faction].trust,
+        before + 5
+    );
+
+    let policy = world
+        .plan_command(&Command::SetSystemPolicy {
+            policy: "commons".to_string(),
+        })
+        .unwrap()
+        .expect("policy migrated");
+    world.apply_plan(policy);
+    assert_eq!(world.snapshot().systems.unwrap().policy, "commons");
+    assert!(world
+        .plan_command(&Command::SetSystemPolicy {
+            policy: "bogus".to_string(),
+        })
+        .is_err());
+}
+
+#[test]
+fn zone_resources_are_planned_with_bounds() {
+    let pack = Pack::load_dir(orbital_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let snapshot = world.snapshot();
+    let zone = snapshot
+        .zone_grids
+        .keys()
+        .next()
+        .expect("orbital has local grids")
+        .clone();
+    let plan = world
+        .plan_command(&Command::SetZoneResources {
+            zone,
+            battery_kwh: 3.0,
+            water_m3: 4.0,
+        })
+        .unwrap()
+        .expect("resources migrated");
+    world.apply_plan(plan);
+    let grid = world.snapshot().zone_grids.values().next().unwrap().clone();
+    assert!(grid.battery_kwh >= 0.0);
+    assert!(grid.water_m3 >= 0.0);
+    assert!(world
+        .plan_command(&Command::SetZoneResources {
+            zone: "zone.missing".to_string(),
+            battery_kwh: 1.0,
+            water_m3: 1.0,
+        })
+        .is_err());
 }
 
 #[test]
