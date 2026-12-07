@@ -550,7 +550,9 @@ impl World {
         self.expire_zone_conditions();
         let expired = self.plan_expired_grid_links();
         self.apply_expired_grid_links(expired);
-        self.update_zone_pressure();
+        if let Some(pressures) = self.plan_zone_pressure() {
+            self.apply_zone_pressure(pressures);
+        }
         self.advance_inactive_zones();
     }
 
@@ -1092,13 +1094,11 @@ impl World {
 
     /// Zone-level pressure is derived from the global L5 shortfall. It is a
     /// cheap, deterministic signal for inactive zones, not a second resource sim.
-    fn update_zone_pressure(&mut self) {
+    fn plan_zone_pressure(&self) -> Option<BTreeMap<String, u32>> {
         if self.spacetime.tick % 60 != 0 || self.systems.is_none() {
-            return;
+            return None;
         }
-        let Some(systems) = self.systems.as_ref().map(Systems::snapshot) else {
-            return;
-        };
+        let systems = self.systems.as_ref()?.snapshot();
         let global_battery_pct = if self
             .pack
             .world
@@ -1125,9 +1125,9 @@ impl World {
         } else {
             0.0
         };
-        let zones: Vec<String> = self.pack.zones.keys().cloned().collect();
-        for zone_id in zones {
-            let (battery_pct, water_pct) = if let Some(grid) = self.zone_grids.get(&zone_id) {
+        let mut pressures = self.zone_pressure.clone();
+        for zone_id in self.pack.zones.keys() {
+            let (battery_pct, water_pct) = if let Some(grid) = self.zone_grids.get(zone_id) {
                 (
                     grid.battery_kwh / grid.battery_capacity_kwh.max(1.0) * 100.0,
                     grid.water_m3 / grid.water_capacity_m3.max(1.0) * 100.0,
@@ -1142,40 +1142,47 @@ impl World {
             } else {
                 0u32
             };
-            let previous = self.zone_pressure.get(&zone_id).copied().unwrap_or(0);
+            let previous = pressures.get(zone_id).copied().unwrap_or(0);
             let next = if stress > 0 {
                 previous.saturating_add(stress)
             } else {
                 previous.saturating_sub(1)
             }
             .min(100);
-            self.zone_pressure.insert(zone_id.clone(), next);
-            if previous < 20 && next >= 20 {
+            pressures.insert(zone_id.clone(), next);
+        }
+        Some(pressures)
+    }
+
+    fn apply_zone_pressure(&mut self, pressures: BTreeMap<String, u32>) {
+        for (zone_id, next) in &pressures {
+            let previous = self.zone_pressure.get(zone_id).copied().unwrap_or(0);
+            if previous < 20 && *next >= 20 {
                 self.emit(
                     "zone_pressure",
                     None,
                     json!({"zone": zone_id, "pressure": next, "level": 20}),
                 );
             }
-            if previous < 50 && next >= 50 {
+            if previous < 50 && *next >= 50 {
                 self.emit(
                     "zone_pressure",
                     None,
                     json!({"zone": zone_id, "pressure": next, "level": 50}),
                 );
             }
-            if previous >= 20 && next < 20 {
+            if previous >= 20 && *next < 20 {
                 self.emit(
                     "zone_pressure",
                     None,
                     json!({"zone": zone_id, "pressure": next, "level": 0, "resolved": true}),
                 );
             }
-            if next > 0 && self.spacetime.tick % 600 == 0 {
+            if *next > 0 && self.spacetime.tick % 600 == 0 {
                 let kinds = ["vent", "ration", "repair-drone", "brownout"];
                 let kind =
                     kinds[((self.spacetime.tick / 600) as usize + zone_id.len()) % kinds.len()];
-                self.apply_zone_condition(&zone_id, kind, next);
+                self.apply_zone_condition(zone_id, kind, *next);
                 self.emit(
                     "zone_event",
                     None,
@@ -1183,11 +1190,18 @@ impl World {
                         "zone": zone_id,
                         "kind": kind,
                         "pressure": next,
-                        "behavior": self.zone_conditions.get(&zone_id).map(|c| c.behavior.clone()),
-                        "facilities_offline": self.zone_conditions.get(&zone_id).map(|c| c.facilities_offline).unwrap_or(false),
+                        "behavior": self.zone_conditions.get(zone_id).map(|c| c.behavior.clone()),
+                        "facilities_offline": self.zone_conditions.get(zone_id).map(|c| c.facilities_offline).unwrap_or(false),
                     }),
                 );
             }
+        }
+        self.zone_pressure = pressures;
+    }
+
+    fn update_zone_pressure(&mut self) {
+        if let Some(pressures) = self.plan_zone_pressure() {
+            self.apply_zone_pressure(pressures);
         }
     }
 
