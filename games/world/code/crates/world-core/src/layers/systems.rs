@@ -26,6 +26,13 @@ pub(crate) struct Systems {
     water_low_warned: bool,
 }
 
+pub(crate) struct SystemsStep {
+    pub state: SystemsSnapshot,
+    pub battery_low_warned: bool,
+    pub water_low_warned: bool,
+    pub events: Vec<(&'static str, Value)>,
+}
+
 impl Systems {
     pub fn new(def: &SystemsDef) -> Self {
         Self {
@@ -49,6 +56,32 @@ impl Systems {
             battery_low_warned: false,
             water_low_warned: false,
         }
+    }
+
+    /// Pure planning: clone the current systems state and compute the next step.
+    /// The original `Systems` is not modified.
+    pub fn plan_update(&self, tick: u64, clock_minutes: u32) -> SystemsStep {
+        let mut shadow = Systems {
+            def: self.def.clone(),
+            state: self.state.clone(),
+            battery_low_warned: self.battery_low_warned,
+            water_low_warned: self.water_low_warned,
+        };
+        let events = shadow.update(tick, clock_minutes);
+        SystemsStep {
+            state: shadow.state,
+            battery_low_warned: shadow.battery_low_warned,
+            water_low_warned: shadow.water_low_warned,
+            events,
+        }
+    }
+
+    /// Apply an already-planned L5 step. No business decisions happen here.
+    pub fn apply_step(&mut self, step: SystemsStep) -> Vec<(&'static str, Value)> {
+        self.state = step.state;
+        self.battery_low_warned = step.battery_low_warned;
+        self.water_low_warned = step.water_low_warned;
+        step.events
     }
 
     /// Advance every fixed tick; emit coarse (1 s) events only.
@@ -194,6 +227,18 @@ mod tests {
             base_load_kw: 20.0,
             policy: "balance".into(),
         }
+    }
+
+    #[test]
+    fn plan_update_is_pure_and_apply_commits() {
+        let mut systems = Systems::new(&def());
+        let before = systems.snapshot();
+        let step = systems.plan_update(60, 12 * 60);
+        assert_eq!(systems.snapshot().last_update_tick, before.last_update_tick);
+        assert_eq!(systems.snapshot().battery_kwh, before.battery_kwh);
+        let events = systems.apply_step(step);
+        assert_eq!(systems.snapshot().last_update_tick, 60);
+        assert!(!events.is_empty());
     }
 
     #[test]

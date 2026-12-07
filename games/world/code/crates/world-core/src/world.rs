@@ -1207,7 +1207,8 @@ impl World {
         let Some(systems) = self.systems.as_mut() else {
             return;
         };
-        let events = systems.update(self.spacetime.tick, self.spacetime.clock_minutes);
+        let step = systems.plan_update(self.spacetime.tick, self.spacetime.clock_minutes);
+        let events = systems.apply_step(step);
         for (kind, data) in events {
             self.emit(kind, None, data);
         }

@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **L5 函数式步骤**：`Systems::plan_update` 纯计算、`apply_step` 提交，World 改为规划→应用→发事件；补纯函数测试。
 - **函数式核心 Phase 1/2**：新增 `world-core/src/world/functional.rs`（Plan/Patch/Effect/DomainError）；**24/24 命令**全部迁入 Plan（含 Interact/Talk/ChooseDialogue/SocialAction）；`apply_command` 只剩规划→应用一条路径；`plan_tick` 顺序投影；19 条不变量测试。
 - **函数式重构方案**：新增 `docs/27_函数式重构方案.md`，提出函数式核心/命令式外壳、纯规划 `plan_command/plan_tick`、事务 Patch、Effects as data、L0–L5 组合与 25–40 人日渐进迁移路线。
 - **复古未来生产体系**：新增 `docs/world-scale/26_复古未来世界的底层生产体系.md`，按能源体制比较石/钟表/蒸汽/柴油/原子/卡带/赛博/太阳朋克的粮食、材料、物流、维护与社会秩序。
