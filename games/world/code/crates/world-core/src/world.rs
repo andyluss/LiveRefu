@@ -1828,17 +1828,16 @@ impl World {
         Ok(())
     }
 
-    fn command_choose_dialogue(
-        &mut self,
+    fn plan_dialogue_step(
+        &self,
         dialogue_id: &str,
         node_id: &str,
         choice: usize,
-    ) -> Result<(), String> {
+    ) -> Result<Vec<functional::PlannedEvent>, String> {
         let dialogue = self
             .narrative
             .dialogue(dialogue_id)
-            .ok_or_else(|| format!("对话不存在: {dialogue_id}"))?
-            .clone();
+            .ok_or_else(|| format!("对话不存在: {dialogue_id}"))?;
         let node = dialogue
             .nodes
             .get(node_id)
@@ -1849,18 +1848,17 @@ impl World {
             .map(|choice| choice.next.clone())
             .ok_or_else(|| format!("对话选项越界: {choice}"))?;
         let Some(next) = dialogue.nodes.get(&next_id) else {
-            self.emit(
-                "dialogue_ended",
-                None,
-                json!({"dialogue": dialogue_id, "node": node_id}),
-            );
-            return Ok(());
+            return Ok(vec![functional::PlannedEvent {
+                kind: "dialogue_ended".to_string(),
+                source: None,
+                data: json!({"dialogue": dialogue_id, "node": node_id}),
+            }]);
         };
         let text = self.localize(&next.text);
-        self.emit(
-            "dialogue_node",
-            None,
-            json!({
+        let mut events = vec![functional::PlannedEvent {
+            kind: "dialogue_node".to_string(),
+            source: None,
+            data: json!({
                 "dialogue": dialogue_id,
                 "node": next_id,
                 "speaker": next.speaker,
@@ -1871,19 +1869,34 @@ impl World {
                 })).collect::<Vec<_>>(),
                 "end": next.end.unwrap_or(false)
             }),
-        );
+        }];
         if next.end.unwrap_or(false) || next.choices.is_empty() {
-            self.emit(
-                "dialogue_ended",
-                None,
-                json!({"dialogue": dialogue_id, "node": next_id}),
-            );
+            events.push(functional::PlannedEvent {
+                kind: "dialogue_ended".to_string(),
+                source: None,
+                data: json!({"dialogue": dialogue_id, "node": next_id}),
+            });
         }
+        Ok(events)
+    }
+
+    fn apply_dialogue_step(&mut self, events: Vec<functional::PlannedEvent>) {
+        for event in events {
+            self.emit(&event.kind, event.source, event.data);
+        }
+    }
+
+    fn command_choose_dialogue(
+        &mut self,
+        dialogue_id: &str,
+        node_id: &str,
+        choice: usize,
+    ) -> Result<(), String> {
+        let step = self.plan_dialogue_step(dialogue_id, node_id, choice)?;
+        self.apply_dialogue_step(step);
         Ok(())
     }
 
-    /// L3 pure rule selection: choose the first matching rule and return its
-    /// action list. Conditions are read-only; no action is executed.
     fn plan_rule(&self, on: &str, actor: &Entity, target: &Entity) -> Option<Vec<ActionDef>> {
         for rule in &self.narrative.rules {
             if rule.on != on {

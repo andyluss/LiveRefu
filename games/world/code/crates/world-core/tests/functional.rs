@@ -475,6 +475,29 @@ fn dialogue_and_social_planning_rejects_invalid_inputs() {
 }
 
 #[test]
+fn dialogue_choice_emits_planned_node() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    let before = world.state_hash();
+    let plan = world
+        .plan_command(&Command::ChooseDialogue {
+            dialogue: "dlg.engineer.intro".to_string(),
+            node: "greet".to_string(),
+            choice: 0,
+        })
+        .unwrap()
+        .expect("dialogue migrated");
+    assert_eq!(world.state_hash(), before);
+    world.apply_plan(plan);
+    assert!(world
+        .events
+        .iter()
+        .any(|event| event.kind == "dialogue_node"));
+}
+
+#[test]
 fn known_trace_stays_deterministic() {
     let pack = Pack::load_dir(demo_pack()).unwrap();
     let text = std::fs::read_to_string(demo_pack().join("tests/m0.trace.json")).unwrap();

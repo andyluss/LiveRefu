@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **L3 对话规划**：`plan_dialogue_step` 纯事件生成，`apply_dialogue_step` 提交；补选择节点测试。
 - **L5 压力规划**：`plan_zone_pressure` 只读计算压力表，`apply_zone_pressure` 提交阈值/条件事件。
 - **L5 调度规划**：`plan_dispatch` 只读选择源/目标/资源量，`apply_dispatch` 逐笔 transfer。
 - **L1/L3 纯规划收尾**：`door_outcome` 纯门结果；`plan_quests/apply_quest_plan` 克隆任务状态后提交。
