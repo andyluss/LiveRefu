@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **函数式重构验收**：记录 24/24 命令、L0–L5 plan/apply、20 条测试、5k/Godot/browser 证据与残余项（EffectExecutor 外置未完成）。
 - **L5 Inactive Zones 规划**：`plan_inactive_zones` 克隆 parked 实体表计算，`apply_inactive_zones` 提交。
 - **L3 对话规划**：`plan_dialogue_step` 纯事件生成，`apply_dialogue_step` 提交；补选择节点测试。
 - **L5 压力规划**：`plan_zone_pressure` 只读计算压力表，`apply_zone_pressure` 提交阈值/条件事件。
