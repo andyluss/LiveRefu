@@ -25,6 +25,15 @@ pub use functional::{
     apply_plan, plan_command, DomainError, Effect, PatchOp, Plan, PlannedEvent, StatePatch, StepEnv,
 };
 
+/// Deferred script effect. The context is captured at emit time, but execution
+/// happens in the L3 phase instead of recursively inside `emit`.
+#[derive(Clone, Debug)]
+pub struct ScriptInvocation {
+    pub event_kind: String,
+    pub source: Option<EntityId>,
+    pub context: String,
+}
+
 /// Per-NPC path state. Keyed by content ID so the snapshot stays JSON-friendly.
 /// Old packs have no targets, so this map stays empty and omitted from the hash.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -129,6 +138,7 @@ pub struct World {
     pub events: Vec<EventEnvelope>,
     pub event_seq: u64,
     pending: Vec<Command>,
+    script_queue: Vec<ScriptInvocation>,
     pub player: EntityId,
     pub zone_id: String,
     agency: Agency,
@@ -176,6 +186,7 @@ impl World {
             events: Vec::new(),
             event_seq: 0,
             pending: Vec::new(),
+            script_queue: Vec::new(),
             player: EntityId::NONE,
             zone_id: pack.world.start_zone.clone(),
             agency: Agency::new(pack.schedules.clone()),
@@ -543,6 +554,7 @@ impl World {
     }
 
     fn run_l3_phase(&mut self) {
+        self.drain_script_effects();
         self.run_script_tick();
     }
 
@@ -2000,7 +2012,7 @@ impl World {
         self.event_seq = self.event_seq.saturating_add(1);
         self.events.push(event.clone());
         self.progress_quests(&event);
-        self.run_scripts(&event);
+        self.enqueue_scripts(&event);
     }
 
     fn script_context(&self, event: &EventEnvelope) -> Result<String, String> {
@@ -2021,36 +2033,46 @@ impl World {
         .map_err(|e| format!("脚本上下文序列化失败: {e}"))
     }
 
-    fn run_scripts(&mut self, event: &EventEnvelope) {
+    fn enqueue_scripts(&mut self, event: &EventEnvelope) {
         if !self.narrative.should_run_script(&event.kind) {
             return;
         }
-        let context = match self.script_context(event) {
-            Ok(value) => value,
+        match self.script_context(event) {
+            Ok(context) => self.script_queue.push(ScriptInvocation {
+                event_kind: event.kind.clone(),
+                source: event.source,
+                context,
+            }),
             Err(error) => {
                 self.last_error = Some(error);
-                return;
             }
-        };
-        let Some(host) = self.narrative.script_host_mut() else {
-            return;
-        };
-        match host.on_event(&context) {
-            Ok(commands) => {
-                let take = commands.len().min(128);
-                self.pending.extend(commands.into_iter().take(take));
-            }
-            Err(error) => {
-                self.last_error = Some(format!("script: {error}"));
-                let seq = self.event_seq;
-                self.event_seq = self.event_seq.saturating_add(1);
-                self.events.push(EventEnvelope {
-                    seq,
-                    tick: self.spacetime.tick,
-                    kind: "script_error".to_string(),
-                    source: event.source,
-                    data: json!({"error": error, "script_event": event.kind}),
-                });
+        }
+    }
+
+    /// L3 shell phase: execute deferred script effects, then the tick hook.
+    fn drain_script_effects(&mut self) {
+        let queue = std::mem::take(&mut self.script_queue);
+        for invocation in queue {
+            let Some(host) = self.narrative.script_host_mut() else {
+                break;
+            };
+            match host.on_event(&invocation.context) {
+                Ok(commands) => {
+                    let take = commands.len().min(128);
+                    self.pending.extend(commands.into_iter().take(take));
+                }
+                Err(error) => {
+                    self.last_error = Some(format!("script: {error}"));
+                    let seq = self.event_seq;
+                    self.event_seq = self.event_seq.saturating_add(1);
+                    self.events.push(EventEnvelope {
+                        seq,
+                        tick: self.spacetime.tick,
+                        kind: "script_error".to_string(),
+                        source: invocation.source,
+                        data: json!({"error": error, "script_event": invocation.event_kind}),
+                    });
+                }
             }
         }
     }
