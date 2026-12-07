@@ -498,6 +498,22 @@ fn dialogue_choice_emits_planned_node() {
 }
 
 #[test]
+fn external_effect_boundary_accepts_commands() {
+    let pack = Pack::load_dir(demo_pack()).unwrap();
+    let hash = pack.hash().unwrap();
+    let mut world = World::from_pack(&pack, hash).unwrap();
+    world.tick_once();
+    assert!(!world.has_pending_script_invocations());
+    assert!(world.take_script_invocations().is_empty());
+    world.apply_script_commands(vec![Command::SetFlag {
+        flag: "test.external_effect".to_string(),
+        value: true,
+    }]);
+    world.tick_once();
+    assert_eq!(world.flags().get("test.external_effect"), Some(&true));
+}
+
+#[test]
 fn known_trace_stays_deterministic() {
     let pack = Pack::load_dir(demo_pack()).unwrap();
     let text = std::fs::read_to_string(demo_pack().join("tests/m0.trace.json")).unwrap();

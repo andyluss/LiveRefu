@@ -544,10 +544,12 @@ impl World {
         if let Some(flows) = self.plan_grid_flows() {
             self.apply_grid_flows(flows);
         }
-        self.reset_dispatch_usage();
+        let reset = self.plan_reset_dispatch_usage();
+        self.apply_reset_dispatch_usage(reset);
         let transfers = self.plan_dispatch();
         self.apply_dispatch(transfers);
-        self.expire_zone_conditions();
+        let expired = self.plan_expired_zone_conditions();
+        self.apply_expired_zone_conditions(expired);
         let expired = self.plan_expired_grid_links();
         self.apply_expired_grid_links(expired);
         if let Some(pressures) = self.plan_zone_pressure() {
@@ -735,10 +737,19 @@ impl World {
         Ok(())
     }
 
-    fn reset_dispatch_usage(&mut self) {
-        if self.spacetime.tick % 600 == 0 {
+    fn plan_reset_dispatch_usage(&self) -> bool {
+        self.spacetime.tick % 600 == 0
+    }
+
+    fn apply_reset_dispatch_usage(&mut self, reset: bool) {
+        if reset {
             self.dispatch_usage.clear();
         }
+    }
+
+    fn reset_dispatch_usage(&mut self) {
+        let reset = self.plan_reset_dispatch_usage();
+        self.apply_reset_dispatch_usage(reset);
     }
 
     fn dispatch_key(from_zone: &str, to_zone: &str, resource: ResourceKind) -> String {
@@ -1046,13 +1057,26 @@ impl World {
         }
     }
 
-    fn expire_zone_conditions(&mut self) {
-        let tick = self.spacetime.tick;
+    fn plan_expired_zone_conditions(&self) -> Vec<String> {
         self.zone_conditions
-            .retain(|_, condition| condition.until_tick > tick);
+            .iter()
+            .filter(|(_, condition)| condition.until_tick <= self.spacetime.tick)
+            .map(|(zone, _)| zone.clone())
+            .collect()
     }
 
-    fn apply_zone_condition(&mut self, zone_id: &str, kind: &str, pressure: u32) {
+    fn apply_expired_zone_conditions(&mut self, expired: Vec<String>) {
+        for zone in expired {
+            self.zone_conditions.remove(&zone);
+        }
+    }
+
+    fn expire_zone_conditions(&mut self) {
+        let expired = self.plan_expired_zone_conditions();
+        self.apply_expired_zone_conditions(expired);
+    }
+
+    fn plan_zone_condition(&self, zone_id: &str, kind: &str) -> ZoneCondition {
         let (behavior, facilities_offline) = match kind {
             "brownout" => ("shelter", true),
             "vent" => ("evacuate", true),
@@ -1060,15 +1084,17 @@ impl World {
             "repair-drone" => ("repair", false),
             _ => ("shelter", false),
         };
-        self.zone_conditions.insert(
-            zone_id.to_string(),
-            ZoneCondition {
-                event: kind.to_string(),
-                behavior: behavior.to_string(),
-                facilities_offline,
-                until_tick: self.spacetime.tick.saturating_add(300),
-            },
-        );
+        ZoneCondition {
+            event: kind.to_string(),
+            behavior: behavior.to_string(),
+            facilities_offline,
+            until_tick: self.spacetime.tick.saturating_add(300),
+        }
+    }
+
+    fn apply_zone_condition(&mut self, zone_id: &str, condition: ZoneCondition) {
+        let behavior = condition.behavior.clone();
+        self.zone_conditions.insert(zone_id.to_string(), condition);
         if zone_id == self.zone_id {
             self.npc_paths.clear();
             let actors: Vec<EntityId> = self
@@ -1080,18 +1106,17 @@ impl World {
                 .collect();
             for id in actors {
                 if let Some(mut entity) = self.entity_mut(id) {
-                    *entity.behavior = Some(behavior.to_string());
+                    *entity.behavior = Some(behavior.clone());
                 }
             }
         }
         if let Some(entities) = self.zone_entities.get_mut(zone_id) {
             for entity in entities.iter_mut() {
                 if entity.kind == EntityKind::Actor {
-                    entity.behavior = Some(behavior.to_string());
+                    entity.behavior = Some(behavior.clone());
                 }
             }
         }
-        let _ = pressure;
     }
 
     /// Zone-level pressure is derived from the global L5 shortfall. It is a
@@ -1184,7 +1209,8 @@ impl World {
                 let kinds = ["vent", "ration", "repair-drone", "brownout"];
                 let kind =
                     kinds[((self.spacetime.tick / 600) as usize + zone_id.len()) % kinds.len()];
-                self.apply_zone_condition(zone_id, kind, *next);
+                let condition = self.plan_zone_condition(zone_id, kind);
+                self.apply_zone_condition(zone_id, condition);
                 self.emit(
                     "zone_event",
                     None,
@@ -2098,6 +2124,23 @@ impl World {
         .map_err(|e| format!("脚本上下文序列化失败: {e}"))
     }
 
+    /// External-shell boundary: take deferred script invocations without
+    /// executing them. An EffectExecutor can run the host outside the core and
+    /// feed commands back through `apply_script_commands`.
+    pub fn take_script_invocations(&mut self) -> Vec<ScriptInvocation> {
+        std::mem::take(&mut self.script_queue)
+    }
+
+    /// External-shell boundary: enqueue commands produced by an effect executor.
+    pub fn apply_script_commands(&mut self, commands: Vec<Command>) {
+        let take = commands.len().min(128);
+        self.pending.extend(commands.into_iter().take(take));
+    }
+
+    pub fn has_pending_script_invocations(&self) -> bool {
+        !self.script_queue.is_empty()
+    }
+
     fn enqueue_scripts(&mut self, event: &EventEnvelope) {
         if !self.narrative.should_run_script(&event.kind) {
             return;
@@ -2116,7 +2159,7 @@ impl World {
 
     /// L3 shell phase: execute deferred script effects, then the tick hook.
     fn drain_script_effects(&mut self) {
-        let queue = std::mem::take(&mut self.script_queue);
+        let queue = self.take_script_invocations();
         for invocation in queue {
             let Some(host) = self.narrative.script_host_mut() else {
                 break;
