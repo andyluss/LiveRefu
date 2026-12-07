@@ -140,6 +140,7 @@ npm run maintenance:full    # 另加 M1 + M2 + browser + ORBITAL playthrough，�
 | [`docs/world-scale/24_太阳朋克世界分析与设计.md`](docs/world-scale/24_太阳朋克世界分析与设计.md) | 太阳朋克：生态/照护/commons/治理、社区玩法与 WorldScale 映射 |
 | [`docs/world-scale/25_慢岛_嵌入式太阳朋克社会模拟.md`](docs/world-scale/25_慢岛_嵌入式太阳朋克社会模拟.md) | 慢岛：嵌入赛博朋克内卷社会的太阳朋克共同体、双重经济、照护与 L0–L5 仿真 |
 | [`docs/world-scale/26_复古未来世界的底层生产体系.md`](docs/world-scale/26_复古未来世界的底层生产体系.md) | 蒸汽/柴油/原子/卡带/赛博/太阳朋克的粮食、资源、能源与物流比较 |
+| [`docs/27_函数式重构方案.md`](docs/27_函数式重构方案.md) | 函数式核心/命令式外壳、Plan/Patch、Effects as data、分层与渐进迁移 |
 | [`brief/`](brief/) | 项目 HUB 与用户指南（R-016 三态主题） |
 | [`packages/world-authoring/`](packages/world-authoring/) | 类型化 TS DSL 与注册表 |
 | [`src/content/demo.harbor/`](src/content/demo.harbor/) | TS 版「港湾值班室」内容源 |
