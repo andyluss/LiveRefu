@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **L2 日程规划**：`Agency::plan_changes` 纯计算 + World 应用；`tick_once` 拆为命令/L0/L2/L5/L3 显式阶段。
 - **L0 移动规划**：`Spacetime::plan_movement` 只读计算位置与 path，`apply_movement_step` 提交；World 改为 plan→apply；补纯函数测试。
 - **L5 函数式步骤**：`Systems::plan_update` 纯计算、`apply_step` 提交，World 改为规划→应用→发事件；补纯函数测试。
 - **函数式核心 Phase 1/2**：新增 `world-core/src/world/functional.rs`（Plan/Patch/Effect/DomainError）；**24/24 命令**全部迁入 Plan（含 Interact/Talk/ChooseDialogue/SocialAction）；`apply_command` 只剩规划→应用一条路径；`plan_tick` 顺序投影；19 条不变量测试。

@@ -496,18 +496,33 @@ impl World {
     }
 
     pub fn tick_once(&mut self) {
-        let commands = std::mem::take(&mut self.pending);
-        for command in commands {
+        self.run_command_phase();
+        self.run_l0_phase();
+        self.run_l2_phase();
+        self.run_l5_phase();
+        self.run_l3_phase();
+    }
+
+    fn run_command_phase(&mut self) {
+        for command in std::mem::take(&mut self.pending) {
             if let Err(error) = self.apply_command(command) {
                 self.last_error = Some(error.clone());
                 self.emit("command_rejected", None, json!({"error": error}));
             }
         }
+    }
 
+    fn run_l0_phase(&mut self) {
         self.apply_movement();
         self.spacetime.advance_tick();
+    }
+
+    fn run_l2_phase(&mut self) {
         self.update_schedules();
         self.advance_npc_paths();
+    }
+
+    fn run_l5_phase(&mut self) {
         self.update_systems();
         self.update_zone_grids();
         self.update_grid_links();
@@ -518,6 +533,9 @@ impl World {
         self.expire_grid_links();
         self.update_zone_pressure();
         self.advance_inactive_zones();
+    }
+
+    fn run_l3_phase(&mut self) {
         self.run_script_tick();
     }
 
@@ -1223,12 +1241,9 @@ impl World {
     }
 
     fn update_schedules(&mut self) {
-        let mut changes = std::mem::take(&mut self.behavior_changes);
-        self.agency.changes_into(
-            self.spacetime.clock_minutes,
-            self.store.schedules(),
-            &mut changes,
-        );
+        let mut changes = self
+            .agency
+            .plan_changes(self.spacetime.clock_minutes, self.store.schedules());
         if let Some(condition) = self.zone_conditions.get(&self.zone_id) {
             if condition.until_tick > self.spacetime.tick {
                 changes.clear();

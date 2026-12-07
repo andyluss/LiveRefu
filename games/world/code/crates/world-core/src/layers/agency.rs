@@ -45,6 +45,18 @@ impl Agency {
             .and_then(|schedule| entry_at(schedule, minute))
     }
 
+    /// L2 pure planning entry point. The returned changes are data; the World
+    /// shell decides how to apply them to entity behavior.
+    pub fn plan_changes<'a>(
+        &self,
+        minute: u32,
+        entities: impl Iterator<Item = ScheduleView<'a>>,
+    ) -> Vec<BehaviorChange> {
+        let mut updates = Vec::new();
+        self.changes_into(minute, entities, &mut updates);
+        updates
+    }
+
     pub fn changes_into<'a>(
         &self,
         minute: u32,
