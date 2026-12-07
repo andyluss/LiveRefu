@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **Runner 外部宿主**：`run_trace_with_external_host` / `run_trace_with_external_scripts`；QuickJS 外部路径与内部路径哈希一致。
 - **EffectExecutor 外置 API**：`detach_script_host`/`run_pending_script_effects_with`/`run_script_tick_with`；补外部宿主测试。
 - **Effect 外部边界**：新增 `take_script_invocations` / `apply_script_commands` / `has_pending_script_invocations`；补外部命令测试。
 - **函数式重构完成**：Phase 0–5 façade 落地；24/24 命令、tick 五阶段、L0–L5 plan/apply、ScriptHost 外置 API；黄金哈希/5k/C ABI/wasm/Godot 验证通过。

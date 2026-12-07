@@ -10,7 +10,10 @@ use std::sync::Arc;
 use std::sync::Mutex;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{Duration, Instant};
-use world_core::{run_trace, run_trace_with_host, Command, RunResult, ScriptHost, Trace, World};
+use world_core::{
+    run_trace, run_trace_with_external_host, run_trace_with_host, Command, RunResult, ScriptHost,
+    Trace, World,
+};
 use world_pack::Pack;
 
 pub const MAX_COMMANDS_PER_EVENT: usize = 128;
@@ -491,6 +494,19 @@ pub fn run_trace_with_scripts(
     run_trace_with_host(pack, trace, keyframe_every, Some(Box::new(host)))
 }
 
+/// 外部宿主路径：runner 持有 QuickJS，World 不持有。
+pub fn run_trace_with_external_scripts(
+    pack: &Pack,
+    trace: &Trace,
+    keyframe_every: u64,
+) -> Result<RunResult, String> {
+    if pack.scripts.is_empty() {
+        return run_trace(pack, trace, keyframe_every);
+    }
+    let host = QuickJsHost::from_pack(pack)?;
+    run_trace_with_external_host(pack, trace, keyframe_every, Box::new(host))
+}
+
 impl ScriptHost for QuickJsHost {
     fn on_tick(&mut self, tick: u64) -> Result<Vec<Command>, String> {
         if !self.has_work {
@@ -855,6 +871,39 @@ mod tests {
             world.events
         );
         assert!(fired.unwrap().tick >= 3);
+    }
+
+    #[test]
+    fn detached_host_runs_through_tick_with_host() {
+        let pack = orbit_pack();
+        let mut world = World::from_pack(&pack, pack.hash().unwrap()).unwrap();
+        let mut scripts = BTreeMap::new();
+        scripts.insert(
+            "external".to_string(),
+            "function onEvent(ctx) { if (ctx.event.kind !== 'external.start') return []; return [{op:'toast', text:'external host'}]; }".to_string(),
+        );
+        world.set_script_host(Box::new(QuickJsHost::from_scripts(&scripts).unwrap()));
+        let mut host = world.detach_script_host().expect("host");
+        world.emit("external.start", None, serde_json::json!({}));
+        world.tick_with_host(&mut *host);
+        world.tick_with_host(&mut *host);
+        assert!(world
+            .events
+            .iter()
+            .any(|event| event.kind == "toast" && event.data["text"] == "external host"));
+    }
+
+    #[test]
+    fn external_runner_matches_internal_hash() {
+        let pack = orbit_pack();
+        let trace = Trace {
+            ticks: 12,
+            steps: Vec::new(),
+        };
+        let internal = run_trace_with_scripts(&pack, &trace, 4).unwrap();
+        let external = run_trace_with_external_scripts(&pack, &trace, 4).unwrap();
+        assert_eq!(internal.final_hash, external.final_hash);
+        assert_eq!(internal.keyframes, external.keyframes);
     }
 
     #[test]

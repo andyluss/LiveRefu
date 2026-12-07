@@ -320,6 +320,15 @@ impl World {
         }
     }
 
+    /// Tick the world with a detached/external script host. The host executes
+    /// deferred event effects and the tick hook after the core tick; commands
+    /// produced by the host are queued for the next tick.
+    pub fn tick_with_host(&mut self, host: &mut dyn ScriptHost) {
+        self.tick_once();
+        self.run_pending_script_effects_with(host);
+        self.run_script_tick_with(host);
+    }
+
     /// External-shell execution of the deterministic per-tick script hook.
     pub fn run_script_tick_with(&mut self, host: &mut dyn ScriptHost) {
         match host.on_tick(self.spacetime.tick) {
@@ -2201,6 +2210,9 @@ impl World {
 
     /// L3 shell phase: execute deferred script effects, then the tick hook.
     fn drain_script_effects(&mut self) {
+        if !self.has_script_host() {
+            return;
+        }
         let queue = self.take_script_invocations();
         for invocation in queue {
             let Some(host) = self.narrative.script_host_mut() else {

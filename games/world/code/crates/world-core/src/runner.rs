@@ -71,6 +71,51 @@ pub fn run_trace_with_host(
     })
 }
 
+/// 外部宿主路径：核心不持有 ScriptHost，每 tick 后由 runner 驱动。
+pub fn run_trace_with_external_host(
+    pack: &Pack,
+    trace: &Trace,
+    keyframe_every: u64,
+    mut host: Box<dyn ScriptHost>,
+) -> Result<RunResult, String> {
+    let pack_hash = pack.hash().map_err(|e| e.to_string())?;
+    let mut world = World::from_pack(pack, pack_hash.clone())?;
+    world.set_script_host(host);
+    let mut host = world
+        .detach_script_host()
+        .ok_or_else(|| "外部宿主挂载失败".to_string())?;
+    let mut steps = trace.steps.clone();
+    steps.sort_by_key(|s| s.tick);
+    let keyframe_every = keyframe_every.max(1);
+    let mut keyframes = Vec::new();
+    for tick in 1..=trace.ticks {
+        for step in steps.iter().filter(|s| s.tick == tick) {
+            let command = step
+                .command
+                .resolve(&world)
+                .map_err(|e| format!("tick {tick}: {e}"))?;
+            world.queue_command(command);
+        }
+        world.tick_with_host(&mut *host);
+        if tick % keyframe_every == 0 {
+            keyframes.push(Keyframe {
+                tick,
+                hash: world.state_hash(),
+            });
+        }
+    }
+    let final_hash = world.state_hash();
+    let events = world.drain_events();
+    Ok(RunResult {
+        pack_id: pack.manifest.id.clone(),
+        pack_hash,
+        ticks: trace.ticks,
+        final_hash,
+        keyframes,
+        events,
+    })
+}
+
 /// 便捷：空输入跑 N tick。
 pub fn run_idle(pack: &Pack, ticks: u64) -> Result<RunResult, String> {
     run_trace(
