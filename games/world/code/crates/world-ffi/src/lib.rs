@@ -5,7 +5,7 @@ use serde_json::json;
 use std::ffi::{c_char, CStr, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr;
-use world_core::{Command, EntityId, World};
+use world_core::{Command, EntityId, ScriptHost, World};
 use world_pack::Pack;
 use world_script::attach_script_host;
 
@@ -47,6 +47,7 @@ pub struct WorldTransformPod {
 
 pub struct WorldHandle {
     world: Option<World>,
+    host: Option<Box<dyn ScriptHost>>,
     pack: Option<Pack>,
     last_error: CString,
 }
@@ -156,6 +157,7 @@ pub extern "C" fn world_create(config: *const WorldConfig) -> *mut WorldHandle {
         }
         Box::into_raw(Box::new(WorldHandle {
             world: None,
+            host: None,
             pack: None,
             last_error: CString::new("").unwrap(),
         }))
@@ -197,6 +199,7 @@ pub extern "C" fn world_load_pack(handle: *mut WorldHandle, bytes: *const u8, le
         let hash = pack.hash().map_err(|e| (WORLD_ERR_PACK, e.to_string()))?;
         let mut world = World::from_pack(&pack, hash).map_err(|e| (WORLD_ERR_PACK, e))?;
         attach_script_host(&mut world, &pack).map_err(|e| (WORLD_ERR_PACK, e))?;
+        handle.host = world.detach_script_host();
         handle.pack = Some(pack);
         handle.world = Some(world);
         Ok(status_ok())
@@ -214,7 +217,10 @@ pub extern "C" fn world_tick(
             .world
             .as_mut()
             .ok_or((WORLD_ERR_STATE, "未加载内容包".to_string()))?;
-        let ticks = world.advance(frame_dt_us);
+        let ticks = match handle.host.as_deref_mut() {
+            Some(host) => world.advance_with_host(frame_dt_us, host),
+            None => world.advance(frame_dt_us),
+        };
         if !out_ticks.is_null() {
             unsafe { *out_ticks = ticks };
         }

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use wasm_bindgen::prelude::*;
-use world_core::{Command, Trace, World};
+use world_core::{Command, ScriptHost, Trace, World};
 use world_pack::Pack;
 use world_script::{attach_script_host, run_trace_with_scripts};
 
@@ -12,6 +12,7 @@ pub struct PreviewWorld {
     pack_json: String,
     pack: Pack,
     world: World,
+    host: Option<Box<dyn ScriptHost>>,
 }
 
 #[wasm_bindgen]
@@ -37,10 +38,12 @@ impl PreviewWorld {
             .map_err(|e| JsValue::from_str(&format!("世界创建失败: {e}")))?;
         attach_script_host(&mut world, &pack)
             .map_err(|e| JsValue::from_str(&format!("脚本宿主失败: {e}")))?;
+        let host = world.detach_script_host();
         Ok(Self {
             pack_json: pack_json.to_string(),
             pack,
             world,
+            host,
         })
     }
 
@@ -52,12 +55,18 @@ impl PreviewWorld {
         let mut world = World::from_pack(&self.pack, hash).map_err(|e| JsValue::from_str(&e))?;
         attach_script_host(&mut world, &self.pack)
             .map_err(|e| JsValue::from_str(&format!("脚本宿主失败: {e}")))?;
+        self.host = world.detach_script_host();
         self.world = world;
         Ok(())
     }
 
     pub fn tick(&mut self, frame_dt_us: f64) -> u32 {
-        self.world.advance(frame_dt_us.max(0.0) as u64)
+        let dt = frame_dt_us.max(0.0) as u64;
+        if let Some(host) = self.host.as_deref_mut() {
+            self.world.advance_with_host(dt, host)
+        } else {
+            self.world.advance(dt)
+        }
     }
 
     pub fn pause(&mut self, paused: bool) {
@@ -171,6 +180,7 @@ impl PreviewWorld {
         let mut world = world;
         attach_script_host(&mut world, &self.pack)
             .map_err(|e| JsValue::from_str(&format!("脚本宿主失败: {e}")))?;
+        self.host = world.detach_script_host();
         self.world = world;
         Ok(())
     }

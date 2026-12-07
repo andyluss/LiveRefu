@@ -557,6 +557,24 @@ impl World {
         n
     }
 
+    /// Advance with an external script host. Mirrors `advance`, but each fixed
+    /// tick drains deferred effects through the supplied host.
+    pub fn advance_with_host(&mut self, frame_dt_us: u64, host: &mut dyn ScriptHost) -> u32 {
+        if self.suspended {
+            return 0;
+        }
+        let (n, exhausted) =
+            self.spacetime
+                .accumulate(frame_dt_us, self.timescale, self.max_catchup);
+        for _ in 0..n {
+            self.tick_with_host(host);
+        }
+        if exhausted {
+            self.overrun_count += 1;
+        }
+        n
+    }
+
     pub fn tick_once(&mut self) {
         self.run_command_phase();
         self.run_l0_phase();

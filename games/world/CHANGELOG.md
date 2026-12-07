@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **Adapter 外部宿主**：PreviewWorld 与 C ABI handle 持有 `Box<dyn ScriptHost>`，使用 `advance_with_host`；runner/Preview/C ABI 三路径统一。
 - **Runner 外部宿主**：`run_trace_with_external_host` / `run_trace_with_external_scripts`；QuickJS 外部路径与内部路径哈希一致。
 - **EffectExecutor 外置 API**：`detach_script_host`/`run_pending_script_effects_with`/`run_script_tick_with`；补外部宿主测试。
 - **Effect 外部边界**：新增 `take_script_invocations` / `apply_script_commands` / `has_pending_script_invocations`；补外部命令测试。
