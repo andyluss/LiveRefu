@@ -1591,11 +1591,14 @@ impl World {
             }
             None => None,
         };
-        let Some(social) = self.social.as_mut() else {
+        let Some(social) = self.social.as_ref() else {
             return Err("当前内容包未启用 L4 社会层".to_string());
         };
-        let events = social.apply_action(&actor_id, target_id.as_deref(), action)?;
-        self.apply_social(events);
+        let step = social.plan_action(&actor_id, target_id.as_deref(), action)?;
+        if let Some(social) = self.social.as_mut() {
+            let events = social.apply_step(step);
+            self.apply_social(events);
+        }
         Ok(())
     }
 
@@ -1703,12 +1706,13 @@ impl World {
             Some(actor),
             json!({"actor": actor_entity.content_id, "target": target_entity.content_id}),
         );
-        let social_events = self
-            .social
-            .as_mut()
-            .map(|social| social.record_talk(&actor_entity.content_id, &target_entity.content_id))
-            .unwrap_or_default();
-        self.apply_social(social_events);
+        if let Some(social) = self.social.as_ref() {
+            let step = social.plan_talk(&actor_entity.content_id, &target_entity.content_id);
+            if let Some(social) = self.social.as_mut() {
+                let events = social.apply_step(step);
+                self.apply_social(events);
+            }
+        }
 
         if let Some(dialogue_id) = &target_entity.dialogue {
             if let Some(dialogue) = self.narrative.dialogue(dialogue_id) {

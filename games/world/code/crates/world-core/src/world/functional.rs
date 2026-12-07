@@ -902,9 +902,12 @@ pub fn apply_plan(world: &mut World, plan: Plan) {
                 }
             }
             PatchOp::AdjustFactionTrust { faction, delta } => {
-                if let Some(social) = world.social.as_mut() {
-                    if let Ok(events) = social.adjust_faction_trust(&faction, delta) {
-                        world.apply_social(events);
+                if let Some(social) = world.social.as_ref() {
+                    if let Ok(step) = social.plan_faction_trust(&faction, delta) {
+                        if let Some(social) = world.social.as_mut() {
+                            let events = social.apply_step(step);
+                            world.apply_social(events);
+                        }
                     }
                 }
             }

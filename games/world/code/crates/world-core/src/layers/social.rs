@@ -39,6 +39,11 @@ pub enum SocialEvent {
     Faction { faction: String, trust: i32 },
 }
 
+pub(crate) struct SocialStep {
+    pub state: SocialSnapshot,
+    pub events: Vec<SocialEvent>,
+}
+
 pub(crate) struct Social {
     pub(crate) state: SocialSnapshot,
 }
@@ -80,6 +85,51 @@ impl Social {
                 reputation,
             },
         }
+    }
+
+    /// Pure planning: clone the social state, apply the action to the clone.
+    pub fn plan_action(
+        &self,
+        actor_id: &str,
+        target_id: Option<&str>,
+        action: &str,
+    ) -> Result<SocialStep, String> {
+        let mut shadow = Social {
+            state: self.state.clone(),
+        };
+        let events = shadow.apply_action(actor_id, target_id, action)?;
+        Ok(SocialStep {
+            state: shadow.state,
+            events,
+        })
+    }
+
+    pub fn plan_talk(&self, actor_id: &str, target_id: &str) -> SocialStep {
+        let mut shadow = Social {
+            state: self.state.clone(),
+        };
+        let events = shadow.record_talk(actor_id, target_id);
+        SocialStep {
+            state: shadow.state,
+            events,
+        }
+    }
+
+    pub fn plan_faction_trust(&self, faction_id: &str, delta: i32) -> Result<SocialStep, String> {
+        let mut shadow = Social {
+            state: self.state.clone(),
+        };
+        let events = shadow.adjust_faction_trust(faction_id, delta)?;
+        Ok(SocialStep {
+            state: shadow.state,
+            events,
+        })
+    }
+
+    /// Apply a planned L4 step and return its events for the shell.
+    pub fn apply_step(&mut self, step: SocialStep) -> Vec<SocialEvent> {
+        self.state = step.state;
+        step.events
     }
 
     /// Record a conversation; deterministic and content-id keyed.
@@ -217,5 +267,55 @@ pub fn event_json(event: &SocialEvent) -> (&'static str, Value) {
 impl Social {
     pub fn from_snapshot(state: SocialSnapshot) -> Self {
         Self { state }
+    }
+}
+
+#[cfg(test)]
+mod planning_tests {
+    use super::*;
+
+    fn snapshot() -> SocialSnapshot {
+        let mut factions = BTreeMap::new();
+        factions.insert(
+            "faction.test".to_string(),
+            FactionState {
+                name: "Test".to_string(),
+                color: "#fff".to_string(),
+                members: BTreeSet::new(),
+                trust: 10,
+            },
+        );
+        SocialSnapshot {
+            factions,
+            relationships: BTreeMap::new(),
+            reputation: BTreeMap::new(),
+        }
+    }
+
+    #[test]
+    fn plan_action_does_not_mutate_live_social() {
+        let social = Social::from_snapshot(snapshot());
+        let before = social.snapshot();
+        let step = social
+            .plan_action("a", Some("b"), "support")
+            .expect("valid action");
+        assert_eq!(
+            social.snapshot().relationships.len(),
+            before.relationships.len()
+        );
+        assert_eq!(social.snapshot().reputation, before.reputation);
+        assert!(!step.events.is_empty());
+    }
+
+    #[test]
+    fn plan_faction_trust_is_pure_and_apply_commits() {
+        let mut social = Social::from_snapshot(snapshot());
+        let step = social
+            .plan_faction_trust("faction.test", 5)
+            .expect("faction exists");
+        assert_eq!(social.snapshot().factions["faction.test"].trust, 10);
+        let events = social.apply_step(step);
+        assert_eq!(social.snapshot().factions["faction.test"].trust, 15);
+        assert!(!events.is_empty());
     }
 }

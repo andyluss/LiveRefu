@@ -8,6 +8,7 @@
 ## [未发布]
 
 ### 新增
+- **L4 Social 规划**：`plan_action/plan_talk/plan_faction_trust` + `apply_step`；Talk/Social/Trust 路径统一 plan→apply；补纯函数测试。
 - **L2 日程规划**：`Agency::plan_changes` 纯计算 + World 应用；`tick_once` 拆为命令/L0/L2/L5/L3 显式阶段。
 - **L0 移动规划**：`Spacetime::plan_movement` 只读计算位置与 path，`apply_movement_step` 提交；World 改为 plan→apply；补纯函数测试。
 - **L5 函数式步骤**：`Systems::plan_update` 纯计算、`apply_step` 提交，World 改为规划→应用→发事件；补纯函数测试。
