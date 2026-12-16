@@ -1,0 +1,197 @@
+<!-- 由 docs/html/build_knowledge_html.py 从 ../../附录_血肉朋克卷/03_美学与视觉.md 生成；不要手改。 -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>03 美学与视觉</title>
+<meta name="description" content="关键词：血肉建筑；手术；器官独立；肉感；潮湿；生物机械；身体作为界面；身体作为文本">
+<script>
+(function () {
+  var KEY = 'lrds-theme';
+  var mql = window.matchMedia('(prefers-color-scheme: dark)');
+  var choice = 'system';
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved === 'system' || saved === 'light' || saved === 'dark') choice = saved;
+  } catch (e) {}
+  function apply() {
+    var mode = choice === 'system' ? (mql.matches ? 'dark' : 'light') : choice;
+    document.documentElement.dataset.theme = mode;
+    document.documentElement.dataset.themeChoice = choice;
+    document.documentElement.classList.add('js');
+  }
+  function onSystemChange() {
+    if (document.documentElement.dataset.themeChoice === 'system') {
+      document.documentElement.dataset.theme = mql.matches ? 'dark' : 'light';
+    }
+  }
+  apply();
+  try { mql.addEventListener('change', onSystemChange); }
+  catch (e) { try { mql.addListener(onSystemChange); } catch (e2) {} }
+})();
+</script>
+<link rel="stylesheet" href="../../../html/assets/style.css">
+<script defer src="../../../html/assets/theme.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到正文</a>
+<div class="app">
+<aside class="sidebar">
+<a class="brand" href="../index.html"><span class="brand-kicker">LiveRefu · knowledge</span><span class="brand-title">复古未来主义论文集</span><span class="brand-sub">知识库 · HTML 阅读版</span></a><nav class="nav"><div class="nav-group"><h2>总览</h2><a href="../index.html">文集总览</a><a href="../README.html">卷首 README</a></div><details class="nav-group"><summary><span>主卷</span><span class="nav-count">21</span></summary><div class="nav-links"><a href="../00_总论_未来的考古学与全卷地图.html">总论</a><a href="../01_理论篇_怀旧乡愁与未来的遗产化.html">理论篇</a><a href="../02_远古篇_飞天永生与自动人偶_神话中的原初未来.html">远古篇</a><a href="../03_古典篇_异地乌托邦_从理想国到太阳城与大同.html">古典篇</a><a href="../04_近代篇_进步的世纪_启蒙与工业时代的未来雏形.html">近代篇</a><a href="../05_奠基篇_凡尔纳与威尔斯_未来小说的制度化.html">奠基篇</a><a href="../06_机器篇_速度与钢骨_未来主义与装饰艺术的机器乌托邦.html">机器篇</a><a href="../07_战间篇_柴油朋克_天空舰队冒险家与明日世界.html">战间篇</a><a href="../08_原子篇_原子朋克_幸福原子与镀铬郊区.html">原子篇</a><a href="../09_太空篇_太空时代_Googie射线枪哥特与明日世界.html">太空篇</a><a href="../10_红旗篇_红星照耀的未来_社会主义复古未来主义.html">红旗篇</a><a href="../11_中国篇_新中国未来_晚清到千禧年的中国未来想象.html">中国篇</a><a href="../12_谱系篇_朋克宇宙学_从时钟朋克到磁带未来主义.html">谱系篇</a><a href="../13_蒸汽篇_蒸汽朋克_铜与汽的维多利亚回望.html">蒸汽篇</a><a href="../14_磁带篇_磁带未来主义_模拟接口的暖未来.html">磁带篇</a><a href="../15_赛博篇_赛博朋克_近未来的腐坏与它自己的乡愁.html">赛博篇</a><a href="../16_末日篇_被取消的未来_复古末日与废墟乡愁.html">末日篇</a><a href="../17_蒸汽波篇_蒸汽波与合成波_时代错置的听觉乡愁.html">蒸汽波篇</a><a href="../18_千禧篇_Y2K与FrutigerAero_千禧互联网美学.html">千禧篇</a><a href="../19_多元篇_非洲未来主义与丝绸朋克_文化星丛.html">多元篇</a><a href="../20_结语与附录_未来年表与术语对照.html">结语与附录</a></div></details><details class="nav-group"><summary><span>附录</span><span class="nav-count">9</span></summary><div class="nav-links"><a href="../附录_NASA朋克卷/index.html">NASA朋克</a><a href="../附录_千禧美学卷/index.html">千禧美学</a><a href="../附录_原子朋克卷/index.html">原子朋克</a><a href="../附录_太阳朋克卷/index.html">太阳朋克</a><a href="../附录_柴油朋克卷/index.html">柴油朋克</a><a href="../附录_生物朋克卷/index.html">生物朋克</a><a href="../附录_蒸汽朋克卷/index.html">蒸汽朋克</a><a href="index.html">血肉朋克</a><a href="../附录_赛博朋克卷/index.html">赛博朋克</a></div></details><details class="nav-group" open><summary><span>血肉朋克</span><span class="nav-count">10</span></summary><div class="nav-links"><a href="index.html">附录卷</a><a href="00_对读篇_血肉朋克与复古未来主义.html">00 对读篇</a><a href="01_定义与谱系.html">01 定义与谱系</a><a href="02_历史年表.html">02 历史年表</a><a href="03_美学与视觉.html" aria-current="page">03 美学与视觉</a><a href="04_思想政治与批评.html">04 思想政治与批评</a><a href="05_作品与媒介.html">05 作品与媒介</a><a href="06_中文语境.html">06 中文语境</a><a href="07_批评与争议.html">07 批评与争议</a><a href="08_资料库.html">08 资料库</a></div></details><details class="nav-group"><summary><span>参考</span><span class="nav-count">1</span></summary><div class="nav-links"><a href="../全卷总索引与字数统计.html">《复古未来主义论文集》全卷总索引与…</a></div></details></nav>
+<div class="sidebar-foot">
+<p>知识库 HTML 阅读版。<br>样式与脚本复用 <code>docs/html/</code>。</p>
+<p><a href="../../附录_血肉朋克卷/03_美学与视觉.md">查看源 Markdown</a></p>
+</div>
+</aside>
+<div class="main">
+<header class="topbar">
+<div class="topbar-left"><span class="topbar-kicker">retro-futurism</span><span class="topbar-title">03 美学与视觉</span></div>
+<div class="theme-switch" role="group" aria-label="主题"><button type="button" data-theme-choice="system" aria-pressed="true">系统</button><button type="button" data-theme-choice="light" aria-pressed="false">浅色</button><button type="button" data-theme-choice="dark" aria-pressed="false">深色</button></div>
+</header>
+<main id="content" class="content">
+<details class="toc" open><summary>本页目录</summary><ul class="toc-list"><li class=""><a href="#一八个视觉簇">一、八个视觉簇</a></li><li class=""><a href="#二视觉语法">二、视觉语法</a></li><li class=""><a href="#三与生物朋克赛博朋克的视觉分野">三、与生物朋克、赛博朋克的视觉分野</a></li><li class=""><a href="#四没有年代与1980-年代的年代">四、&quot;没有年代&quot;与&quot;1980 年代的年代&quot;</a></li><li class=""><a href="#五两个极点低技术血肉与高技术血肉">五、两个极点：低技术血肉与高技术血肉</a></li><li class=""><a href="#六小结">六、小结</a></li></ul></details>
+<article class="prose">
+<h1 id="03-美学与视觉">03 美学与视觉</h1>
+<blockquote>
+<p>关键词：血肉建筑；手术；器官独立；肉感；潮湿；生物机械；身体作为界面；身体作为文本</p>
+<p>摘要：本篇整理血肉朋克的视觉语汇：以血肉建筑、手术/嫁接、器官独立与增殖、肉感/潮湿、肉/屠宰、宗教/哥特、生物机械、身体作为界面/文本等簇为核心；并与生物朋克、赛博朋克的视觉分野作对照。最后指出：血肉朋克看似"没有年代"，其实它的视觉档案高度集中在 1970—80 年代的身体恐怖。</p>
+</blockquote>
+<hr />
+<h2 id="一八个视觉簇">一、八个视觉簇</h2>
+<p>血肉朋克没有统一的风格清单，但有几组稳定的视觉语汇（本卷归纳，开放修订）：</p>
+<ol type="1">
+<li><p><strong>血肉建筑（flesh architecture）</strong> 建筑不是钢筋水泥，而是肌肉、骨骼、皮肤、器官：门像括约肌，走廊像食道，地板像肉膜，灯像眼球。《蔑视》（Scorn，2022）是典型：墙、门、机关、武器都由血肉与骨骼构成；吉格尔与贝克辛斯基的绘画提供了"生物机械/有机建筑"的视觉祖先。其核心不是"血腥"，而是<strong>建筑像活体、活体像建筑</strong>。</p></li>
+<li><p><strong>手术与嫁接（surgery / grafting）</strong> 手术刀、缝合线、移植、缝合、拼接；身体被切开、重组、延长、替换。柯南伯格的电影（《变蝇人》《录影带谋杀案》《感官游戏》）把"手术"变成"媒介"；身体艺术家（ORLAN、斯特拉克）把"手术"变成"作品"。<strong>身体是可塑的材料，手术是创作的行为。</strong></p></li>
+<li><p><strong>器官独立与增殖（organ independence / proliferation）</strong> 中文互联网的"血肉朋克"定义特别强调这点：眼球、毛发、皮肤可以脱离整体独立存活，形成群聚；血肉可以无限生长、延伸、膨胀。这种"器官独立"把身体从"整体"变成"殖民地/生态"，把"人"变成"一堆可以各自生存的组织"。</p></li>
+<li><p><strong>肉感与潮湿（wetness / abjection）</strong> 皮肤、黏膜、血、黏液、体液；"湿"是血肉朋克的基本质感——它既不干燥，也不干净。朱莉娅·克里斯蒂娃（Julia Kristeva）的"卑贱"（abjection）概念常被用来解释"身体边界被打破"时的不适：血、伤口、尸体、分泌物，都是"我"的边界在融化。<strong>血肉朋克的恶心，是"身体不再是身体"的恶心。</strong></p></li>
+<li><p><strong>肉与屠宰（meat / butcher）</strong> 肉铺、屠宰场、大块肉、脂肪、骨头、血水；身体被当成"肉"来称重、切分、出售、食用。巴斯特里卡《鲜肉》（Tender Is the Flesh，2017）把"人肉"写成商品；莱西《肉》（Meat，2008）把"屠宰"写成工业。<strong>这里的关键词是"商品"：身体不是神圣的，是可称重的。</strong></p></li>
+<li><p><strong>宗教与哥特（flesh cathedral）</strong> 《养鬼吃人》（Hellraiser）把痛苦、肉体与宗教仪式混在一起；"血肉教堂""肉体十字架""伤痕圣痕"；身体是祭坛，痛苦是祈祷，伤痕是经文。哥特的废墟与宗教图像给血肉朋克一个"神圣"的维度：<strong>血肉不仅是材料，也是受难/救赎的场所。</strong></p></li>
+<li><p><strong>生物机械（biomechanical）</strong> 吉格尔的"生物机械"是骨头、管道、器官与机械的混合：机器像器官，器官像机器。它严格说不完全是"血肉朋克"（因为有机械），但它是血肉朋克"血肉建筑"的重要祖先。<strong>它把"未来"从"纯机器"拉向"机器与肉的合体"。</strong></p></li>
+<li><p><strong>身体作为界面/文本（body as interface / text）</strong> 《录影带谋杀案》把电视/录像带嵌入身体；《感官游戏》把游戏控制器做成生物器官；《未来罪行》把器官改造做成表演；卡夫卡《在流放地》让机器把刑罚"写"在身体上。身体成为屏幕、控制器、书写面。<strong>血肉朋克不只是"肉"，也是"肉作为媒介"。</strong></p></li>
+</ol>
+<h2 id="二视觉语法">二、视觉语法</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>血肉朋克的常用做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>色彩</td>
+<td>红、粉、棕、胆汁绿、骨白；"肉色"与"血红"的对照</td>
+</tr>
+<tr>
+<td>光线</td>
+<td>潮湿、低照度、反光；像在看伤口/内脏</td>
+</tr>
+<tr>
+<td>材质</td>
+<td>皮肤、肌肉、黏膜、脂肪、骨骼；"湿"高光</td>
+</tr>
+<tr>
+<td>声音</td>
+<td>黏液、呼吸、心跳、撕裂、蠕动；声音比画面更令人不适</td>
+</tr>
+<tr>
+<td>镜头</td>
+<td>特写、微距、内部视角；把人放进"体内"</td>
+</tr>
+<tr>
+<td>运动</td>
+<td>生长、蠕动、膨胀、收缩、愈合；像活物一样"呼吸"</td>
+</tr>
+<tr>
+<td>空间</td>
+<td>身体是建筑，建筑是身体；"体内/体外"边界消失</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="三与生物朋克赛博朋克的视觉分野">三、与生物朋克、赛博朋克的视觉分野</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>血肉朋克</th>
+<th>生物朋克</th>
+<th>赛博朋克</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>材料</td>
+<td>肉、骨、皮、器官</td>
+<td>基因、细胞、湿件</td>
+<td>金属、硅、义体、网络</td>
+</tr>
+<tr>
+<td>表面</td>
+<td>湿、软、脏、有机</td>
+<td>洁净、实验室、有机</td>
+<td>干燥、镀铬、霓虹</td>
+</tr>
+<tr>
+<td>建筑</td>
+<td>血肉建筑</td>
+<td>培养皿/温室/生物穹顶</td>
+<td>摩天楼/城寨/霓虹</td>
+</tr>
+<tr>
+<td>技术</td>
+<td>手术、嫁接、培育</td>
+<td>基因工程、克隆</td>
+<td>控制论、人工智能</td>
+</tr>
+<tr>
+<td>恐惧</td>
+<td>身体失控/被改写</td>
+<td>生命被编码/被设计</td>
+<td>系统控制/被替代</td>
+</tr>
+<tr>
+<td>代表</td>
+<td>《蔑视》《变蝇人》《养鬼吃人》</td>
+<td>《千钧一发》《生化奇兵》</td>
+<td>《银翼杀手》《神经漫游者》</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="四没有年代与1980-年代的年代">四、"没有年代"与"1980 年代的年代"</h2>
+<p>血肉朋克常常被认为"没有年代"：肉看起来永远如此。但它的视觉档案高度集中在 1970—80 年代：</p>
+<ul>
+<li>《变蝇人》（1986）、《录影带谋杀案》（1983）、《怪形》（1982）、《养鬼吃人》（1987）；</li>
+<li>技法上：实体特效（prosthetics）、乳胶、模型、逐格动画；这些"旧技术"的质感，恰恰是今天"血肉朋克"怀旧的一部分。</li>
+</ul>
+<p>所以在 2020 年代，血肉朋克既"没有年代"，又"很有年代"：它看起来像"永远的身体"，但它的质感、光影、特效，都是 1980 年代身体恐怖的遗产。<strong>它是"身体恐怖"的复古未来：把 1980 年代的"肉"重新装进 2020 年代的"血肉建筑"。</strong></p>
+<h2 id="五两个极点低技术血肉与高技术血肉">五、两个极点：低技术血肉与高技术血肉</h2>
+<p>血肉朋克在视觉上有两个极点：</p>
+<ul>
+<li><strong>低技术血肉</strong>：手术刀、屠宰场、缝合线、培养皿、废土；身体是"原始材料"；</li>
+<li><strong>高技术血肉</strong>：血肉建筑、生物机关、意识转移、活体城市；身体是"未来的技术"。</li>
+</ul>
+<p>这两个极点看似矛盾，其实共享同一个核心：<strong>身体是唯一的材料/技术。</strong> 低技术血肉强调"原始"，高技术血肉强调"未来"；一个说"我们回不去了"，一个说"我们只能从肉身出发"。</p>
+<h2 id="六小结">六、小结</h2>
+<ul>
+<li><strong>血肉朋克的视觉核心是"血肉建筑"</strong>：建筑像身体，身体像建筑；</li>
+<li><strong>它的关键动作是"手术/嫁接/增殖"</strong>：身体被切开、重组、无限生长；</li>
+<li><strong>它的情绪是"恶心/恐怖/崇高"</strong>：由克里斯蒂娃的"卑贱"、身体的边界失控而来；</li>
+<li><strong>它的时代脸是"1980 年代身体恐怖"</strong>：虽然看起来"没有年代"，但它的质感、特效、光影都属于那个年代；</li>
+<li><strong>它有两个极点</strong>：低技术血肉与高技术血肉，共同指向"身体是唯一的材料/技术"。</li>
+</ul>
+<p>一句话：<strong>血肉朋克的美学不是"血腥"，而是"身体作为建筑、作为媒介、作为材料"；它的恐怖来自"边界消失"，它的美来自"肉体成为世界"。</strong></p>
+<p>（本篇完）</p>
+
+</article>
+<nav class="pager" aria-label="上一篇 / 下一篇"><a class="prev" href="02_历史年表.html"><span class="dir">prev</span><span class="label">02 历史年表</span></a><a class="next" href="04_思想政治与批评.html"><span class="dir">next</span><span class="label">04 思想政治与批评</span></a></nav>
+</main>
+<footer class="page-foot">
+<span>LiveRefu · 复古未来主义文集 · 生成于 2026-11-04</span>
+<span><a href="../index.html">总览</a> · <a href="../../附录_血肉朋克卷/03_美学与视觉.md">源 Markdown</a></span>
+</footer>
+</div>
+</div>
+</body>
+</html>

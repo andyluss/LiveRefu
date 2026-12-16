@@ -1,0 +1,131 @@
+<!-- 由 docs/html/build_knowledge_html.py 从 ../../附录_血肉朋克卷/08_资料库.md 生成；不要手改。 -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>08 资料库</title>
+<meta name="description" content="关键词：资料；链接；文献；检索词；存目">
+<script>
+(function () {
+  var KEY = 'lrds-theme';
+  var mql = window.matchMedia('(prefers-color-scheme: dark)');
+  var choice = 'system';
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved === 'system' || saved === 'light' || saved === 'dark') choice = saved;
+  } catch (e) {}
+  function apply() {
+    var mode = choice === 'system' ? (mql.matches ? 'dark' : 'light') : choice;
+    document.documentElement.dataset.theme = mode;
+    document.documentElement.dataset.themeChoice = choice;
+    document.documentElement.classList.add('js');
+  }
+  function onSystemChange() {
+    if (document.documentElement.dataset.themeChoice === 'system') {
+      document.documentElement.dataset.theme = mql.matches ? 'dark' : 'light';
+    }
+  }
+  apply();
+  try { mql.addEventListener('change', onSystemChange); }
+  catch (e) { try { mql.addListener(onSystemChange); } catch (e2) {} }
+})();
+</script>
+<link rel="stylesheet" href="../../../html/assets/style.css">
+<script defer src="../../../html/assets/theme.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到正文</a>
+<div class="app">
+<aside class="sidebar">
+<a class="brand" href="../index.html"><span class="brand-kicker">LiveRefu · knowledge</span><span class="brand-title">复古未来主义论文集</span><span class="brand-sub">知识库 · HTML 阅读版</span></a><nav class="nav"><div class="nav-group"><h2>总览</h2><a href="../index.html">文集总览</a><a href="../README.html">卷首 README</a></div><details class="nav-group"><summary><span>主卷</span><span class="nav-count">21</span></summary><div class="nav-links"><a href="../00_总论_未来的考古学与全卷地图.html">总论</a><a href="../01_理论篇_怀旧乡愁与未来的遗产化.html">理论篇</a><a href="../02_远古篇_飞天永生与自动人偶_神话中的原初未来.html">远古篇</a><a href="../03_古典篇_异地乌托邦_从理想国到太阳城与大同.html">古典篇</a><a href="../04_近代篇_进步的世纪_启蒙与工业时代的未来雏形.html">近代篇</a><a href="../05_奠基篇_凡尔纳与威尔斯_未来小说的制度化.html">奠基篇</a><a href="../06_机器篇_速度与钢骨_未来主义与装饰艺术的机器乌托邦.html">机器篇</a><a href="../07_战间篇_柴油朋克_天空舰队冒险家与明日世界.html">战间篇</a><a href="../08_原子篇_原子朋克_幸福原子与镀铬郊区.html">原子篇</a><a href="../09_太空篇_太空时代_Googie射线枪哥特与明日世界.html">太空篇</a><a href="../10_红旗篇_红星照耀的未来_社会主义复古未来主义.html">红旗篇</a><a href="../11_中国篇_新中国未来_晚清到千禧年的中国未来想象.html">中国篇</a><a href="../12_谱系篇_朋克宇宙学_从时钟朋克到磁带未来主义.html">谱系篇</a><a href="../13_蒸汽篇_蒸汽朋克_铜与汽的维多利亚回望.html">蒸汽篇</a><a href="../14_磁带篇_磁带未来主义_模拟接口的暖未来.html">磁带篇</a><a href="../15_赛博篇_赛博朋克_近未来的腐坏与它自己的乡愁.html">赛博篇</a><a href="../16_末日篇_被取消的未来_复古末日与废墟乡愁.html">末日篇</a><a href="../17_蒸汽波篇_蒸汽波与合成波_时代错置的听觉乡愁.html">蒸汽波篇</a><a href="../18_千禧篇_Y2K与FrutigerAero_千禧互联网美学.html">千禧篇</a><a href="../19_多元篇_非洲未来主义与丝绸朋克_文化星丛.html">多元篇</a><a href="../20_结语与附录_未来年表与术语对照.html">结语与附录</a></div></details><details class="nav-group"><summary><span>附录</span><span class="nav-count">9</span></summary><div class="nav-links"><a href="../附录_NASA朋克卷/index.html">NASA朋克</a><a href="../附录_千禧美学卷/index.html">千禧美学</a><a href="../附录_原子朋克卷/index.html">原子朋克</a><a href="../附录_太阳朋克卷/index.html">太阳朋克</a><a href="../附录_柴油朋克卷/index.html">柴油朋克</a><a href="../附录_生物朋克卷/index.html">生物朋克</a><a href="../附录_蒸汽朋克卷/index.html">蒸汽朋克</a><a href="index.html">血肉朋克</a><a href="../附录_赛博朋克卷/index.html">赛博朋克</a></div></details><details class="nav-group" open><summary><span>血肉朋克</span><span class="nav-count">10</span></summary><div class="nav-links"><a href="index.html">附录卷</a><a href="00_对读篇_血肉朋克与复古未来主义.html">00 对读篇</a><a href="01_定义与谱系.html">01 定义与谱系</a><a href="02_历史年表.html">02 历史年表</a><a href="03_美学与视觉.html">03 美学与视觉</a><a href="04_思想政治与批评.html">04 思想政治与批评</a><a href="05_作品与媒介.html">05 作品与媒介</a><a href="06_中文语境.html">06 中文语境</a><a href="07_批评与争议.html">07 批评与争议</a><a href="08_资料库.html" aria-current="page">08 资料库</a></div></details><details class="nav-group"><summary><span>参考</span><span class="nav-count">1</span></summary><div class="nav-links"><a href="../全卷总索引与字数统计.html">《复古未来主义论文集》全卷总索引与…</a></div></details></nav>
+<div class="sidebar-foot">
+<p>知识库 HTML 阅读版。<br>样式与脚本复用 <code>docs/html/</code>。</p>
+<p><a href="../../附录_血肉朋克卷/08_资料库.md">查看源 Markdown</a></p>
+</div>
+</aside>
+<div class="main">
+<header class="topbar">
+<div class="topbar-left"><span class="topbar-kicker">retro-futurism</span><span class="topbar-title">08 资料库</span></div>
+<div class="theme-switch" role="group" aria-label="主题"><button type="button" data-theme-choice="system" aria-pressed="true">系统</button><button type="button" data-theme-choice="light" aria-pressed="false">浅色</button><button type="button" data-theme-choice="dark" aria-pressed="false">深色</button></div>
+</header>
+<main id="content" class="content">
+<details class="toc" open><summary>本页目录</summary><ul class="toc-list"><li class=""><a href="#一本卷主要参考">一、本卷主要参考</a></li><li class="sub"><a href="#中文网络与游戏评论">中文网络与游戏评论</a></li><li class="sub"><a href="#英文艺术写作与百科">英文艺术写作与百科</a></li><li class="sub"><a href="#理论与批评存目">理论与批评（存目）</a></li><li class=""><a href="#二检索词">二、检索词</a></li><li class=""><a href="#三相关卷">三、相关卷</a></li><li class=""><a href="#四使用说明">四、使用说明</a></li></ul></details>
+<article class="prose">
+<h1 id="08-资料库">08 资料库</h1>
+<blockquote>
+<p>关键词：资料；链接；文献；检索词；存目</p>
+<p>摘要：本篇列出本卷的主要参考：中文"血肉朋克"定义与游戏评论、英文 "Fleshpunk" 艺术写作、身体恐怖/生物朋克/血腥朋克的百科与理论文献；并给出中英文检索词。凡命名、年份、归类不确定处，均按"存疑/工作概念"处理。</p>
+</blockquote>
+<hr />
+<h2 id="一本卷主要参考">一、本卷主要参考</h2>
+<h3 id="中文网络与游戏评论">中文网络与游戏评论</h3>
+<ul>
+<li>知乎专栏《血肉朋克》：中文互联网较早、也最常被引用的"血肉朋克"定义之一；把它写成"生物朋克的低端原始对立流派"，强调低技术条件、器官独立、无限生长（<a href="https://zhuanlan.zhihu.com/p/20269441">链接</a>）。</li>
+<li>17173《血肉朋克？生殖崇拜？这款奇葩游戏究竟要表达个啥？》：以《蔑视》（Scorn）为中心的中文评论（<a href="https://news.17173.com/content/10122026/100510169.shtml">链接</a>）。</li>
+<li>游民星空《〈蔑视〉：欢迎来到血肉朋克的末世》：以"血肉朋克/血肉科技"形容《蔑视》的美术（<a href="https://ku.gamersky.com/review/activity/611121">链接</a>）。</li>
+<li>头条《在血肉的熔炉中孑孓而行：小评〈蔑视〉》：把"血肉朋克"作为一种视觉/文化来讨论（<a href="https://www.toutiao.com/article/7154733841666540047/">链接</a>）。</li>
+<li>网络小说《大反派也有春天2》第 1148/1149 章：网络小说把"血肉朋克"当作"生化朋克"的对立流派来使用；仅作"网文用法示例"，非学术来源（<a href="https://book.qq.com/book-read/41987311/1149">链接</a>）。</li>
+</ul>
+<h3 id="英文艺术写作与百科">英文艺术写作与百科</h3>
+<ul>
+<li>Jazmina Cininas, <em>Fleshpunk</em>（艺术写作/PDF）：以身体、脆弱、伤口、动物性为材料的"fleshpunk"艺术语境（<a href="http://www.jazminacininas.com/uploads/3/9/2/3/39234731/fleshpunk.pdf">链接</a>）。</li>
+<li><a href="https://en.wikipedia.org/wiki/Body_horror">Wikipedia: Body horror</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Biopunk">Wikipedia: Biopunk</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Splatterpunk">Wikipedia: Splatterpunk</a></li>
+<li><a href="https://en.wikipedia.org/wiki/H._R._Giger">Wikipedia: H. R. Giger</a></li>
+<li><a href="https://en.wikipedia.org/wiki/David_Cronenberg">Wikipedia: David Cronenberg</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Clive_Barker">Wikipedia: Clive Barker</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Scorn_(video_game)">Wikipedia: Scorn (video game)</a></li>
+</ul>
+<h3 id="理论与批评存目">理论与批评（存目）</h3>
+<ul>
+<li>Julia Kristeva, <em>Powers of Horror: An Essay on Abjection</em>（1980/1982）："卑贱/abjection"与身体边界。</li>
+<li>Elaine Scarry, <em>The Body in Pain</em>（1985）：疼痛、身体与世界。</li>
+<li>Barbara Creed, <em>The Monstrous-Feminine</em>（1993）：恐怖片中的"怪物女性"。</li>
+<li>Judith Halberstam, <em>Skin Shows</em>（1995）：身体、皮肤、恐怖与身份。</li>
+<li>Michel Foucault, <em>Discipline and Punish</em>（1975）与 <em>The History of Sexuality</em>（1976）：身体、权力、生命政治。</li>
+<li>Bryan S. Turner, <em>The Body and Society</em>（1984）：身体与社会理论。</li>
+<li>Xavier Aldana Reyes, <em>Body Gothic</em>（2014）：身体恐怖/哥特。</li>
+<li>Sally O'Reilly, <em>The Body in Contemporary Art</em>（2009）：当代艺术中的身体。</li>
+</ul>
+<blockquote>
+<p>以上理论著作并非"血肉朋克"的专用理论，而是"身体/恐怖/权力"研究常被借用的框架；引用时请注意语境差异。</p>
+</blockquote>
+<h2 id="二检索词">二、检索词</h2>
+<ul>
+<li>英文：<code>fleshpunk</code>、<code>body horror</code>、<code>biopunk</code>、<code>splatterpunk</code>、<code>flesh architecture</code>、<code>body modification art</code>、<code>abjection</code>、<code>monstrous feminine</code>、<code>flesh horror</code></li>
+<li>中文：<code>血肉朋克</code>、<code>血肉建筑</code>、<code>血肉科技</code>、<code>血肉恐怖</code>、<code>生物朋克</code>、<code>生化朋克</code>、<code>身体恐怖</code>、<code>肉体恐怖</code>、<code>血腥朋克</code></li>
+</ul>
+<h2 id="三相关卷">三、相关卷</h2>
+<ul>
+<li><a href="../00_总论_未来的考古学与全卷地图.html">主卷 00 总论：未来的考古学</a></li>
+<li><a href="../01_理论篇_怀旧乡愁与未来的遗产化.html">主卷 01 理论篇：怀旧、乡愁与未来的遗产化</a></li>
+<li><a href="../附录_生物朋克卷/index.html">生物朋克卷</a></li>
+<li><a href="../../../starcraft/复古未来篇/README.md">星际争霸研究·复古未来篇</a></li>
+<li><a href="../../../starcraft/复古未来篇/07_异虫与血肉朋克_两种血肉未来.md">星际争霸·异虫与血肉朋克</a></li>
+</ul>
+<h2 id="四使用说明">四、使用说明</h2>
+<ul>
+<li><strong>"血肉朋克"不是一个已定型的文类</strong>：本卷把它当作"工作概念/美学家族"，不把网络定义当作学术结论；</li>
+<li><strong>中文与英文的"血肉朋克"不完全同义</strong>：中文偏"低技术/视觉/游戏"，英文艺术语境偏"身体/脆弱/艺术"；</li>
+<li><strong>年份与归类有争议</strong>：引用时按"约/一般认为/存疑"处理；</li>
+<li><strong>不要把虚构当现实</strong>：作品中的"身体改造/手术/自残"是虚构/艺术表达，不是现实建议。</li>
+</ul>
+<blockquote>
+<p>检索日期：2026-12-16。外部链接仅作资料索引；正文中的解释、比较与推断属本卷写作，不代表任何"血肉朋克流派"的官方立场。</p>
+</blockquote>
+<p>（本篇完）</p>
+
+</article>
+<nav class="pager" aria-label="上一篇 / 下一篇"><a class="prev" href="07_批评与争议.html"><span class="dir">prev</span><span class="label">07 批评与争议</span></a></nav>
+</main>
+<footer class="page-foot">
+<span>LiveRefu · 复古未来主义文集 · 生成于 2026-11-04</span>
+<span><a href="../index.html">总览</a> · <a href="../../附录_血肉朋克卷/08_资料库.md">源 Markdown</a></span>
+</footer>
+</div>
+</div>
+</body>
+</html>

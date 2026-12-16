@@ -1,0 +1,202 @@
+<!-- 由 docs/html/build_knowledge_html.py 从 ../../附录_血肉朋克卷/01_定义与谱系.md 生成；不要手改。 -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>01 定义与谱系</title>
+<meta name="description" content="关键词：血肉朋克；Fleshpunk；生物朋克；身体恐怖；血腥朋克；定义；谱系">
+<script>
+(function () {
+  var KEY = 'lrds-theme';
+  var mql = window.matchMedia('(prefers-color-scheme: dark)');
+  var choice = 'system';
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved === 'system' || saved === 'light' || saved === 'dark') choice = saved;
+  } catch (e) {}
+  function apply() {
+    var mode = choice === 'system' ? (mql.matches ? 'dark' : 'light') : choice;
+    document.documentElement.dataset.theme = mode;
+    document.documentElement.dataset.themeChoice = choice;
+    document.documentElement.classList.add('js');
+  }
+  function onSystemChange() {
+    if (document.documentElement.dataset.themeChoice === 'system') {
+      document.documentElement.dataset.theme = mql.matches ? 'dark' : 'light';
+    }
+  }
+  apply();
+  try { mql.addEventListener('change', onSystemChange); }
+  catch (e) { try { mql.addListener(onSystemChange); } catch (e2) {} }
+})();
+</script>
+<link rel="stylesheet" href="../../../html/assets/style.css">
+<script defer src="../../../html/assets/theme.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#content">跳到正文</a>
+<div class="app">
+<aside class="sidebar">
+<a class="brand" href="../index.html"><span class="brand-kicker">LiveRefu · knowledge</span><span class="brand-title">复古未来主义论文集</span><span class="brand-sub">知识库 · HTML 阅读版</span></a><nav class="nav"><div class="nav-group"><h2>总览</h2><a href="../index.html">文集总览</a><a href="../README.html">卷首 README</a></div><details class="nav-group"><summary><span>主卷</span><span class="nav-count">21</span></summary><div class="nav-links"><a href="../00_总论_未来的考古学与全卷地图.html">总论</a><a href="../01_理论篇_怀旧乡愁与未来的遗产化.html">理论篇</a><a href="../02_远古篇_飞天永生与自动人偶_神话中的原初未来.html">远古篇</a><a href="../03_古典篇_异地乌托邦_从理想国到太阳城与大同.html">古典篇</a><a href="../04_近代篇_进步的世纪_启蒙与工业时代的未来雏形.html">近代篇</a><a href="../05_奠基篇_凡尔纳与威尔斯_未来小说的制度化.html">奠基篇</a><a href="../06_机器篇_速度与钢骨_未来主义与装饰艺术的机器乌托邦.html">机器篇</a><a href="../07_战间篇_柴油朋克_天空舰队冒险家与明日世界.html">战间篇</a><a href="../08_原子篇_原子朋克_幸福原子与镀铬郊区.html">原子篇</a><a href="../09_太空篇_太空时代_Googie射线枪哥特与明日世界.html">太空篇</a><a href="../10_红旗篇_红星照耀的未来_社会主义复古未来主义.html">红旗篇</a><a href="../11_中国篇_新中国未来_晚清到千禧年的中国未来想象.html">中国篇</a><a href="../12_谱系篇_朋克宇宙学_从时钟朋克到磁带未来主义.html">谱系篇</a><a href="../13_蒸汽篇_蒸汽朋克_铜与汽的维多利亚回望.html">蒸汽篇</a><a href="../14_磁带篇_磁带未来主义_模拟接口的暖未来.html">磁带篇</a><a href="../15_赛博篇_赛博朋克_近未来的腐坏与它自己的乡愁.html">赛博篇</a><a href="../16_末日篇_被取消的未来_复古末日与废墟乡愁.html">末日篇</a><a href="../17_蒸汽波篇_蒸汽波与合成波_时代错置的听觉乡愁.html">蒸汽波篇</a><a href="../18_千禧篇_Y2K与FrutigerAero_千禧互联网美学.html">千禧篇</a><a href="../19_多元篇_非洲未来主义与丝绸朋克_文化星丛.html">多元篇</a><a href="../20_结语与附录_未来年表与术语对照.html">结语与附录</a></div></details><details class="nav-group"><summary><span>附录</span><span class="nav-count">9</span></summary><div class="nav-links"><a href="../附录_NASA朋克卷/index.html">NASA朋克</a><a href="../附录_千禧美学卷/index.html">千禧美学</a><a href="../附录_原子朋克卷/index.html">原子朋克</a><a href="../附录_太阳朋克卷/index.html">太阳朋克</a><a href="../附录_柴油朋克卷/index.html">柴油朋克</a><a href="../附录_生物朋克卷/index.html">生物朋克</a><a href="../附录_蒸汽朋克卷/index.html">蒸汽朋克</a><a href="index.html">血肉朋克</a><a href="../附录_赛博朋克卷/index.html">赛博朋克</a></div></details><details class="nav-group" open><summary><span>血肉朋克</span><span class="nav-count">10</span></summary><div class="nav-links"><a href="index.html">附录卷</a><a href="00_对读篇_血肉朋克与复古未来主义.html">00 对读篇</a><a href="01_定义与谱系.html" aria-current="page">01 定义与谱系</a><a href="02_历史年表.html">02 历史年表</a><a href="03_美学与视觉.html">03 美学与视觉</a><a href="04_思想政治与批评.html">04 思想政治与批评</a><a href="05_作品与媒介.html">05 作品与媒介</a><a href="06_中文语境.html">06 中文语境</a><a href="07_批评与争议.html">07 批评与争议</a><a href="08_资料库.html">08 资料库</a></div></details><details class="nav-group"><summary><span>参考</span><span class="nav-count">1</span></summary><div class="nav-links"><a href="../全卷总索引与字数统计.html">《复古未来主义论文集》全卷总索引与…</a></div></details></nav>
+<div class="sidebar-foot">
+<p>知识库 HTML 阅读版。<br>样式与脚本复用 <code>docs/html/</code>。</p>
+<p><a href="../../附录_血肉朋克卷/01_定义与谱系.md">查看源 Markdown</a></p>
+</div>
+</aside>
+<div class="main">
+<header class="topbar">
+<div class="topbar-left"><span class="topbar-kicker">retro-futurism</span><span class="topbar-title">01 定义与谱系</span></div>
+<div class="theme-switch" role="group" aria-label="主题"><button type="button" data-theme-choice="system" aria-pressed="true">系统</button><button type="button" data-theme-choice="light" aria-pressed="false">浅色</button><button type="button" data-theme-choice="dark" aria-pressed="false">深色</button></div>
+</header>
+<main id="content" class="content">
+<details class="toc" open><summary>本页目录</summary><ul class="toc-list"><li class=""><a href="#一一个没有宣言的朋克">一、一个没有宣言的&quot;朋克&quot;</a></li><li class=""><a href="#二三种用法">二、三种用法</a></li><li class=""><a href="#三命名小史存疑">三、命名小史（存疑）</a></li><li class=""><a href="#四与相邻概念的边界">四、与相邻概念的边界</a></li><li class=""><a href="#五谱系从造人到造肉">五、谱系：从&quot;造人&quot;到&quot;造肉&quot;</a></li><li class=""><a href="#六小结">六、小结</a></li></ul></details>
+<article class="prose">
+<h1 id="01-定义与谱系">01 定义与谱系</h1>
+<blockquote>
+<p>关键词：血肉朋克；Fleshpunk；生物朋克；身体恐怖；血腥朋克；定义；谱系</p>
+<p>摘要：本篇给出"血肉朋克"的工作定义，承认它至少有三类用法（低技术血肉、血肉建筑、血肉艺术），不是已定型的文类；随后把它与生物朋克、身体恐怖、血腥朋克、赛博朋克、哥特等相邻概念划界，并沿"造人—血肉—身体"的母题史追溯它的谱系。</p>
+</blockquote>
+<hr />
+<h2 id="一一个没有宣言的朋克">一、一个没有宣言的"朋克"</h2>
+<p>"血肉朋克"（fleshpunk）不像蒸汽朋克、赛博朋克那样有相对清晰的命名时刻与作品正典。它更像是 2010 年代以后在中文互联网、游戏评论与艺术写作里流通的一个<strong>工作标签</strong>。本卷采用的工作定义是：</p>
+<blockquote>
+<p><strong>血肉朋克</strong>：以血肉、器官、骨骼、皮肤、肉、体液等身体材料为核心媒介，把身体写成建筑、机器、武器、能源或商品；以手术、培育、嫁接、增殖、融合为"技术"，以恶心、恐怖、崇高与越界为情绪的美学家族。</p>
+</blockquote>
+<p>这一定义有三个松动的部分，必须说清楚：</p>
+<ol type="1">
+<li><strong>"材料"不等于"基因"</strong>：血肉朋克的重点是"肉"本身，而不是"基因代码"；它更愿意表现切开、缝合、移植、增殖，而不是测序、编辑、克隆。</li>
+<li><strong>"技术"没有固定等级</strong>：它可以是"低技术"（手术刀、缝合线、培养皿），也可以是"高技术"（《蔑视》式的血肉建筑与意识转移）；这正是它与生物朋克的分界模糊之处。</li>
+<li><strong>"朋克"不等于"反叛"</strong>：它未必有政治宣言；"punk"在这里更像一个"边缘/亚文化/反主流"的后缀，而不是一个明确的运动。</li>
+</ol>
+<h2 id="二三种用法">二、三种用法</h2>
+<p>至少可以分出三类"血肉朋克"：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>用法</th>
+<th>来源/代表</th>
+<th>技术姿态</th>
+<th>关键词</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>低技术血肉</strong></td>
+<td>中文互联网的血肉朋克定义；部分网文；废土/后末日设定</td>
+<td>生物学、医学、药学落后；光学显微镜；身体可独立存活、增殖</td>
+<td>原始、野蛮、器官独立、无限生长</td>
+</tr>
+<tr>
+<td><strong>血肉建筑</strong></td>
+<td>游戏《蔑视》（Scorn，2022）、吉格尔/贝克辛斯基式的生物机械；《异形》一系</td>
+<td>可以是高技术：血肉建筑、生物机关、意识转移</td>
+<td>血肉科技、建筑、官僚、文明尸体</td>
+</tr>
+<tr>
+<td><strong>血肉艺术</strong></td>
+<td>英语艺术写作中的 Fleshpunk；身体艺术、活体雕塑、身体改造</td>
+<td>当代艺术/表演；不一定是"未来"</td>
+<td>脆弱、伤口、动物性、身体材料</td>
+</tr>
+</tbody>
+</table></div>
+<p>这三类用法共享"血肉作为材料"，但在"技术等级"与"时间姿态"上并不一致。本卷不强行统一它们，而是把它们当作同一个"美学家族"的三个分支。</p>
+<h2 id="三命名小史存疑">三、命名小史（存疑）</h2>
+<ul>
+<li><strong>中文"血肉朋克"</strong>：约 2010 年代出现在中文互联网；常被用来指"生物朋克"的一个"更原始、更感官、更低技术"的对立分支；在游戏评论里又被用来形容《蔑视》等"血肉建筑"作品（具体命名时刻与首创者存疑）。</li>
+<li><strong>英文 "fleshpunk"</strong>：2010 年代受到艺术写作关注，例如艺术家 Jazmina Cininas 的《Fleshpunk》一文，讨论以身体、脆弱、伤口、动物性为材料的艺术；它并不是一个像"cyberpunk"那样有宣言与选集的文学运动（命名与用法存疑）。</li>
+<li><strong>相邻词的年代</strong>：血腥朋克（splatterpunk）一词一般认为由大卫·J. 肖（David J. Schow）于 1986 年世界奇幻大会上提出；生物朋克（biopunk）一词约 1990 年代起流通；身体恐怖（body horror）作为 1970—80 年代电影批评的术语，更多是一种"情绪/类型"而非"命名运动"。</li>
+</ul>
+<h2 id="四与相邻概念的边界">四、与相邻概念的边界</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>概念</th>
+<th>核心材料</th>
+<th>技术/机制</th>
+<th>时间姿态</th>
+<th>主要情绪</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>血肉朋克</strong></td>
+<td>血肉、器官、骨骼、皮肤</td>
+<td>手术、培育、嫁接、增殖</td>
+<td>不确定：低技术/高技术/现在</td>
+<td>恶心、恐怖、崇高</td>
+</tr>
+<tr>
+<td><strong>生物朋克</strong></td>
+<td>基因、湿件、细胞</td>
+<td>基因工程、克隆、测序</td>
+<td>近未来</td>
+<td>伦理焦虑、身份焦虑</td>
+</tr>
+<tr>
+<td><strong>身体恐怖</strong></td>
+<td>身体</td>
+<td>变形、寄生、融合</td>
+<td>现在/近未来</td>
+<td>震惊、不适、恐怖</td>
+</tr>
+<tr>
+<td><strong>血腥朋克</strong></td>
+<td>血、内脏、伤口</td>
+<td>暴力、杀戮、越界</td>
+<td>1980 年代文学运动</td>
+<td>过剩、挑衅、厌恶</td>
+</tr>
+<tr>
+<td><strong>赛博朋克</strong></td>
+<td>机器、义体、网络</td>
+<td>控制论、人工智能</td>
+<td>近未来</td>
+<td>异化、孤独、系统恐惧</td>
+</tr>
+<tr>
+<td><strong>哥特</strong></td>
+<td>身体、废墟、宗教</td>
+<td>诅咒、死亡、超自然</td>
+<td>过去/现在</td>
+<td>恐惧、崇高、忧郁</td>
+</tr>
+</tbody>
+</table></div>
+<p>边界的三个要点：</p>
+<ol type="1">
+<li><strong>血肉朋克 vs 生物朋克</strong>：生物朋克是"代码"（基因工程、湿件），血肉朋克是"材料"（肉、器官、手术）；生物朋克常假设"高技术"，血肉朋克可以在"低技术"里展开，也可以把"血肉"做成"高技术"。</li>
+<li><strong>血肉朋克 vs 身体恐怖</strong>：身体恐怖是"情绪/类型"，血肉朋克是"材料/美学"；身体恐怖可以发生在机器/义体/超自然上，血肉朋克则把"肉"作为主要材料。</li>
+<li><strong>血肉朋克 vs 血腥朋克</strong>：血腥朋克是 1980 年代文学运动，以"极端的血腥/暴力/越界"为核心；血肉朋克不一定血腥，它更关注"身体作为材料/建筑/技术"。</li>
+</ol>
+<h2 id="五谱系从造人到造肉">五、谱系：从"造人"到"造肉"</h2>
+<p>血肉朋克的"祖先"不是某一个年代，而是三条母题线：</p>
+<ol type="1">
+<li><strong>造人/造物</strong>：玛丽·雪莱《弗兰肯斯坦》（1818）、威尔斯《莫罗博士的岛》（1896）、恰佩克《R.U.R.》（1920）；它们提供了"生命被制造、失控、反噬"的伦理原型。</li>
+<li><strong>变形/越界</strong>：卡夫卡《变形记》（1915）、巴塔耶《眼睛的故事》（1928）、巴勒德《碰撞》（1973）；它们把身体写成"越界"的场所。</li>
+<li><strong>身体恐怖/血肉影像</strong>：1970—80 年代的柯南伯格、巴克、卡彭特、吉格尔；1980 年代的血腥朋克；1990 年代以后游戏与电影里的"肉"美学。</li>
+</ol>
+<p>把三条线合起来，就是血肉朋克的谱系：<strong>它继承"造人"的伦理、继承"变形"的越界、继承"身体恐怖"的影像，然后把它们拼成"血肉作为材料"的美学。</strong></p>
+<h2 id="六小结">六、小结</h2>
+<ul>
+<li><strong>血肉朋克是一个"工作标签"</strong>：它至少有"低技术血肉""血肉建筑""血肉艺术"三种用法，未形成稳定文类；</li>
+<li><strong>它的核心是"材料"</strong>：血肉、器官、骨骼、皮肤，而不是基因/代码；</li>
+<li><strong>它的边界是松的</strong>：与生物朋克、身体恐怖、血腥朋克、赛博朋克、哥特都有交叠；</li>
+<li><strong>它的谱系是"造人—变形—身体恐怖"三条线</strong>：它回收的是母题，不是时代图像。</li>
+</ul>
+<p>一句话：<strong>血肉朋克不是"一种已经成型的文类"，而是"一种用肉思考未来的方式"；它的名字还在形成中，它的材料却已经很古老。</strong></p>
+<p>（本篇完）</p>
+
+</article>
+<nav class="pager" aria-label="上一篇 / 下一篇"><a class="prev" href="00_对读篇_血肉朋克与复古未来主义.html"><span class="dir">prev</span><span class="label">00 对读篇：血肉朋克与复古未来主义</span></a><a class="next" href="02_历史年表.html"><span class="dir">next</span><span class="label">02 历史年表</span></a></nav>
+</main>
+<footer class="page-foot">
+<span>LiveRefu · 复古未来主义文集 · 生成于 2026-11-04</span>
+<span><a href="../index.html">总览</a> · <a href="../../附录_血肉朋克卷/01_定义与谱系.md">源 Markdown</a></span>
+</footer>
+</div>
+</div>
+</body>
+</html>
