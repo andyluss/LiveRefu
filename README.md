@@ -1,7 +1,7 @@
 # LiveRefu — 复古未来（Retro-futurism）知识库与项目开发区
 
 > 本工作区专注 **复古未来（Retro-futurism）相关项目的开发**：
-> 一侧是复古未来主义的系统知识库（[`docs/`](docs/)），另一侧是**由项目方直接结合 AI 进行项目开发**的场所（规则 [`rules/`](rules/)、实验 [`lab/`](lab/)）。
+> 一侧是题材研究的系统知识库（[`docs/`](docs/)），另一侧是**由项目方直接结合 AI 进行项目开发**的场所（规则 [`rules/`](rules/)、实验 [`lab/`](lab/)）。
 > 曾用于"模拟人类组织/角色"的 AI 工作室已**搁置**，更名为 [`archive/studio001/`](archive/studio001/) 保留作历史资料（见下）。
 
 ## 〇、先看这里：你是哪种读者
@@ -26,7 +26,7 @@
 ## 一、工作区是什么
 
 - **rules/**：规则目录。面向工作区整体的规则在此集中，分**具体规则**（R 系列，**已转正**，正文权威在此）与**元规则**（M 系列，整合自 lab，见 [`rules/meta/`](rules/meta/README.md)）。对应的 [`tech/`](tech/README.md) 文档为**技术详解 / 实施说明**（非规则权威）。
-- **docs/**：复古未来主义题材的研究知识库。以《复古未来主义论文集》为核心（21 篇总卷：理论地基、未来的考古、回收的未来、当代乡愁与多元、收束五段），并含蒸汽朋克、原子朋克、柴油朋克、赛博朋克、生物朋克等独立专题卷、软件生态与产品机会文集，以及合订本（PDF/HTML）与再生脚本。
+- **docs/**：题材研究知识库。以《复古未来主义论文集》为核心（21 篇总卷：理论地基、未来的考古、回收的未来、当代乡愁与多元、收束五段），并含蒸汽朋克、原子朋克、柴油朋克、赛博朋克、生物朋克等独立专题卷，以及塔防研究、软件生态与产品机会、星际争霸研究等专题卷，另含合订本（PDF/HTML）与再生脚本。
 - ~~**studio/**：AI 开发角色的模拟工作场所~~ → **已搁置**：原"虚拟角色工作室"改为 [`archive/studio001/`](archive/studio001/README.md) **保留作历史资料**（角色身份卡与早期工作留痕），**不再使用/更新**。开发策略已转为**项目方直接结合 AI 开发**（不依赖虚拟角色分工）。
 - **design/**：**项目设计系统（LRDS）**。**清澄为核**，一套语法、多种介质：品牌、语义 token、风格卡、组件契约、Web/Godot/App 介质包与验收闸门。**设计系统看 [`design/GUIDE.html`](design/GUIDE.html)，项目状态看 [`design/HUB.html`](design/HUB.html)，实验区看 [`design/lab/`](design/lab/README.md)**；说明见 [`design/README.md`](design/README.md)。
 - **games/**：游戏项目区。每个游戏项目一个子目录（如 [`games/tomorrows-channel/`](games/tomorrows-channel/README.md)），内含项目 README、`CHANGELOG.md`（项目日志）与 `docs/`（按角色分目录的项目文档）；Godot 用户数据统一在 `games/.godot-home/`。
@@ -45,11 +45,12 @@
 | [`rules/`](rules/README.md) | 规则目录：具体规则 R01–R05（**已转正**，权威）+ 元规则 M0–M3（`rules/meta/`，整合自 lab）；`tech/` 为技术详解 | [`rules/README.md`](rules/README.md) |
 | [`design/`](design/README.md) | **项目设计系统（LRDS）**：**清澄为核**；GUIDE（设计系统）/ HUB（项目）/ lab（实验区）、三层 token、风格卡、组件契约、Web/Godot/App 介质包、验收闸门 | [`design/GUIDE.html`](design/GUIDE.html) ｜ [Lab](design/lab/README.md) |
 | [`TODO.md`](TODO.md) | **工作区顶级待办**：P0/P1/P2、等待拍板、状态；只收跨项目/阻塞发布/需裁决项 | [`TODO.md`](TODO.md) |
-| [`docs/`](docs/README.md) | **复古未来主义知识库（索引）**：四卷的知识库入口——主卷论文集 + 朋克专题五卷 + 塔防研究 + 软件生态与产品机会。**只指路、不重述卷内内容**（卷内清单见各卷卷首） | [`docs/README.md`](docs/README.md) |
+| [`docs/`](docs/README.md) | **题材知识库（索引）**：四卷的知识库入口——复古未来主义论文集 + 塔防研究 + 软件生态与产品机会 + 星际争霸研究。**只指路、不重述卷内内容**（卷内清单见各卷卷首） | [`docs/README.md`](docs/README.md) |
 | [`docs/retro-futurism/`](docs/retro-futurism/README.md) | 复古未来主义总卷：00—20 篇 + 千禧美学/原子朋克/太阳朋克/柴油朋克/生物朋克/蒸汽朋克/赛博朋克附录卷 + 合订本 | [`README.md`](docs/retro-futurism/README.md) |
 | [`docs/retro-futurism/原朋克五卷残留/`](docs/retro-futurism/原朋克五卷残留/README.md) | 原 `docs/punks/` 五卷并入后的整合说明、合订本与总索引；正文见五个朋克附录 | [`原朋克五卷残留/README.md`](docs/retro-futurism/原朋克五卷残留/README.md) |
 | [`games/refu-game-001/design/`](games/refu-game-001/design/README.md) | 卡片式塔防游戏策划卷（Refu Game 001）：决策记录 + 卡片规则系统 + 种族/战斗/关卡/移动端/成长/路线图 + 卡表与数值 + 故事 + 可视化 + 美术设定；其**可运行实现**见 [`games/refu-game-001/`](games/refu-game-001/README.md) | [`games/refu-game-001/design/README.md`](games/refu-game-001/design/README.md) |
 | [`docs/software/`](docs/software/README.md) | 软件生态与产品机会：青橙/清澄适配的非游戏产品 + 13 篇软件生态文集 | [`docs/software/README.md`](docs/software/README.md) |
+| [`docs/starcraft/`](docs/starcraft/README.md) | 星际争霸研究：三种族本体、内部分支与三角关系；设计、军事、政治、人物、文化、批评、作品史、附录与创作工具箱 | [`docs/starcraft/README.md`](docs/starcraft/README.md) |
 | [`products/`](products/README.md) | 可发布产品区：当前有 [`products/life/apps/ledger/`](products/life/apps/ledger/README.md)（慢慢记 + Life 十六款生活应用） | [`products/README.md`](products/README.md) |
 | [`games/`](games/README.md) | 游戏项目区：**LiveBay（当前主线）**、未来残片（历史主线候选）、Refu Game 001（第二轨）、明日频道；Godot 数据在 `games/.godot-home/` | [`games/README.md`](games/README.md) |
 | [`games/mainline/`](games/mainline/README.md) | **主线纲领 · LiveBay**：记录当前主线、旧主线决策历史与更替理由；项目细节不复制 | [`games/mainline/README.md`](games/mainline/README.md) |
