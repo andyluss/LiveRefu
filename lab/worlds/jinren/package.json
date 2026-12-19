@@ -1,0 +1,16 @@
+{
+  "name": "jinren-everlit-harvest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《金稔纪 · 万穗长明》—— 一颗金色行星上的 3D 农业社会模拟",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test tests/",
+    "check": "node scripts/check-content.mjs",
+    "playtest": "node scripts/playtest.mjs",
+    "shot": "node scripts/shot.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "license": "UNLICENSED"
+}

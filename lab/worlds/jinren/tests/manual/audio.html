@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="《金稔纪 · 万穗长明》程序化 WebAudio 声景的手动试听与自检台：氛围、天气与十二个短音效。">
+  <title>声景试听台 · 金稔纪 · 万穗长明</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b2117'/%3E%3Cpath d='M16 27V9M16 13c-4 0-6-2-6-5 3 0 6 2 6 5Zm0 0c4 0 6-2 6-5-3 0-6 2-6 5Zm0 6c-4 0-6-2-6-5 3 0 6 2 6 5Zm0 0c4 0 6-2 6-5-3 0-6 2-6 5Z' fill='none' stroke='%23e9b45e' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+
+  <!-- R-016 预绘制：先于任何 CSS 设置 data-theme / data-theme-choice 与 js 类，避免首屏闪烁。 -->
+  <script>
+    (function () {
+      document.documentElement.classList.remove('no-js');
+      document.documentElement.classList.add('js');
+      var KEY = 'lrds-theme';
+      var mql = window.matchMedia('(prefers-color-scheme: dark)');
+      var choice = 'system';
+      try {
+        var saved = localStorage.getItem(KEY);
+        if (saved === 'system' || saved === 'light' || saved === 'dark') choice = saved;
+      } catch (e) {}
+      function apply() {
+        var mode = choice === 'system' ? (mql.matches ? 'dark' : 'light') : choice;
+        document.documentElement.dataset.theme = mode;
+        document.documentElement.dataset.themeChoice = choice;
+      }
+      apply();
+      try {
+        mql.addEventListener('change', function () { if (choice === 'system') apply(); });
+      } catch (e) {}
+      window.__lrdsTheme = {
+        getChoice: function () { return choice; },
+        setChoice: function (next) {
+          if (next !== 'system' && next !== 'light' && next !== 'dark') return;
+          choice = next;
+          apply();
+        },
+      };
+    })();
+  </script>
+
+  <!-- 尽早收集未捕获错误；CDP 与页内自检都读它。 -->
+  <script>
+    window.__audioPageErrors = [];
+    window.addEventListener('error', function (e) {
+      window.__audioPageErrors.push('error: ' + (e && (e.message || e.error) || 'unknown'));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e && e.reason;
+      window.__audioPageErrors.push('unhandledrejection: ' + (r && (r.stack || r.message) || r || 'unknown'));
+    });
+  </script>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3ead8;
+      --bg-glow: #fcf4e4;
+      --panel: #fcf7ec;
+      --panel-2: #f4ead6;
+      --ink: #2b2117;
+      --muted: #6a5945;
+      --line: #d7c6a7;
+      --line-strong: #b7a078;
+      --accent: #8a4b13;
+      --accent-soft: #f0dfc2;
+      --accent-ink: #fff8ea;
+      --gold: #855610;
+      --focus: #14617c;
+      --ok: #3d662d;
+      --ok-bg: #e4eeda;
+      --bad: #8b3422;
+      --bad-bg: #f4e0d7;
+      --shadow: 0 18px 44px -34px rgba(72, 45, 12, .55);
+      --serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #16120d;
+      --bg-glow: #221b13;
+      --panel: #211b13;
+      --panel-2: #2a2218;
+      --ink: #f1e7d4;
+      --muted: #c2b094;
+      --line: #493b29;
+      --line-strong: #6e583a;
+      --accent: #e9b45e;
+      --accent-soft: #3a2c19;
+      --accent-ink: #241707;
+      --gold: #e9b45e;
+      --focus: #93d6ef;
+      --ok: #aacb8f;
+      --ok-bg: #243119;
+      --bad: #f2a38d;
+      --bad-bg: #3b221c;
+      --shadow: 0 18px 44px -34px rgba(0, 0, 0, .8);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) {
+        color-scheme: dark;
+        --bg: #16120d;
+        --bg-glow: #221b13;
+        --panel: #211b13;
+        --panel-2: #2a2218;
+        --ink: #f1e7d4;
+        --muted: #c2b094;
+        --line: #493b29;
+        --line-strong: #6e583a;
+        --accent: #e9b45e;
+        --accent-soft: #3a2c19;
+        --accent-ink: #241707;
+        --gold: #e9b45e;
+        --focus: #93d6ef;
+        --ok: #aacb8f;
+        --ok-bg: #243119;
+        --bad: #f2a38d;
+        --bad-bg: #3b221c;
+        --shadow: 0 18px 44px -34px rgba(0, 0, 0, .8);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink);
+      background:
+        radial-gradient(1100px 520px at 12% -8%, var(--bg-glow), transparent 65%),
+        radial-gradient(900px 480px at 105% 8%, var(--accent-soft), transparent 62%),
+        var(--bg);
+      background-attachment: fixed;
+    }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+    h2 code, p code, li code, td code, th code, summary code, .stat code {
+      font-family: var(--mono); font-size: .84em; background: var(--panel-2);
+      border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px;
+    }
+    .js-only { display: block; }
+    .no-js .js-only { display: none !important; }
+
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 30px 22px 56px; }
+
+    /* -- 抬头 -- */
+    .masthead { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; justify-content: space-between; }
+    .brand { display: flex; gap: 16px; align-items: flex-start; min-width: 0; }
+    .seal {
+      flex: 0 0 auto; width: 56px; height: 56px; margin-top: 2px;
+      display: grid; place-items: center;
+      font-family: var(--serif); font-size: 30px; font-weight: 700; color: var(--accent);
+      background: var(--panel); border: 1.5px solid var(--accent); border-radius: 13px;
+      box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line);
+    }
+    .eyebrow { margin: 0 0 6px; font-family: var(--mono); font-size: 11px; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+    h1 { margin: 0; font-family: var(--serif); font-size: clamp(30px, 4.6vw, 46px); line-height: 1.12; letter-spacing: .02em; font-weight: 700; }
+    .lede { margin: 10px 0 0; max-width: 62ch; color: var(--muted); font-size: 14px; }
+    .mast-aside { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; }
+    .stamp { margin: 0; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; color: var(--muted); }
+    .theme-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+    .theme-switch button {
+      appearance: none; border: 0; background: transparent; color: var(--muted);
+      font: inherit; font-size: 12.5px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .theme-switch button:hover { color: var(--ink); }
+    .theme-switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px 20px; box-shadow: var(--shadow); min-width: 0;
+    }
+    h2 { margin: 0 0 6px; font-family: var(--serif); font-size: 20px; line-height: 1.3; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+    h2 .num { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--gold); font-weight: 600; }
+    .panel-lead { margin: 4px 0 13px; color: var(--muted); font-size: 13px; }
+    .section + .section { margin-top: 14px; }
+
+    /* -- 状态条 -- */
+    .status {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+      gap: 1px; padding: 0; overflow: hidden; margin: 22px 0 18px;
+      background: var(--line); border: 1px solid var(--line);
+    }
+    .stat { display: block; padding: 11px 14px 10px; background: var(--panel); min-width: 0; }
+    .stat-k { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+    .stat-v { display: block; font-family: var(--mono); font-size: 17px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+    .stat-v[data-state="running"] { color: var(--ok); }
+    .stat-v[data-state="suspended"] { color: var(--gold); }
+    .stat-v[data-state="off"] { color: var(--muted); }
+    .stat-note { display: block; font-size: 11px; color: var(--muted); }
+
+    /* -- 主布局 -- */
+    .layout { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(290px, 1fr); gap: 18px; align-items: start; }
+    .col { display: grid; gap: 18px; align-content: start; min-width: 0; }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+    /* -- 按钮 -- */
+    button { font: inherit; color: inherit; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 38px; padding: 8px 14px; border: 1px solid var(--line-strong);
+      border-radius: 9px; background: var(--panel-2); color: var(--ink);
+      font-size: 13.5px; line-height: 1.3; cursor: pointer;
+      transition: background .14s ease, border-color .14s ease, color .14s ease;
+    }
+    .btn code { background: transparent; border: 0; padding: 0; font-size: 11px; opacity: .75; }
+    .btn:hover:not(:disabled) { background: var(--accent-soft); }
+    .btn:disabled { opacity: .42; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+    .btn.danger { color: var(--bad); border-color: var(--bad); background: transparent; }
+    .btn.danger:hover:not(:disabled) { background: var(--bad-bg); }
+    .transport { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hint { margin: 11px 0 0; padding: 8px 11px; border-left: 3px solid var(--gold); background: var(--panel-2); border-radius: 0 8px 8px 0; font-size: 12.5px; color: var(--muted); }
+
+    .mood-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 8px; }
+    .mood-btn {
+      display: grid; gap: 2px; text-align: left; padding: 10px 12px;
+      border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; cursor: pointer;
+      transition: background .14s ease, border-color .14s ease, color .14s ease;
+    }
+    .mood-btn:hover { border-color: var(--line-strong); }
+    .mood-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .mood-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .mood-cn { font-family: var(--serif); font-size: 17px; font-weight: 700; }
+    .mood-btn code { background: transparent; border-color: currentColor; padding: 0 4px; font-size: 10.5px; opacity: .78; }
+    .mood-desc { font-size: 12px; opacity: .86; }
+
+    .weather-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px;
+      background: var(--panel-2); font-size: 12.5px; cursor: pointer;
+      transition: background .14s ease, border-color .14s ease, color .14s ease;
+    }
+    .chip:hover { border-color: var(--line-strong); }
+    .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .chip code { background: transparent; border: 0; padding: 0; font-size: 10.5px; opacity: .75; }
+    .weather-desc { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); min-height: 1.6em; }
+
+    .sfx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; }
+    .sfx-btn {
+      display: grid; gap: 1px; text-align: left; padding: 9px 11px;
+      border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; cursor: pointer;
+      transition: background .14s ease, border-color .14s ease;
+    }
+    .sfx-btn:hover { border-color: var(--line-strong); background: var(--accent-soft); }
+    .sfx-btn:active { transform: translateY(1px); }
+    .sfx-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .sfx-cn { font-family: var(--serif); font-size: 15px; font-weight: 700; }
+    .sfx-btn code { background: transparent; border: 0; padding: 0; font-size: 10.5px; color: var(--muted); }
+    .sfx-desc { font-size: 11.5px; color: var(--muted); }
+
+    /* -- 日志 / 自检 -- */
+    .log-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .log-clear { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 7px; font-size: 11.5px; padding: 3px 9px; cursor: pointer; }
+    .log-clear:hover { color: var(--ink); border-color: var(--line-strong); }
+    #log { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 330px; overflow: auto; font-family: var(--mono); font-size: 11.5px; line-height: 1.55; }
+    #log li { display: flex; gap: 8px; padding-bottom: 4px; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
+    #log time { flex: 0 0 auto; color: var(--muted); }
+    #log .log-empty { color: var(--muted); }
+    #log .log-ok { color: var(--ok); }
+    #log .log-fail { color: var(--bad); }
+    #log .log-act { color: var(--gold); }
+    details { margin-top: 12px; }
+    summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+    summary:hover { color: var(--ink); }
+    pre { margin: 8px 0 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); font-family: var(--mono); font-size: 10.5px; line-height: 1.55; overflow: auto; max-height: 220px; white-space: pre-wrap; word-break: break-word; }
+    .check-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 5px; font-size: 12.5px; }
+    .check-list li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+    .check-list .mark { flex: 0 0 auto; min-width: 3em; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+    .check-list li.pass .mark { color: var(--ok); }
+    .check-list li.fail .mark { color: var(--bad); }
+    .check-list .detail { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+    #selftest-status { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); min-height: 1.6em; }
+    #selftest-status[data-ok="true"] { color: var(--ok); }
+    #selftest-status[data-ok="false"] { color: var(--bad); }
+
+    /* -- 静态配方 / 步骤 -- */
+    .spec { margin-top: 18px; }
+    .spec h2 .spec-sub { font-size: 12px; font-weight: 400; color: var(--muted); font-family: var(--sans); }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    thead th { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+    tbody th { font-weight: 600; white-space: nowrap; }
+    caption { text-align: left; font-size: 12px; color: var(--muted); padding-bottom: 5px; }
+    .steps, .notes { margin: 8px 0 0; padding-left: 1.25em; font-size: 13px; color: var(--muted); }
+    .steps li + li, .notes li + li { margin-top: 5px; }
+    .noscript-note { margin: 16px 0 0; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); font-size: 13px; }
+    .foot { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .foot p { margin: 0 0 4px; }
+    .foot .fine { font-size: 11.5px; }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 22px 14px 44px; }
+      .panel { padding: 15px 14px; }
+      .mast-aside { align-items: flex-start; }
+      .seal { width: 46px; height: 46px; font-size: 25px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+    @media print {
+      :root, :root[data-theme], :root[data-theme-choice] {
+        color-scheme: light;
+        --bg: #fff; --bg-glow: #fff; --panel: #fff; --panel-2: #fff;
+        --ink: #111; --muted: #444; --line: #bbb; --line-strong: #888;
+        --accent: #6a3a0a; --accent-soft: #f3e8d6; --accent-ink: #fff; --gold: #7a5510;
+        --focus: #000; --ok: #274a1c; --ok-bg: #f2f7ee; --bad: #6d2415; --bad-bg: #fbefe9; --shadow: none;
+      }
+      body { background: #fff !important; }
+      .theme-switch, .js-only { display: none !important; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="masthead">
+      <div class="brand">
+        <div class="seal" aria-hidden="true">穗</div>
+        <div>
+          <p class="eyebrow">金稔纪 · 万穗长明　/　AUDIO LAB</p>
+          <h1>声景试听台</h1>
+          <p class="lede">纯 WebAudio 合成的四档氛围、十种天气与十二个短音效。没有音频文件，没有网络请求——声音都在浏览器里现做。默认完全不出声，点击「启用声景」才创建 AudioContext。</p>
+        </div>
+      </div>
+      <div class="mast-aside">
+        <div class="theme-switch js-only" role="group" aria-label="主题三态">
+          <button type="button" data-theme-choice="system" aria-pressed="true">系统</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">浅色</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">深色</button>
+        </div>
+        <p class="stamp">tests/manual · 人工验收</p>
+      </div>
+    </header>
+
+    <noscript>
+      <p class="noscript-note">JavaScript 未启用：下方的交互控制与实时状态不可用。声音配方、短音效说明与验收步骤仍可阅读；启用 JavaScript 后重新载入，即可试听。</p>
+    </noscript>
+
+    <section class="panel status js-only" aria-label="当前声景状态">
+      <div class="stat"><span class="stat-k">enabled</span><span class="stat-v" id="st-enabled">false</span><span class="stat-note">用户意图</span></div>
+      <div class="stat"><span class="stat-k">state</span><span class="stat-v" id="st-state" data-state="off">off</span><span class="stat-note">声景状态机</span></div>
+      <div class="stat"><span class="stat-k">mood</span><span class="stat-v" id="st-mood">title</span><span class="stat-note">当前氛围</span></div>
+      <div class="stat"><span class="stat-k">weather</span><span class="stat-v" id="st-weather">null</span><span class="stat-note">当前天气</span></div>
+      <div class="stat"><span class="stat-k">AudioContext</span><span class="stat-v" id="st-ctx">0 次</span><span class="stat-note">累计创建</span></div>
+      <div class="stat"><span class="stat-k">visibility</span><span class="stat-v" id="st-vis">visible</span><span class="stat-note">document.visibilityState</span></div>
+    </section>
+
+    <div class="layout js-only">
+      <div class="col">
+        <section class="panel" aria-labelledby="h-control">
+          <h2 id="h-control"><span class="num">01</span>主控 <code>enable / disable / toggle / dispose</code></h2>
+          <p class="panel-lead">第一次点击「启用声景」才会创建 AudioContext。未启用时，所有氛围 / 天气 / 短音效调用都应静默 no-op，不抛错、不创建上下文。</p>
+          <div class="transport" role="group" aria-label="音频主控">
+            <button type="button" class="btn primary" id="btn-enable" data-audio-control>启用声景 <code>enable()</code></button>
+            <button type="button" class="btn" id="btn-disable" data-audio-control disabled>停用 <code>disable()</code></button>
+            <button type="button" class="btn" id="btn-toggle" data-audio-control>切换 <code>toggle()</code></button>
+            <button type="button" class="btn danger" id="btn-dispose" data-audio-control>释放 <code>dispose()</code></button>
+          </div>
+          <p class="hint">headless / 无声卡环境里，点击后 <code>state</code> 仍可能是 <code>suspended</code>——按契约这是正常的；真实浏览器点击后应为 <code>running</code>。若仍是 suspended，可再点一次「启用声景」在用户手势里重试 resume。</p>
+        </section>
+
+        <section class="panel" aria-labelledby="h-mood">
+          <h2 id="h-mood"><span class="num">02</span>氛围 <code>setMood(mood)</code></h2>
+          <p class="panel-lead">四档氛围之间用约 0.8s 时间常数的 setTargetAtTime 平滑交叉；切换只改配比与和弦，不重建 AudioContext。</p>
+          <div class="mood-grid" id="mood-group" role="group" aria-label="氛围情绪">
+            <button type="button" class="mood-btn" data-mood="title" data-audio-control aria-pressed="true">
+              <span class="mood-top"><span class="mood-cn">标题</span><code>title</code></span>
+              <span class="mood-desc">暖 pad · 轻风 · 远处风铃</span>
+            </button>
+            <button type="button" class="mood-btn" data-mood="farm" data-audio-control aria-pressed="false">
+              <span class="mood-top"><span class="mood-cn">田间</span><code>farm</code></span>
+              <span class="mood-desc">风 · 偶发鸟鸣 · 麦浪 · 轻 pad</span>
+            </button>
+            <button type="button" class="mood-btn" data-mood="event" data-audio-control aria-pressed="false">
+              <span class="mood-top"><span class="mood-cn">候事</span><code>event</code></span>
+              <span class="mood-desc">压低 pad · 木鱼 / 铃 / 拨弦</span>
+            </button>
+            <button type="button" class="mood-btn" data-mood="ending" data-audio-control aria-pressed="false">
+              <span class="mood-top"><span class="mood-cn">终章</span><code>ending</code></span>
+              <span class="mood-desc">完整暖 pad · 钟 / 风铃尾声</span>
+            </button>
+            <button type="button" class="mood-btn" data-mood="none" data-audio-control aria-pressed="false">
+              <span class="mood-top"><span class="mood-cn">静场</span><code>none</code></span>
+              <span class="mood-desc">氛围全静，只留短音效</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="h-weather">
+          <h2 id="h-weather"><span class="num">03</span>天气 <code>setWeather(key | null)</code></h2>
+          <p class="panel-lead">键与 <code>src/content/world.js</code> 的 WEATHER 一一对应。天气只乘在风 / 麦浪 / 雨的配比上：雨类加雨声，dryWind 风更大，firstFrost / lightSnow 更安静。</p>
+          <div class="weather-grid" id="weather-group" role="group" aria-label="天气"></div>
+          <p class="weather-desc" id="weather-desc">未设定（null）：只用氛围本身的基础配比。</p>
+        </section>
+
+        <section class="panel" aria-labelledby="h-sfx">
+          <h2 id="h-sfx"><span class="num">04</span>短音效 <code>play(name)</code></h2>
+          <p class="panel-lead">十二个音效都短促克制：<code>&lt;1s</code>（<code>bell</code> 余音约 1.7s）。他们走独立的 sfx 总线（1.5）再进 master 0.26（短音效峰值约 -24 dBFS）；未启用时点击只写日志，绝不自动创建 AudioContext。</p>
+          <div class="sfx-grid" id="sfx-grid" role="group" aria-label="短音效"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="h-steps">
+          <h2 id="h-steps"><span class="num">05</span>手动验收清单</h2>
+          <ol class="steps">
+            <li>载入：<code>enabled=false</code>、<code>state=off</code>、AudioContext 创建 0 次——不自动播放。</li>
+            <li>点「启用声景」：创建 AudioContext。真实浏览器应为 <code>running</code>；headless / 无声卡环境为 <code>suspended</code> 也接受。</li>
+            <li>依次切换四档氛围与「静场」，再切天气，听交叉过渡；「静场」不应再留氛围声。</li>
+            <li>切到别的标签页：<code>state</code> 应变为 <code>suspended</code>；切回后若 <code>enabled</code> 应恢复 <code>running</code>。</li>
+            <li>点十二个短音效：每个都短促、克制、不刺耳；未启用时点音效应静默、仅写日志、不创建 AudioContext。</li>
+            <li>点「释放」：<code>state=off</code>，刷新页面可重来。点「运行自检」：结果见自检面板与 <code>window.__audioTestReport</code>。</li>
+          </ol>
+        </section>
+      </div>
+
+      <aside class="col" aria-label="日志与自检">
+        <section class="panel" aria-labelledby="h-log">
+          <div class="log-head">
+            <h2 id="h-log"><span class="num">L</span>事件日志 <code>live</code></h2>
+            <button type="button" class="log-clear" id="log-clear">清空</button>
+          </div>
+          <ol id="log" aria-live="polite" aria-label="操作与状态日志">
+            <li class="log-empty">尚未操作。先点「启用声景」，再切氛围 / 天气 / 短音效。</li>
+          </ol>
+          <details>
+            <summary>诊断快照 <code>window.__audioDiag()</code></summary>
+            <pre id="diag-json">—</pre>
+          </details>
+        </section>
+
+        <section class="panel" aria-labelledby="h-selftest">
+          <h2 id="h-selftest"><span class="num">T</span>自动自检</h2>
+          <p class="panel-lead">在点击手势里用一条<b>临时</b>的 <code>createSoundscape()</code> 实例走一遍状态机（enable → 全部 mood / weather → 12 个短音效 → disable / toggle / dispose），不动上面的主实例。结果写入 <code>window.__audioTestReport</code>。</p>
+          <button type="button" class="btn primary" id="btn-selftest" data-audio-control>运行自检 <code>run</code></button>
+          <p id="selftest-status" role="status">尚未运行。</p>
+          <ul class="check-list" id="selftest-checks" aria-label="自检结果"></ul>
+          <details id="selftest-details">
+            <summary>原始 JSON 报告</summary>
+            <pre id="selftest-json">—</pre>
+          </details>
+        </section>
+
+        <section class="panel" aria-labelledby="h-notes">
+          <h2 id="h-notes"><span class="num">N</span>注意</h2>
+          <ul class="notes">
+            <li>页面加载不创建 AudioContext；只有你在「启用 / 切换 / 自检」按钮的点击手势里才会创建。</li>
+            <li>隐藏页会自动 suspend；恢复可见且 <code>enabled</code> 时会 resume。</li>
+            <li><code>dispose()</code> 是终局操作：之后 <code>enable()</code> 也不会再建上下文，刷新页面可重来。</li>
+            <li>AudioContext 创建次数由测试页包一层 <code>AudioContext</code> 统计，用于证明「未自动播放」；不改动 <code>soundscape.js</code>。</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+
+    <section class="panel spec" aria-labelledby="h-spec">
+      <h2 id="h-spec"><span class="num">A</span>声音配方 <span class="spec-sub">静态说明（无 JS 也可读）</span></h2>
+      <p class="panel-lead">主干：master 0.26（gate 后）→ ambience / sfx。氛围层由 pad、风、麦浪、雨组成；白天有偶发鸟鸣，title / ending 有风铃，event 有稀疏木鱼 / 拨弦 / 钟。所有增益渐变，起落不硬切。</p>
+      <div class="table-wrap">
+        <table>
+          <caption>四档氛围 + 静场</caption>
+          <thead><tr><th scope="col">mood</th><th scope="col">层次</th><th scope="col">说明</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>title</code></th><td>暖 pad · 轻风 · 远处风铃 · 微量麦浪</td><td>D 宫五声的 8 声部 pad（低通 820Hz），偶发高音风铃。</td></tr>
+            <tr><th scope="row"><code>farm</code></th><td>风 · 鸟鸣 · 麦浪 · 轻 pad</td><td>随天气起雨 / 风 / 雪：雨类加雨声，dryWind 风更大，firstFrost / lightSnow 更安静。</td></tr>
+            <tr><th scope="row"><code>event</code></th><td>压低 pad · 木鱼 / 铃 / 拨弦</td><td>低通 560Hz，风几乎收干，留白多；点缀稀疏。</td></tr>
+            <tr><th scope="row"><code>ending</code></th><td>完整暖 pad · 钟 / 风铃尾声</td><td>低通 1120Hz，最饱满；低音钟与风铃尾声。</td></tr>
+            <tr><th scope="row"><code>none</code></th><td>氛围全静</td><td>只保留短音效；<code>play()</code> 仍可触发。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details class="sfx-spec">
+        <summary>十二个短音效的质感与大致时长</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">name</th><th scope="col">质感</th><th scope="col">大致时长</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>click</code></th><td>木扣轻点</td><td>0.07s</td></tr>
+              <tr><th scope="row"><code>sow</code></th><td>三粒种子落土 + 松土</td><td>0.35s</td></tr>
+              <tr><th scope="row"><code>water</code></th><td>木闸抬起，水流涌出</td><td>0.65s</td></tr>
+              <tr><th scope="row"><code>tend</code></th><td>两阵草叶沙沙</td><td>0.5s</td></tr>
+              <tr><th scope="row"><code>harvest</code></th><td>镰刀一掠 + 谷粒簌簌</td><td>0.55s</td></tr>
+              <tr><th scope="row"><code>coin</code></th><td>秤砣一沉 + 两枚穗券轻碰</td><td>0.35s</td></tr>
+              <tr><th scope="row"><code>heart</code></th><td>木鱼一声 + 柔拨弦</td><td>0.75s</td></tr>
+              <tr><th scope="row"><code>event</code></th><td>轻鼓 + 两枚小铃</td><td>0.85s</td></tr>
+              <tr><th scope="row"><code>bell</code></th><td>一记低铜钟（C 钟泛音 + 98Hz 低音）</td><td>≈1.7s</td></tr>
+              <tr><th scope="row"><code>confirm</code></th><td>上行两音 D5 → A5</td><td>0.65s</td></tr>
+              <tr><th scope="row"><code>error</code></th><td>低沉两记闷响，不刺耳</td><td>0.45s</td></tr>
+              <tr><th scope="row"><code>page</code></th><td>纸页轻响</td><td>0.25s</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <footer class="foot">
+      <p>《金稔纪 · 万穗长明》 · 程序化声景试听台 · 纯 WebAudio，无音频文件、无网络请求。</p>
+      <p class="fine">源码：<a href="../../src/audio/soundscape.js">src/audio/soundscape.js</a>　·　契约：<code>docs/build-contract.md §3</code>　·　请通过本地 HTTP 服务打开本页（如 <code>node serve.mjs --port 8801</code>）。</p>
+    </footer>
+  </main>
+
+  <script type="module">
+    import { createSoundscape, SOUND_NAMES, WEATHER_KEYS } from '../../src/audio/soundscape.js';
+    import { WEATHER } from '../../src/content/world.js';
+
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    /* ------------------------------------------------------------------ */
+    /* 0. R-016 主题三态：预绘制脚本已设好 data-theme / data-theme-choice。     */
+    /* ------------------------------------------------------------------ */
+    const themeButtons = $$('button[data-theme-choice]');
+    function syncThemeButtons() {
+      const choice = document.documentElement.dataset.themeChoice || 'system';
+      for (const b of themeButtons) b.setAttribute('aria-pressed', String(b.dataset.themeChoice === choice));
+    }
+    for (const b of themeButtons) {
+      b.addEventListener('click', () => {
+        const next = b.dataset.themeChoice;
+        try { localStorage.setItem('lrds-theme', next); } catch (e) {}
+        if (window.__lrdsTheme) window.__lrdsTheme.setChoice(next);
+        syncThemeButtons();
+      });
+    }
+    syncThemeButtons();
+
+    /* ------------------------------------------------------------------ */
+    /* 1. 只在测试页里统计 AudioContext 的创建（证明未自动播放）。            */
+    /* ------------------------------------------------------------------ */
+    const RealAC = window.AudioContext || window.webkitAudioContext;
+    const allCtx = [];
+    if (RealAC) {
+      const Wrapped = function (...args) {
+        const c = new RealAC(...args);
+        allCtx.push(c);
+        return c;
+      };
+      Wrapped.prototype = RealAC.prototype;
+      window.AudioContext = Wrapped;
+      if (window.webkitAudioContext) window.webkitAudioContext = Wrapped;
+    }
+    const ctxCountAtLoad = allCtx.length;
+
+    const sound = createSoundscape();
+    let currentMood = 'title';
+    let currentWeather = null;
+    let isDisposed = false;
+    sound.setMood('title');
+
+    function diag() {
+      return {
+        enabled: sound.enabled,
+        state: sound.state,
+        ctxCount: allCtx.length,
+        ctxStates: allCtx.map((c) => c.state),
+        mood: currentMood,
+        weather: currentWeather,
+        visibility: document.visibilityState,
+        disposed: isDisposed,
+        errors: window.__audioPageErrors.slice(),
+      };
+    }
+    window.__audioDiag = diag;
+    window.__audio = { sound, diag };
+
+    /* ------------------------------------------------------------------ */
+    /* 2. 日志与状态同步                                                     */
+    /* ------------------------------------------------------------------ */
+    const t0 = performance.now();
+    const logEl = $('#log');
+    const logLines = [];
+    window.__audioLog = logLines;
+
+    function log(text, kind = '') {
+      logLines.push({ at: Math.round(performance.now() - t0), text, kind });
+      const empty = logEl.querySelector('.log-empty');
+      if (empty) empty.remove();
+      const li = document.createElement('li');
+      if (kind) li.className = 'log-' + kind;
+      const time = document.createElement('time');
+      time.textContent = ((performance.now() - t0) / 1000).toFixed(1) + 's';
+      const span = document.createElement('span');
+      span.textContent = text;
+      li.append(time, span);
+      logEl.append(li);
+      while (logEl.children.length > 80) logEl.firstElementChild.remove();
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function sync() {
+      const d = diag();
+      $('#st-enabled').textContent = String(d.enabled);
+      $('#st-state').textContent = d.state;
+      $('#st-state').dataset.state = d.state;
+      $('#st-mood').textContent = d.mood;
+      $('#st-weather').textContent = d.weather === null ? 'null' : d.weather;
+      $('#st-ctx').textContent = d.ctxCount + ' 次';
+      $('#st-vis').textContent = document.visibilityState;
+      const w = currentWeather && WEATHER[currentWeather];
+      $('#weather-desc').textContent = w
+        ? `${w.name}（${w.key}）：${w.desc}`
+        : '未设定（null）：只用氛围本身的基础配比。';
+      for (const b of $$('button[data-mood]')) b.setAttribute('aria-pressed', String(b.dataset.mood === currentMood));
+      for (const b of $$('button[data-weather]')) b.setAttribute('aria-pressed', String((b.dataset.weather || null) === currentWeather));
+      for (const el of $$('[data-audio-control]')) el.disabled = isDisposed;
+      if (!isDisposed) $('#btn-disable').disabled = !sound.enabled;
+      const dj = $('#diag-json');
+      if (dj) dj.textContent = JSON.stringify(d, null, 2);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 3. 动态生成天气与短音效按钮                                            */
+    /* ------------------------------------------------------------------ */
+    const weatherHost = $('#weather-group');
+    function makeChip(key, text, code) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.weather = key || '';
+      b.dataset.audioControl = '';
+      b.setAttribute('aria-pressed', 'false');
+      if (key && WEATHER[key]) b.title = WEATHER[key].desc;
+      const nm = document.createElement('span');
+      nm.textContent = text;
+      const cd = document.createElement('code');
+      cd.textContent = code;
+      b.append(nm, cd);
+      weatherHost.append(b);
+    }
+    makeChip(null, '不设定', 'null');
+    for (const key of Object.keys(WEATHER)) makeChip(key, WEATHER[key].name, key);
+
+    const SFX_META = {
+      click: ['点击', '木扣轻点', '0.07s'],
+      sow: ['播种', '三粒种子落土 + 松土', '0.35s'],
+      water: ['引水', '木闸抬起，水流涌出', '0.65s'],
+      tend: ['巡田', '两阵草叶沙沙', '0.5s'],
+      harvest: ['开镰', '镰刀一掠 + 谷粒簌簌', '0.55s'],
+      coin: ['秤砣', '秤砣一沉 + 穗券轻碰', '0.35s'],
+      heart: ['灯下', '木鱼一声 + 柔拨弦', '0.75s'],
+      event: ['候事', '轻鼓 + 两枚小铃', '0.85s'],
+      bell: ['铜钟', '一记低铜钟，余音约 1.7s', '≈1.7s'],
+      confirm: ['确认', '上行两音 D5 → A5', '0.65s'],
+      error: ['不可', '低沉两记闷响，不刺耳', '0.45s'],
+      page: ['翻页', '纸页轻响', '0.25s'],
+    };
+    const sfxHost = $('#sfx-grid');
+    for (const name of SOUND_NAMES) {
+      const meta = SFX_META[name] || [name, '', ''];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sfx-btn';
+      b.dataset.sfx = name;
+      b.dataset.audioControl = '';
+      b.title = `play('${name}') · ${meta[1]} · ${meta[2]}`;
+      b.innerHTML = `<span class="sfx-top"><span class="sfx-cn">${meta[0]}</span><code>${name}</code></span><span class="sfx-desc">${meta[1]} · ${meta[2]}</span>`;
+      b.addEventListener('click', () => {
+        const ok = sound.play(name);
+        const why = ok ? '已调度' : (sound.enabled ? '未调度（页面隐藏或上下文不可用）' : '静默跳过：未启用');
+        log(`play('${name}') → ${ok}（${why}）`, ok ? 'ok' : '');
+        sync();
+      });
+      sfxHost.append(b);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 4. 主控 / 氛围 / 天气 事件                                             */
+    /* ------------------------------------------------------------------ */
+    $('#btn-enable').addEventListener('click', async () => {
+      const before = sound.state;
+      const ok = await sound.enable();
+      log(`enable() → ${ok} · enabled=${sound.enabled} · state=${sound.state}（之前 ${before}）`, 'act');
+      sync();
+      setTimeout(sync, 120);
+    });
+    $('#btn-disable').addEventListener('click', () => {
+      sound.disable();
+      log(`disable() → enabled=${sound.enabled} · state=${sound.state}（淡出后 suspend）`, 'act');
+      sync();
+      setTimeout(sync, 320);
+    });
+    $('#btn-toggle').addEventListener('click', async () => {
+      const on = await sound.toggle();
+      log(`toggle() → ${on} · enabled=${sound.enabled} · state=${sound.state}`, 'act');
+      sync();
+      setTimeout(sync, 120);
+    });
+    $('#btn-dispose').addEventListener('click', () => {
+      sound.dispose();
+      isDisposed = true;
+      log('dispose() → state=off · 不可再 enable；刷新页面可重来', 'act');
+      sync();
+    });
+
+    for (const b of $$('button[data-mood]')) {
+      b.addEventListener('click', () => {
+        currentMood = b.dataset.mood;
+        sound.setMood(currentMood);
+        log(`setMood('${currentMood}') → state=${sound.state}`, 'act');
+        sync();
+      });
+    }
+    weatherHost.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button[data-weather]');
+      if (!b) return;
+      currentWeather = b.dataset.weather || null;
+      sound.setWeather(currentWeather);
+      log(`setWeather(${currentWeather === null ? 'null' : `'${currentWeather}'`}) → state=${sound.state}`, 'act');
+      sync();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      const hidden = document.visibilityState === 'hidden';
+      log(`visibilitychange → ${document.visibilityState}（enabled=${sound.enabled}；隐藏自动 suspend，可见时若 enabled 则 resume）`, 'act');
+      sync();
+      setTimeout(sync, 200);
+      setTimeout(sync, 600);
+    });
+
+    $('#log-clear').addEventListener('click', () => {
+      logEl.innerHTML = '';
+      logLines.length = 0;
+      log('日志已清空。');
+    });
+
+    /* ------------------------------------------------------------------ */
+    /* 5. 自动自检：点击手势里用临时实例走状态机，不影响主实例。                 */
+    /* ------------------------------------------------------------------ */
+    let selftestBusy = false;
+    async function runSelftest() {
+      if (selftestBusy) return;
+      selftestBusy = true;
+      const button = $('#btn-selftest');
+      button.disabled = true;
+      $('#selftest-status').textContent = '自检运行中…';
+      $('#selftest-status').dataset.ok = '';
+      const started = performance.now();
+      const checks = [];
+      const add = (name, pass, detail = '') => checks.push({ name, pass: !!pass, detail: detail ? String(detail) : '' });
+      let t = null;
+      try {
+        add('页面载入时未创建 AudioContext', ctxCountAtLoad === 0, `load 时创建 ${ctxCountAtLoad} 个`);
+        add('WEATHER_KEYS 与 world.js WEATHER 同步', WEATHER_KEYS.length === Object.keys(WEATHER).length && WEATHER_KEYS.every((k) => k in WEATHER));
+        t = createSoundscape();
+        add('新实例 enabled=false 且 state=off', t.enabled === false && t.state === 'off');
+        t.setMood('farm');
+        t.setWeather('nightRain');
+        add('未 enable 时 play() 静默返回 false', t.play('click') === false);
+        const e1 = await t.enable();
+        add('enable() → true，enabled=true', e1 === true && t.enabled === true);
+        add('enable 后 state 为 running 或 suspended', t.state === 'running' || t.state === 'suspended', `state=${t.state}`);
+        let scheduled = 0;
+        for (const n of SOUND_NAMES) if (t.play(n) === true) scheduled++;
+        add(`SOUND_NAMES 全部 ${SOUND_NAMES.length} 个短音效可调度`, scheduled === SOUND_NAMES.length, `${scheduled}/${SOUND_NAMES.length}`);
+        add('未知音效 play() 返回 false 且不抛错', t.play('__nope__') === false);
+        for (const m of ['title', 'farm', 'event', 'ending', 'none']) t.setMood(m);
+        for (const k of Object.keys(WEATHER)) t.setWeather(k);
+        t.setWeather(null); t.setMood('farm');
+        add('遍历全部 mood / weather 后 state 仍有效', t.state === 'running' || t.state === 'suspended');
+        t.disable();
+        add('disable() → enabled=false 且 state=suspended', t.enabled === false && t.state === 'suspended');
+        const e2 = await t.toggle();
+        add('toggle() 返回新的 enabled=true', e2 === true && t.enabled === true);
+        const e3 = await t.toggle();
+        add('再次 toggle() 返回 false', e3 === false && t.enabled === false);
+        t.dispose();
+        add('dispose() → state=off', t.state === 'off' && t.enabled === false);
+        t.setMood('title'); t.setWeather('warmSun'); t.play('click');
+        const e4 = await t.enable();
+        add('dispose 后静默 no-op，不可再 enable', e4 === false && t.state === 'off');
+        add('window 未捕获错误为 0', window.__audioPageErrors.length === 0, window.__audioPageErrors.join(' | '));
+      } catch (err) {
+        add('自检过程未抛异常', false, (err && err.stack) || String(err));
+      } finally {
+        if (t) { try { t.dispose(); } catch (e) { /* 静默 */ } }
+      }
+      const passed = checks.filter((c) => c.pass).length;
+      const report = {
+        ok: passed === checks.length,
+        at: new Date().toISOString(),
+        durationMs: Math.round(performance.now() - started),
+        state: diag(),
+        checks,
+      };
+      window.__audioTestReport = report;
+
+      const list = $('#selftest-checks');
+      list.innerHTML = '';
+      for (const c of checks) {
+        const li = document.createElement('li');
+        li.className = c.pass ? 'pass' : 'fail';
+        const mark = document.createElement('span');
+        mark.className = 'mark';
+        mark.textContent = c.pass ? '通过' : '未通过';
+        const body = document.createElement('span');
+        body.className = 'check-body';
+        body.textContent = c.name + (c.detail ? `（${c.detail}）` : '');
+        li.append(mark, body);
+        list.append(li);
+      }
+      const status = $('#selftest-status');
+      status.textContent = report.ok ? `通过 ${passed}/${checks.length} 项。` : `未通过 ${checks.length - passed} 项（${passed}/${checks.length} 通过）。`;
+      status.dataset.ok = String(report.ok);
+      $('#selftest-json').textContent = JSON.stringify(report, null, 2);
+      log(`自检${report.ok ? '通过' : '未通过'}：${passed}/${checks.length} 项（${report.durationMs}ms）`, report.ok ? 'ok' : 'fail');
+      selftestBusy = false;
+      sync();
+    }
+    $('#btn-selftest').addEventListener('click', runSelftest);
+
+    /* ------------------------------------------------------------------ */
+    /* 6. 初始状态（不创建 AudioContext）                                      */
+    /* ------------------------------------------------------------------ */
+    if (new URLSearchParams(location.search).has('selftest')) {
+      setTimeout(() => $('#h-selftest')?.scrollIntoView({ block: 'center' }), 50);
+    }
+    log('页面就绪：未创建 AudioContext（enabled=false · state=off · mood=title · weather=null）');
+    sync();
+  </script>
+</body>
+</html>

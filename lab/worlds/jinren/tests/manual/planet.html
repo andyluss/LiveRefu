@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='34' cy='34' r='22' fill='%23d9a64d'/%3E%3Cpath d='M42 10a19 19 0 1 0 12 17A15 15 0 0 1 42 10z' fill='%23ffe6bd'/%3E%3C/svg%3E">
+<title>金稔纪 · 万穗长明 — 标题页 3D 星球自测（planet.html）</title>
+<!--
+  手动自测页（planet 专属；不是正式 index.html，也不含正式标题逻辑）。
+  用途：① 全屏 canvas + 左侧占位标题，模拟标题页构图，肉眼 / Chrome 截图验收；
+        ② 给 tests/manual/planet-check.mjs 用 CDP 做交互、DPR、reducedMotion、降级验收。
+  查询参数：
+    ?bare=1      只留星球（隐藏占位文字 / 遮罩 / 提示）
+    ?reduced=1   以 reducedMotion:true 创建（不自动转、无惯性、可手动拖）
+    ?fail=1      强制 WebGL 不可用（临时把 getContext 对 webgl/webgl2 返回 null），验证 available:false 降级
+    ?spin=2.4    首帧后 setSpin(2.4)
+    ?debug=1     右下角统计面板
+    ?nohtml=1    不渲染占位标题（同 bare，但保留提示）
+  本页是深色场景的验收夹具，保持与标题页一致的深墨绿配色（非面向用户的生成式页面）。
+-->
+<style>
+  :root {
+    --ink: #030a09;
+    --ink-2: #0a1915;
+    --cream: #f7eedb;
+    --cream-dim: rgba(247, 236, 215, 0.66);
+    --gold: #e9bd72;
+    --gold-soft: rgba(233, 189, 114, 0.62);
+    --hair: rgba(255, 222, 170, 0.20);
+    --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "Times New Roman", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  html { background: var(--ink); }
+  body {
+    position: relative; overflow: hidden;
+    background: var(--ink); color: var(--cream);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  #planet-canvas {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    display: block; z-index: 0;
+    background: #040c0b;
+  }
+
+  /* 与主页面同构的左侧压暗纱幕（占位；正式版由 lead 的 CSS 决定） */
+  .scrim {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(3, 9, 8, 0.82) 0%, rgba(3, 9, 8, 0.58) 22%, rgba(3, 9, 8, 0.18) 40%, rgba(3, 9, 8, 0) 54%),
+      linear-gradient(0deg, rgba(3, 8, 7, 0.50) 0%, rgba(3, 8, 7, 0) 22%);
+  }
+
+  .hero {
+    position: fixed; inset: 0; z-index: 2;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: clamp(14px, 2.2vh, 26px);
+    padding: 0 24px 0 clamp(28px, 6vw, 96px);
+    width: min(52vw, 690px);
+    pointer-events: none;
+  }
+  .hero a, .hero button { pointer-events: auto; }
+  .eyebrow {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 12px; letter-spacing: 0.34em;
+    color: rgba(246, 226, 190, 0.72);
+  }
+  .eyebrow .sigil {
+    width: 24px; height: 16px; flex: none; position: relative; display: inline-block;
+  }
+  .eyebrow .sigil i { position: absolute; top: 2px; border-radius: 50%; display: block; }
+  .eyebrow .sigil i:nth-child(1) {
+    left: 0; width: 13px; height: 13px;
+    background: radial-gradient(circle at 34% 30%, #ffe9b4 0%, #f0c165 42%, #8e5a22 82%, #35240f 100%);
+    box-shadow: 0 0 14px rgba(255, 196, 108, 0.55);
+  }
+  .eyebrow .sigil i:nth-child(2) {
+    left: 14px; top: 4px; width: 8px; height: 8px;
+    background: radial-gradient(circle at 34% 30%, #e6f2ec 0%, #9bbcb5 55%, #374b46 100%);
+  }
+  .eyebrow .sigil i:nth-child(3) {
+    left: 24px; top: 7px; width: 5px; height: 5px;
+    background: radial-gradient(circle at 34% 30%, #ffe8c6 0%, #d9b489 60%, #6a4c33 100%);
+  }
+  .title {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: clamp(84px, 10vw, 150px);
+    line-height: 0.98;
+    letter-spacing: 0.10em;
+    padding-right: 0.14em;
+    background: linear-gradient(178deg, #fff8e8 3%, #f7e6c2 36%, #eec480 72%, #dba15d 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 30px rgba(255, 170, 88, 0.16));
+  }
+  .subrow { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .subtitle {
+    margin: 0; white-space: nowrap;
+    font-family: var(--serif); font-weight: 600;
+    font-size: clamp(26px, 2.5vw, 38px);
+    letter-spacing: 0.42em;
+    color: #f4e4c8;
+    text-shadow: 0 2px 20px rgba(3, 8, 7, 0.82);
+  }
+  .latin {
+    font-size: 11.5px; letter-spacing: 0.34em; max-width: 100%;
+    color: rgba(243, 220, 184, 0.56);
+    text-transform: uppercase;
+  }
+  .rule { width: 54px; height: 1px; margin: 2px 0; background: linear-gradient(90deg, rgba(255, 210, 150, 0.8), rgba(255, 210, 150, 0)); }
+  .tagline {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(20px, 1.9vw, 28px);
+    letter-spacing: 0.13em;
+    color: #f8e9cf;
+    text-shadow: 0 2px 18px rgba(3, 8, 7, 0.9);
+  }
+  .lede {
+    margin: 0; max-width: 26.5em;
+    font-size: 14.5px; line-height: 2.05; letter-spacing: 0.045em;
+    color: rgba(236, 225, 210, 0.60);
+    text-shadow: 0 1px 14px rgba(3, 8, 7, 0.92);
+  }
+  .actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-top: 6px; }
+  .cta {
+    appearance: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 14px;
+    padding: 15px 26px 15px 28px;
+    border-radius: 2px;
+    border: 1px solid rgba(255, 214, 160, 0.46);
+    background: linear-gradient(180deg, rgba(255, 196, 120, 0.20), rgba(255, 160, 84, 0.06));
+    color: #ffeed6;
+    font-family: var(--sans); font-size: 14px; letter-spacing: 0.24em;
+    box-shadow: 0 10px 40px rgba(255, 150, 70, 0.10), inset 0 0 24px rgba(255, 180, 100, 0.06);
+    transition: background 240ms ease, border-color 240ms ease, transform 240ms ease;
+  }
+  .cta:hover { background: linear-gradient(180deg, rgba(255, 202, 134, 0.34), rgba(255, 170, 96, 0.14)); border-color: rgba(255, 224, 184, 0.72); }
+  .cta:active { transform: translateY(1px); }
+  .cta:focus-visible { outline: 2px solid rgba(255, 220, 170, 0.85); outline-offset: 4px; }
+  .cta .arrow { font-size: 16px; letter-spacing: 0; transform: translateY(-1px); opacity: 0.82; }
+  .ghost {
+    color: rgba(244, 226, 198, 0.64); font-size: 13px; letter-spacing: 0.14em;
+    text-decoration: none; padding: 6px 2px;
+    border-bottom: 1px solid rgba(255, 214, 160, 0.22);
+  }
+  .ghost:hover { color: #ffe9cc; border-color: rgba(255, 214, 160, 0.62); }
+  .meta {
+    position: fixed; left: clamp(28px, 6vw, 96px); bottom: 26px; z-index: 2;
+    display: flex; align-items: center; gap: 16px;
+    font-size: 11.5px; letter-spacing: 0.18em;
+    color: rgba(236, 220, 198, 0.42);
+    pointer-events: none;
+  }
+  .meta .sep { width: 18px; height: 1px; background: rgba(255, 220, 180, 0.24); display: inline-block; }
+
+  /* 小提示（自测页才有） */
+  .hint {
+    position: fixed; right: 26px; bottom: 24px; z-index: 4;
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid rgba(255, 219, 160, 0.16);
+    background: rgba(4, 12, 10, 0.42);
+    color: rgba(250, 233, 205, 0.68);
+    font-size: 11.5px; letter-spacing: 0.16em;
+    pointer-events: none; backdrop-filter: blur(6px);
+  }
+  .hint i { width: 6px; height: 6px; border-radius: 50%; background: #f4c170; box-shadow: 0 0 10px rgba(255, 190, 100, 0.85); }
+  body.bare .hero, body.bare .scrim, body.bare .meta, body.nohtml .hero, body.nohtml .scrim, body.nohtml .meta { display: none; }
+  body.bare .hint { display: none; }
+
+  /* 无 WebGL 时的兜底预览（正式页由 lead 的 CSS fallback 负责） */
+  .fallback {
+    display: none; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(circle at 68% 52%, rgba(255, 190, 110, 0.50) 0%, rgba(150, 92, 36, 0.36) 20%, rgba(17, 40, 32, 0) 46%),
+      radial-gradient(circle at 68% 52%, #b57835 0%, #7c5126 22%, #3b3020 34%, #10201b 48%, #050c0b 74%);
+  }
+  .fallback::after {
+    content: ""; position: absolute; left: 68%; top: 52%; width: 34vh; height: 34vh;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 30%, rgba(255, 231, 168, 0.55), rgba(255, 200, 110, 0) 46%),
+      radial-gradient(circle at 66% 62%, #0b3940 0%, #0e4a52 34%, #a05f2c 56%, #e0ae5a 74%, #9a5a30 94%);
+    opacity: 0.86;
+  }
+  body.no-webgl .fallback { display: block; }
+  @media (max-width: 900px) {
+    body.no-webgl .fallback { background: radial-gradient(circle at 57.5% 24.5%, rgba(255,190,110,0.42) 0%, rgba(150,92,36,0.30) 22%, rgba(17,40,32,0) 48%), radial-gradient(circle at 57.5% 24.5%, #b57835 0%, #7c5126 20%, #3b3020 32%, #10201b 46%, #050c0b 74%); }
+    body.no-webgl .fallback::after { left: 57.5%; top: 24.5%; width: 68vw; height: 68vw; }
+  }
+  .failnote {
+    display: none; position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 9;
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(5, 14, 12, 0.82); border: 1px solid rgba(255, 210, 150, 0.26);
+    font-size: 12px; letter-spacing: 0.1em; color: #f5dfbb;
+  }
+  body.no-webgl .failnote { display: block; }
+
+  /* debug 面板（?debug=1） */
+  #debug {
+    display: none; position: fixed; left: 14px; top: 14px; z-index: 9;
+    padding: 10px 12px; border-radius: 6px;
+    background: rgba(3, 10, 9, 0.78); border: 1px solid rgba(255, 215, 160, 0.18);
+    font: 11px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+    color: rgba(250, 236, 208, 0.82); white-space: pre; pointer-events: none;
+  }
+  body.debug #debug { display: block; }
+
+  /* ≤900px：行星移到上方，标题落到底部 */
+  @media (max-width: 900px) {
+    .scrim {
+      background:
+        linear-gradient(0deg, rgba(3, 9, 8, 0.90) 0%, rgba(3, 9, 8, 0.82) 26%, rgba(3, 9, 8, 0.45) 46%, rgba(3, 9, 8, 0) 64%),
+        linear-gradient(180deg, rgba(3, 9, 8, 0.42) 0%, rgba(3, 9, 8, 0) 16%);
+    }
+    .hero {
+      inset: auto 0 0 0;
+      width: 100%;
+      justify-content: flex-end;
+      gap: 13px;
+      padding: 0 24px calc(30px + env(safe-area-inset-bottom, 0px));
+    }
+    .title { font-size: clamp(64px, 19.5vw, 96px); letter-spacing: 0.10em; }
+    .subtitle { font-size: clamp(22px, 6.2vw, 30px); letter-spacing: 0.36em; }
+    .latin { font-size: 9.5px; letter-spacing: 0.26em; }
+    .tagline { font-size: 19px; }
+    .lede { font-size: 13px; line-height: 1.95; max-width: 30em; }
+    .actions { gap: 18px; margin-top: 2px; }
+    .cta { padding: 13px 22px; font-size: 13px; }
+    .meta { left: 24px; bottom: 10px; font-size: 10px; letter-spacing: 0.12em; gap: 10px; display: none; }
+    .hint { right: 16px; top: 14px; bottom: auto; font-size: 10.5px; padding: 7px 11px; }
+  }
+  /* 中等宽度横屏（901–1180）：收窄文字栏，避免压到行星左缘（占位排版用） */
+  @media (max-width: 1180px) and (min-width: 901px) {
+    .hero { width: min(46vw, 470px); padding-left: clamp(28px, 5.4vw, 72px); }
+    .title { font-size: clamp(70px, 9.2vw, 112px); }
+    .subrow { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .lede { font-size: 13px; line-height: 1.95; }
+    .meta { left: clamp(28px, 5.4vw, 72px); }
+  }
+  @media (max-width: 900px) and (max-height: 700px) {
+    .lede { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cta, .ghost { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="planet-canvas" aria-hidden="true"></canvas>
+  <div class="fallback" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+
+  <!-- 占位标题（只为验收构图；正式 index.html 由 lead 编写，不在本文件） -->
+  <header class="hero">
+    <div class="eyebrow">
+      <span class="sigil" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>丰垣星系 · 第三行星</span>
+    </div>
+    <h1 class="title">金稔纪</h1>
+    <div class="subrow">
+      <p class="subtitle">万穗长明</p>
+      <span class="latin">JINREN CHRONICLE — THE EVERLIT HARVEST</span>
+    </div>
+    <div class="rule" aria-hidden="true"></div>
+    <p class="tagline">把一年的光，收进灶火里。</p>
+    <p class="lede">一颗更干、更亮、更饿的行星，用四成的水，养活了半个星系。今年，长明灶的穗印交到了你手里。</p>
+    <div class="actions">
+      <button class="cta" type="button">落穗 · 开始 <span class="arrow" aria-hidden="true">→</span></button>
+      <a class="ghost" href="#" onclick="return false">续读灶册</a>
+    </div>
+  </header>
+
+  <div class="meta" aria-hidden="true">
+    <span>归禾历 312 年</span><span class="sep"></span><span>金潮之年</span><span class="sep"></span><span>九穗原 · 长明庄</span>
+  </div>
+
+  <div class="hint"><i aria-hidden="true"></i>按住行星左右拖动 · 自转</div>
+  <div class="failnote">WebGL 不可用 · 已切换为静态 CSS 兜底预览</div>
+  <div id="debug" aria-hidden="true"></div>
+
+<script type="module">
+import { createPlanetScene } from '../../src/three/planet.js';
+
+const q = new URLSearchParams(location.search);
+const body = document.body;
+if (q.get('bare') === '1') body.classList.add('bare');
+if (q.get('nohtml') === '1') body.classList.add('nohtml');
+if (q.get('debug') === '1') body.classList.add('debug');
+
+window.__planetErrors = [];
+window.addEventListener('error', (e) => window.__planetErrors.push(String(e.message || e.error || e)));
+window.addEventListener('unhandledrejection', (e) => window.__planetErrors.push(String(e.reason || e)));
+
+// ?fail=1：模拟 WebGL 不可用（在创建舞台之前让 webgl2 的 getContext 返回 null）
+if (q.get('fail') === '1') {
+  const orig = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+    if (/webgl/i.test(String(type))) return null;
+    return orig.call(this, type, ...rest);
+  };
+}
+
+const canvas = document.getElementById('planet-canvas');
+window.__planetReady = false;
+
+const api = createPlanetScene({
+  canvas,
+  reducedMotion: q.get('reduced') === '1',
+  onReady: () => {
+    window.__planetReady = true;
+    body.classList.add('planet-ready');
+  },
+});
+window.__planet = api;
+window.__planetScene = api;
+
+if (!api.available) {
+  body.classList.add('no-webgl');
+  window.__planetReady = true;
+}
+
+if (q.has('spin') && api.available) {
+  const s = Number(q.get('spin'));
+  if (Number.isFinite(s)) api.setSpin(s);
+}
+
+api.ready.then(() => {
+  window.__planetReady = true;
+  if (api.available) body.classList.add('planet-ready');
+});
+
+if (q.get('debug') === '1') {
+  const el = document.getElementById('debug');
+  const tick = () => {
+    try {
+      const s = api.getStats();
+      el.textContent =
+        `mode ${s.mode}  dpr ${s.dpr}  ${s.width}×${s.height} (bg ${s.deviceWidth}×${s.deviceHeight})\n` +
+        `fps ${s.fps}  frame ${s.frameMs}ms  spin ${s.spin}  t ${s.time}\n` +
+        `water ${(s.waterFraction * 100).toFixed(1)}% (lit ${(s.litWaterFraction * 100).toFixed(1)}%)  bake ${s.bakeMs}ms\n` +
+        `planet ${JSON.stringify(s.planet)}  moon ${JSON.stringify(s.moon)}\n` +
+        `running ${s.running}  reduced ${s.reducedMotion}  frames ${s.frames}`;
+    } catch (e) { el.textContent = String(e); }
+  };
+  tick();
+  setInterval(tick, 400);
+}
+
+// 占位按钮：不接任何正式流程；仅给个轻微反馈，证明它们浮在 canvas 之上
+for (const btn of document.querySelectorAll('.hero button, .hero a')) {
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    btn.animate?.([{ opacity: 0.6 }, { opacity: 1 }], { duration: 180 });
+  });
+}
+</script>
+</body>
+</html>

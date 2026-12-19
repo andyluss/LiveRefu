@@ -1,0 +1,1422 @@
+{
+  "startedAt": "2026-12-19T09:15:14.095Z",
+  "base": "http://127.0.0.1:8801",
+  "shots": {
+    "scene-overview-1440.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 221,
+        "triangles": 234718,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": {
+        "rafFps": 60,
+        "frames": 156,
+        "stats": {
+          "drawCalls": 221,
+          "triangles": 234718,
+          "objects": 209,
+          "ready": true,
+          "fps": 60,
+          "width": 1440,
+          "height": 900,
+          "dpr": 1,
+          "view": "overview",
+          "selectedFieldId": null,
+          "war": false,
+          "crisis": 0,
+          "reducedMotion": false,
+          "available": true
+        }
+      },
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 446,
+          "y": 384.6,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 668.7,
+          "y": 460.4,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 628,
+          "y": 383.2,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 924.1,
+          "y": 431.7,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 903.2,
+          "y": 230.7,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 481.6,
+          "y": 286.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-spring-turn1-1440.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 211,
+        "triangles": 216166,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 446,
+          "y": 384.6,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 668.7,
+          "y": 460.4,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 628,
+          "y": 383.2,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 924.1,
+          "y": 431.7,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 903.2,
+          "y": 230.7,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 481.6,
+          "y": 286.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-turn4-drywind-1440.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 211,
+        "triangles": 224725,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 446,
+          "y": 384.6,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 668.7,
+          "y": 460.4,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 628,
+          "y": 383.2,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 924.1,
+          "y": 431.7,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 903.2,
+          "y": 230.7,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 481.6,
+          "y": 286.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-selected-1440.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 229,
+        "triangles": 235090,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": "bend",
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 446,
+          "y": 384.6,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 668.7,
+          "y": 460.4,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 628,
+          "y": 383.2,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 924.1,
+          "y": 431.7,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 903.2,
+          "y": 230.7,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 481.6,
+          "y": 286.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-focus-home.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 135,
+        "triangles": 213915,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "home",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 751.1,
+          "y": 467.5,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 1989.8,
+          "y": 969.6,
+          "visible": false
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 1440.8,
+          "y": 540.4,
+          "visible": false
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 4801.9,
+          "y": 1153.4,
+          "visible": false
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 2682.4,
+          "y": 60.6,
+          "visible": false
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 919,
+          "y": 235.5,
+          "visible": true
+        }
+      ]
+    },
+    "scene-focus-fields.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 195,
+        "triangles": 231180,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "fields",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 207,
+          "y": 142.9,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 713.3,
+          "y": 322.9,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 619.8,
+          "y": 145,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 1391.2,
+          "y": 253.5,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 1235.9,
+          "y": -189.2,
+          "visible": false
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 320.1,
+          "y": -50.9,
+          "visible": false
+        }
+      ]
+    },
+    "scene-focus-canal.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 159,
+        "triangles": 218429,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "canal",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 309.4,
+          "y": 258.2,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 1071.4,
+          "y": 542.1,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 883.2,
+          "y": 292.7,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 2612.1,
+          "y": 499.8,
+          "visible": false
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 1826.3,
+          "y": -128.9,
+          "visible": false
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 513.4,
+          "y": 62.8,
+          "visible": true
+        }
+      ]
+    },
+    "scene-focus-market.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 151,
+        "triangles": 213670,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "market",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": -1308.1,
+          "y": 480.6,
+          "visible": false
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": -333.4,
+          "y": 629.9,
+          "visible": false
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": -426.5,
+          "y": 319.2,
+          "visible": false
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 668.4,
+          "y": 286.6,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 382.1,
+          "y": -271.1,
+          "visible": false
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": -1018.1,
+          "y": 87.1,
+          "visible": false
+        }
+      ]
+    },
+    "scene-focus-watch.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 113,
+        "triangles": 203667,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "watch",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": -3468.3,
+          "y": 2281.1,
+          "visible": false
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": -2295.8,
+          "y": 5218.8,
+          "visible": false
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": -931.2,
+          "y": 1513,
+          "visible": false
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 1713.2,
+          "y": 2123.3,
+          "visible": false
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 716.7,
+          "y": 258.2,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": -1679,
+          "y": 852,
+          "visible": false
+        }
+      ]
+    },
+    "scene-focus-seedhall.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 97,
+        "triangles": 200731,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "seedhall",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 491.5,
+          "y": 1104.6,
+          "visible": false
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 4991.4,
+          "y": 5700.3,
+          "visible": false
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 1780.2,
+          "y": 1185.4,
+          "visible": false
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 19778,
+          "y": 10136.8,
+          "visible": false
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 4080.7,
+          "y": 155.8,
+          "visible": false
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 743.6,
+          "y": 274.3,
+          "visible": true
+        }
+      ]
+    },
+    "scene-rain-turn2-1440.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 212,
+        "triangles": 217654,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 446,
+          "y": 384.6,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 668.7,
+          "y": 460.4,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 628,
+          "y": 383.2,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 924.1,
+          "y": 431.7,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 903.2,
+          "y": 230.7,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 481.6,
+          "y": 286.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-nightrain-turn6-1440.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 212,
+        "triangles": 232342,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 446,
+          "y": 384.6,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 668.7,
+          "y": 460.4,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 628,
+          "y": 383.2,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 924.1,
+          "y": 431.7,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 903.2,
+          "y": 230.7,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 481.6,
+          "y": 286.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-frost-turn11-1440.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 213,
+        "triangles": 224104,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 446,
+          "y": 384.6,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 668.7,
+          "y": 460.4,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 628,
+          "y": 383.2,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 924.1,
+          "y": 431.7,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 903.2,
+          "y": 230.7,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 481.6,
+          "y": 286.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-snow-turn12-1440.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 213,
+        "triangles": 216660,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 446,
+          "y": 384.6,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 668.7,
+          "y": 460.4,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 628,
+          "y": 383.2,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 924.1,
+          "y": 431.7,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 903.2,
+          "y": 230.7,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 481.6,
+          "y": 286.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-watch-war.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 123,
+        "triangles": 206288,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "watch",
+        "selectedFieldId": null,
+        "war": true,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": -3468.3,
+          "y": 2281.1,
+          "visible": false
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": -2295.8,
+          "y": 5218.8,
+          "visible": false
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": -931.2,
+          "y": 1513,
+          "visible": false
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 1713.2,
+          "y": 2123.3,
+          "visible": false
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 716.7,
+          "y": 258.2,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": -1679,
+          "y": 852,
+          "visible": false
+        }
+      ]
+    },
+    "scene-anchors-cards-1440.png": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 221,
+        "triangles": 234718,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 446,
+          "y": 384.6,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 668.7,
+          "y": 460.4,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 628,
+          "y": 383.2,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 924.1,
+          "y": 431.7,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 903.2,
+          "y": 230.7,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 481.6,
+          "y": 286.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-mobile-390.png": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 215,
+        "triangles": 234294,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 390,
+        "height": 844,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 87.6,
+          "y": 239,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 193.3,
+          "y": 280.2,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 171.9,
+          "y": 237.6,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 307.4,
+          "y": 267.5,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 301.5,
+          "y": 163.3,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 99.6,
+          "y": 186.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-mobile-panel-390.png": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "stats": {
+        "drawCalls": 215,
+        "triangles": 234294,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 390,
+        "height": 844,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      },
+      "perf": null,
+      "anchors": [
+        {
+          "id": "home",
+          "label": "长明灶",
+          "x": 87.6,
+          "y": 239,
+          "visible": true
+        },
+        {
+          "id": "fields",
+          "label": "五块田",
+          "x": 193.3,
+          "y": 280.2,
+          "visible": true
+        },
+        {
+          "id": "canal",
+          "label": "云渠",
+          "x": 171.9,
+          "y": 237.6,
+          "visible": true
+        },
+        {
+          "id": "market",
+          "label": "金桥墟",
+          "x": 307.4,
+          "y": 267.5,
+          "visible": true
+        },
+        {
+          "id": "watch",
+          "label": "雾岭",
+          "x": 301.5,
+          "y": 163.3,
+          "visible": true
+        },
+        {
+          "id": "seedhall",
+          "label": "留种祠",
+          "x": 99.6,
+          "y": 186.1,
+          "visible": true
+        }
+      ]
+    },
+    "scene-reduced-1440.png": {
+      "stats": {
+        "drawCalls": 221,
+        "triangles": 234718,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": true,
+        "available": true
+      }
+    }
+  },
+  "interactions": {
+    "overviewAnchors": [
+      {
+        "id": "home",
+        "label": "长明灶",
+        "x": 446,
+        "y": 384.6,
+        "visible": true
+      },
+      {
+        "id": "fields",
+        "label": "五块田",
+        "x": 668.7,
+        "y": 460.4,
+        "visible": true
+      },
+      {
+        "id": "canal",
+        "label": "云渠",
+        "x": 628,
+        "y": 383.2,
+        "visible": true
+      },
+      {
+        "id": "market",
+        "label": "金桥墟",
+        "x": 924.1,
+        "y": 431.7,
+        "visible": true
+      },
+      {
+        "id": "watch",
+        "label": "雾岭",
+        "x": 903.2,
+        "y": 230.7,
+        "visible": true
+      },
+      {
+        "id": "seedhall",
+        "label": "留种祠",
+        "x": 481.6,
+        "y": 286.1,
+        "visible": true
+      }
+    ],
+    "anchorRateNote": "anchors emitted at 10 Hz by farm loop (100ms throttle)",
+    "fallback": {
+      "available": false,
+      "message": "THREE.WebGLRenderer: Error creating WebGL context.",
+      "threw": false
+    },
+    "fallbackExpectedConsole": [
+      "THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context."
+    ]
+  },
+  "perf": {
+    "overview": {
+      "rafFps": 60,
+      "frames": 156,
+      "stats": {
+        "drawCalls": 221,
+        "triangles": 234718,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      }
+    },
+    "measured": {
+      "rafFps": 60.1,
+      "frames": 181,
+      "stats": {
+        "drawCalls": 221,
+        "triangles": 234718,
+        "objects": 209,
+        "ready": true,
+        "fps": 60,
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "view": "overview",
+        "selectedFieldId": null,
+        "war": false,
+        "crisis": 0,
+        "reducedMotion": false,
+        "available": true
+      }
+    },
+    "highDpr": {
+      "dpr": 1.75,
+      "width": 1440,
+      "height": 900
+    }
+  },
+  "consoleErrors": [],
+  "consoleWarns": [
+    "LOG: WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures",
+    "LOG: WebGL: INVALID_OPERATION: texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"
+  ],
+  "notes": [],
+  "mobile": {
+    "stats": {
+      "drawCalls": 215,
+      "triangles": 234294,
+      "objects": 209,
+      "ready": true,
+      "fps": 60,
+      "width": 390,
+      "height": 844,
+      "dpr": 1.75,
+      "view": "overview",
+      "selectedFieldId": null,
+      "war": false,
+      "crisis": 0,
+      "reducedMotion": false,
+      "available": true
+    },
+    "stage": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 844,
+      "top": 0,
+      "right": 390,
+      "bottom": 844,
+      "left": 0
+    },
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 844,
+      "top": 0,
+      "right": 390,
+      "bottom": 844,
+      "left": 0
+    },
+    "sheetTop": 363,
+    "anchors": [
+      {
+        "id": "home",
+        "label": "长明灶",
+        "x": 87.6,
+        "y": 239,
+        "visible": true
+      },
+      {
+        "id": "fields",
+        "label": "五块田",
+        "x": 193.3,
+        "y": 280.2,
+        "visible": true
+      },
+      {
+        "id": "canal",
+        "label": "云渠",
+        "x": 171.9,
+        "y": 237.6,
+        "visible": true
+      },
+      {
+        "id": "market",
+        "label": "金桥墟",
+        "x": 307.4,
+        "y": 267.5,
+        "visible": true
+      },
+      {
+        "id": "watch",
+        "label": "雾岭",
+        "x": 301.5,
+        "y": 163.3,
+        "visible": true
+      },
+      {
+        "id": "seedhall",
+        "label": "留种祠",
+        "x": 99.6,
+        "y": 186.1,
+        "visible": true
+      }
+    ]
+  }
+}

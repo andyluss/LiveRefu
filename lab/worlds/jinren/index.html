@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d130e">
+  <meta name="description" content="《金稔纪 · 万穗长明》——一颗金色行星上的可玩 3D 农业社会模拟。三工一灯，五块田，六口人，十二候。">
+  <title>金稔纪 · 万穗长明</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #0d130e; color: #f4ead2; }
+    #screen-game[hidden], #screen-title[hidden], #ending-root[hidden], #modal-root[hidden] { display: none !important; }
+    .boot-noscript { padding: 3rem; max-width: 40rem; margin: 0 auto; font-family: serif; line-height: 1.8; }
+  </style>
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#action-panel">跳到本候行止</a>
+
+  <div id="app">
+    <!-- ———————————— 标题页 ———————————— -->
+    <section id="screen-title" class="screen title-screen" aria-label="金稔纪 · 万穗长明 标题页">
+      <canvas id="planet-canvas" aria-hidden="true"></canvas>
+      <div id="planet-fallback" class="planet-fallback" aria-hidden="true">
+        <div class="fallback-stars"></div>
+        <div class="fallback-moon"></div>
+        <div class="fallback-planet"></div>
+        <div class="fallback-orb"></div>
+      </div>
+      <div class="title-veil" aria-hidden="true"></div>
+
+      <div class="title-ui">
+        <header class="title-top">
+          <div class="title-brand">
+            <span class="brand-seal brand-seal--gold" aria-hidden="true">稔</span>
+            <span class="title-brand-copy">
+              <strong>金稔纪</strong>
+              <small>丰垣星系 · 第三行星</small>
+            </span>
+          </div>
+          <nav class="title-nav" aria-label="标题页导航">
+            <button type="button" class="title-nav-btn" data-action="open-codex">图志</button>
+            <button type="button" class="title-nav-btn" data-action="open-help">怎么玩</button>
+            <button type="button" class="title-nav-btn title-nav-sound" data-action="toggle-sound" aria-label="打开声景">声景 <span class="sound-dot" aria-hidden="true"></span><span class="sound-label">关</span></button>
+          </nav>
+        </header>
+
+        <main class="title-hero">
+          <p class="title-kicker"><span class="kicker-line" aria-hidden="true"></span>丰垣星系 · 第三行星 · 归禾历 312 年</p>
+          <h1 class="title-logo">
+            <span class="title-logo-main">金稔纪</span>
+            <span class="title-logo-sub">万穗长明</span>
+            <span class="title-seal" aria-hidden="true">金<br>潮</span>
+          </h1>
+          <p class="title-en">JINREN CHRONICLE <span>—</span> THE EVERLIT HARVEST</p>
+          <p class="title-lead">一颗更干、更亮、更饿的行星，<br>用四成的水，<em>把半个星系的饭碗端稳了。</em></p>
+          <p class="title-copy">三百一十二年前，三艘穗舟从地球落穗于此。禾裔生出了会说话的耳朵和会道歉的尾巴，也学会在少水的土地上，把一家人种在一起。今年，长明灶的灶印交到了你手里。</p>
+          <div class="title-actions">
+            <button class="btn btn-title-primary" id="btn-new-year" type="button" data-action="new-year">接过穗印，开犁 <span aria-hidden="true">→</span></button>
+            <button class="btn btn-title-continue" id="btn-continue" type="button" data-action="continue" hidden>继续上回 <span id="continue-meta"></span></button>
+            <button class="btn btn-title-ghost" type="button" data-action="open-codex">先读图志</button>
+          </div>
+          <p class="title-micro">三工一灯 <i>·</i> 十二候 <i>·</i> 五块田 <i>·</i> 六口人 <i>·</i> 九种年景 <i>·</i> 自动存档</p>
+        </main>
+
+        <div class="title-side-note" aria-hidden="true">
+          <span class="vertical-text">稻浪与灶火，都有回声</span>
+          <span class="planet-drag-hint"><i></i>按住星球，轻轻转一转</span>
+        </div>
+
+        <footer class="title-bottom">
+          <div class="title-facts" aria-label="金稔行星速览">
+            <div><b>0.96<small>R⊕</small></b><span>半径</span></div>
+            <div><b>0.89<small>g</small></b><span>重力</span></div>
+            <div><b>26.6<small>h</small></b><span>昼夜</span></div>
+            <div><b>40.8<small>%</small></b><span>水覆盖</span></div>
+            <div><b>54<small>%</small></b><span>星系口粮</span></div>
+            <div><b>01<small>枚</small></b><span>镰月</span></div>
+          </div>
+          <div class="title-credit">
+            <span>长明庄 · 九穗原</span>
+            <span>地球迁徙 · 禾裔 · 三百一十二年</span>
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ———————————— 主屏 ———————————— -->
+    <section id="screen-game" class="screen game-screen" hidden aria-label="长明庄 · 游戏主屏">
+      <canvas id="farm-canvas" aria-hidden="true"></canvas>
+      <div id="farm-fallback" class="farm-fallback" hidden aria-hidden="true">
+        <div class="fallback-sun"></div>
+        <div class="fallback-hills"></div>
+        <div class="fallback-fields"></div>
+        <p class="fallback-note">这台设备的 3D 画面没能亮起来。长明庄还在——你可以用左右两侧的纸卡把这一年过完。</p>
+      </div>
+      <div class="game-vignette" aria-hidden="true"></div>
+      <div id="scene-pins" class="scene-pins" aria-label="长明庄地点"></div>
+      <header id="topbar" class="topbar"></header>
+      <div id="scene-bar" class="scene-bar"></div>
+      <aside id="left-rail" class="left-rail surface" aria-label="长明灶岁计"></aside>
+      <div id="mobile-hud" class="mobile-hud" aria-label="岁计速览"></div>
+      <button id="mobile-hud-toggle" class="mobile-hud-toggle" type="button" data-action="tab" data-tab="society" aria-label="查看乡情">乡情</button>
+      <aside id="action-panel" class="action-panel surface" aria-label="本候行止"></aside>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="ending-root" class="ending-root" hidden></div>
+    </section>
+
+    <div id="modal-root" class="modal-root" hidden aria-hidden="true"></div>
+  </div>
+
+  <noscript>
+    <div class="boot-noscript">
+      <h1>金稔纪 · 万穗长明</h1>
+      <p>这颗行星需要 JavaScript 才能长出麦子。请在允许 JavaScript 的浏览器里打开本页。</p>
+      <p>世界志与玩法说明见同目录的 <code>docs/world-bible.md</code> 与 <code>README.md</code>。</p>
+    </div>
+  </noscript>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

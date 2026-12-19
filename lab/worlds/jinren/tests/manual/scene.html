@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>长明庄 · 3D 场景预览 — 金稔纪</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --paper: #f4ead2; --paper-dim: #e7d9b8; --ink: #2c2118; --ink-soft: #5a4837;
+    --gold: #e0b153; --gold-deep: #b8842e; --hearth: #b94f2f; --pine: #26372b;
+    --teal: #3a7c82; --dusk: #2c3d48;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #201b15; color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow: hidden; }
+  #stage { position: fixed; inset: 0; overflow: hidden; background: #6f86a0; z-index: 1; }
+  #farm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  /* 顶部标题签 */
+  #brand { position: absolute; top: 16px; left: 18px; z-index: 12; display: flex; align-items: center; gap: 10px;
+    padding: 7px 14px 7px 10px; border-radius: 999px; background: rgba(31, 24, 17, .62);
+    color: #f6ecd6; font-size: 12px; letter-spacing: .04em; backdrop-filter: blur(8px);
+    border: 1px solid rgba(224, 177, 83, .38); pointer-events: none; }
+  #brand i { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 32%, #ffe6a4, #dba942 55%, #9c6d26);
+    box-shadow: 0 0 12px rgba(255, 213, 128, .55); font-style: normal; font-family: "Songti SC", "STSong", serif;
+    font-size: 12px; line-height: 22px; text-align: center; color: #3a2a15; font-weight: 700; }
+  #brand b { font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif; font-size: 14px; letter-spacing: .12em; }
+  #brand span { opacity: .62; }
+  #stateChip { position: absolute; top: 16px; right: 336px; z-index: 12; padding: 7px 14px; border-radius: 999px;
+    background: rgba(31, 24, 17, .55); color: #f7eedb; font-size: 12px; letter-spacing: .06em; backdrop-filter: blur(8px);
+    border: 1px solid rgba(224, 177, 83, .28); pointer-events: none; white-space: nowrap; }
+  #stateChip b { color: #ffd98f; font-weight: 600; }
+
+  /* 锚点针 */
+  #pins { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+  .pin { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; padding: 0;
+    font-family: inherit; transition: opacity .2s; }
+  .pin .pill { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 7px; border-radius: 999px;
+    background: rgba(37, 28, 19, .84); color: #f8eed8; font-size: 12px; letter-spacing: .08em; white-space: nowrap;
+    border: 1px solid rgba(238, 201, 128, .65); box-shadow: 0 4px 14px rgba(20, 12, 4, .35); backdrop-filter: blur(6px);
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif; font-weight: 600; }
+  .pin .dot { width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff0b8, #e3b358 60%, #9d6d22);
+    box-shadow: 0 0 8px rgba(255, 213, 128, .8); }
+  .pin .stem { width: 1px; height: 9px; background: linear-gradient(rgba(240, 205, 130, .9), rgba(240, 205, 130, 0));
+    margin-top: -2px; }
+  .pin:hover .pill { background: rgba(70, 48, 24, .95); border-color: #ffe2a0; }
+  .pin.hidden { opacity: 0; pointer-events: none; }
+  #pins.off { display: none; }
+
+  /* 纸卡遮罩（模拟主屏两侧 UI 的占位，仅供构图检查） */
+  #cards { display: none; position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+  body.cards #cards { display: block; }
+  #cards .card { position: absolute; top: 92px; bottom: 96px; border-radius: 18px; padding: 26px 24px;
+    background: rgba(246, 237, 218, .9); color: #32261b; box-shadow: 0 18px 50px rgba(30, 18, 8, .35);
+    backdrop-filter: blur(6px); border: 1px solid rgba(255, 240, 205, .7); overflow: hidden; }
+  #cards .card.left { left: 18px; width: 276px; }
+  #cards .card.right { right: 18px; width: 360px; }
+  #cards .kicker { font-size: 11px; letter-spacing: .22em; color: #9c7a3f; margin-bottom: 10px; }
+  #cards h3 { font-family: "Songti SC", "STSong", serif; font-size: 25px; margin: 0 0 8px; font-weight: 700; letter-spacing: .06em; }
+  #cards p { font-size: 13px; line-height: 1.8; color: #55442f; margin: 0 0 12px; }
+  #cards .rule { height: 1px; background: linear-gradient(90deg, rgba(180, 140, 70, .5), rgba(180, 140, 70, 0)); margin: 18px 0; }
+  #cards .chiprow { display: flex; flex-wrap: wrap; gap: 7px; }
+  #cards .chip { font-size: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(185, 137, 55, .14); border: 1px solid rgba(185, 137, 55, .32); }
+  #cards .bigline { font-family: "Songti SC", "STSong", serif; font-size: 19px; }
+  #cards .placeholder { margin-top: 12px; height: 7px; border-radius: 4px; background: rgba(120, 95, 60, .16); }
+
+  /* 控制面板 */
+  #panel { position: fixed; top: 14px; right: 14px; z-index: 20; width: 306px; max-height: calc(100vh - 28px); overflow-y: auto;
+    padding: 12px 14px 14px; border-radius: 16px; color: #f2e7d1;
+    background: linear-gradient(180deg, rgba(38, 29, 21, .93), rgba(27, 21, 15, .93));
+    border: 1px solid rgba(224, 177, 83, .3); box-shadow: 0 18px 50px rgba(8, 5, 2, .5); backdrop-filter: blur(10px);
+    font-size: 12px; scrollbar-width: thin; scrollbar-color: rgba(224, 177, 83, .4) transparent; }
+  #panel::-webkit-scrollbar { width: 6px; }
+  #panel::-webkit-scrollbar-thumb { background: rgba(224, 177, 83, .35); border-radius: 4px; }
+  #panel h4 { margin: 10px 0 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .22em; color: rgba(244, 219, 163, .7);
+    display: flex; align-items: center; gap: 8px; }
+  #panel h4::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(224, 177, 83, .3), transparent); }
+  #panel h4:first-child { margin-top: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .btn { appearance: none; border: 1px solid rgba(224, 177, 83, .26); background: rgba(244, 234, 210, .06); color: #efe3cb;
+    font-size: 12px; padding: 5px 9px; border-radius: 8px; cursor: pointer; font-family: inherit; letter-spacing: .02em; }
+  .btn:hover { background: rgba(224, 177, 83, .18); border-color: rgba(238, 201, 128, .6); }
+  .btn.on { background: linear-gradient(180deg, #e7bd6a, #c9963f); color: #2b1d0c; border-color: #f7dca0; font-weight: 600; }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+  .tg { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; color: #e9dcc4; font-size: 12px; padding: 2px 0; }
+  .tg input { accent-color: #d8a94e; width: 13px; height: 13px; }
+  select { width: 100%; margin-top: 5px; background: rgba(244, 234, 210, .08); color: #f2e7d1; border: 1px solid rgba(224, 177, 83, .28);
+    border-radius: 8px; padding: 5px 8px; font-size: 12px; font-family: inherit; }
+  select option { background: #2a2017; color: #f2e7d1; }
+  #stats { margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(224, 177, 83, .25); font-size: 11px;
+    color: #d9c9aa; line-height: 1.7; font-variant-numeric: tabular-nums; }
+  #stats b { color: #ffd88e; font-weight: 600; }
+  #hint { font-size: 10.5px; color: #a9997c; margin-top: 6px; line-height: 1.6; }
+  #note { font-size: 10.5px; color: #b8a98c; margin-top: 4px; }
+
+  /* 遮罩：干净的图（隐藏 UI） */
+  body.clean #panel, body.clean #brand, body.clean #stateChip, body.clean #pins { display: none !important; }
+  body.clean #cards { display: none !important; }
+  body.clean.cards #cards { display: none !important; }
+
+  #fallback { position: absolute; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px; background: radial-gradient(circle at 50% 35%, #f6ead0, #e2cfa7);
+    color: #4a3826; text-align: center; padding: 24px; }
+  #fallback.on { display: flex; }
+  #fallback h2 { font-family: "Songti SC", "STSong", serif; font-size: 26px; margin: 0; letter-spacing: .1em; }
+  #fallback p { margin: 0; font-size: 13px; opacity: .75; }
+
+  /* 手机：3D 区 = 上半屏（约 44vh），下方是纸页（与主游戏布局一致） */
+  #mobileSheet { display: none; }
+  @media (max-width: 900px) {
+    html, body { background: #f1e6cc; overflow: hidden; }
+    /* 与主屏一致：canvas 仍铺满全屏，纸卡自 43vh 起盖住下方 → 3D 可见带约顶部 125–363px。
+       farm.js 对宽高比 < 0.9 的窄屏会自动切到“更远 + 上移”的 overview 机位。 */
+    #stage { position: fixed; inset: 0; height: auto; }
+    #panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 55vh; border-radius: 18px 18px 0 0;
+      z-index: 25; }
+    body.clean #panel { display: none !important; }
+    #brand { top: 10px; left: 10px; transform: scale(.88); transform-origin: left top; }
+    #stateChip { display: none; }
+    .pin .pill { font-size: 10.5px; padding: 3px 8px; }
+    #cards { display: none !important; }
+    #mobileSheet { display: none; position: fixed; left: 0; right: 0; top: 43vh; bottom: 0; z-index: 10;
+      padding: 22px 22px; color: #34271a; overflow: hidden; border-radius: 20px 20px 0 0;
+      box-shadow: 0 -14px 44px rgba(46, 30, 8, .3);
+      background:
+        radial-gradient(1200px 420px at 80% -10%, rgba(255, 222, 150, .5), transparent 60%),
+        linear-gradient(180deg, #f6ecd3 0%, #efe1c0 60%, #e8d7b1 100%); }
+    #mobileSheet::before { content: ""; position: absolute; top: 8px; left: 50%; width: 44px; height: 4px; border-radius: 2px;
+      background: rgba(120, 90, 45, .28); transform: translateX(-50%); }
+    body.clean #mobileSheet { display: block; }
+    #mobileSheet .ms-kicker { font-size: 10px; letter-spacing: .24em; color: #9b7b42; }
+    #mobileSheet h1 { font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif; font-weight: 700;
+      font-size: 27px; letter-spacing: .1em; margin: 8px 0 2px; }
+    #mobileSheet h1 small { font-size: 12px; letter-spacing: .3em; color: #9b7b42; font-weight: 500; margin-left: 8px; }
+    #mobileSheet .ms-turn { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px;
+      padding: 5px 12px; border-radius: 999px; background: rgba(185, 137, 55, .16); border: 1px solid rgba(170, 125, 50, .34); }
+    #mobileSheet p { font-size: 13px; line-height: 1.85; color: #59462f; margin: 14px 0 0; max-width: 30em; }
+    #mobileSheet .ms-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    #mobileSheet .ms-actions span { font-size: 12px; padding: 9px 14px; border-radius: 10px; background: rgba(255, 250, 236, .7);
+      border: 1px solid rgba(170, 125, 50, .35); color: #4b3824; }
+    #mobileSheet .ms-actions span.pri { background: linear-gradient(180deg, #d7a447, #b8842e); color: #fff7e2; border-color: #e2bd78; }
+    #mobileSheet .ms-quote { margin-top: 18px; font-family: "Songti SC", "STSong", serif; font-size: 15px; color: #7d6138; letter-spacing: .04em; }
+  }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="farm-canvas" aria-label="长明庄 3D 场景"></canvas>
+    <div id="pins" aria-hidden="true"></div>
+    <div id="cards">
+      <div class="card left">
+        <div class="kicker">长明灶 · 家</div>
+        <h3>六口人，一灶火</h3>
+        <p>灶火不能灭，留种不能断。灶台上总有留给夜归人的半碗饭；烟囱里升起的炊烟，是长明庄最准的时辰。</p>
+        <div class="rule"></div>
+        <div class="kicker">今日灶边</div>
+        <div class="chiprow"><span class="chip">阿嬷麦娘</span><span class="chip">阿姐禾姜</span><span class="chip">阿舅石磨</span><span class="chip">谷生</span><span class="chip">阿黍</span><span class="chip">穗团</span></div>
+        <div class="rule"></div>
+        <div class="placeholder" style="width: 86%"></div>
+        <div class="placeholder" style="width: 68%; margin-top: 8px"></div>
+        <div class="placeholder" style="width: 76%; margin-top: 8px"></div>
+      </div>
+      <div class="card right">
+        <div class="kicker">第八候 · 开镰</div>
+        <h3>金潮 · 万事让一让，让麦子先回家</h3>
+        <p>日头把九穗原晒成一面金鼓。五块田都到了最亮的时候——弯腰的穗头沉甸甸地压着风。</p>
+        <div class="rule"></div>
+        <div class="bigline">把一年的光，收进灶火里。</div>
+        <div class="placeholder" style="width: 92%; margin-top: 16px"></div>
+        <div class="placeholder" style="width: 74%; margin-top: 8px"></div>
+        <div class="placeholder" style="width: 84%; margin-top: 8px"></div>
+        <div class="rule"></div>
+        <div class="chiprow"><span class="chip">开镰</span><span class="chip">巡田</span><span class="chip">落灯 · 入夜</span></div>
+      </div>
+    </div>
+    <div id="fallback">
+      <h2>长明庄暂时隐在雾里</h2>
+      <p id="fallbackMsg">3D 场景不可用——已为你降级为静态纸页。</p>
+    </div>
+  </div>
+
+  <div id="brand"><i>穗</i><b>金稔纪 · 万穗长明</b><span>长明庄 3D 预览</span></div>
+  <div id="stateChip">载入中…</div>
+
+  <div id="mobileSheet">
+    <div class="ms-kicker">九穗原 · 长明庄 · 值年穗守</div>
+    <h1>金稔纪<small>万穗长明</small></h1>
+    <div class="ms-turn" id="msTurn">第八候 · 开镰 ｜ 金阳</div>
+    <p>日头把九穗原晒成一面金鼓。五块田都到了最亮的时候——弯腰的穗头沉甸甸地压着风。点一块田，看今年的收成。</p>
+    <div class="ms-actions"><span class="pri">田事</span><span>灯下</span><span>墟市</span><span>乡情</span></div>
+    <div class="ms-quote">“把一年的光，收进灶火里。”</div>
+  </div>
+
+  <aside id="panel" aria-label="场景预览控制">
+    <h4>视角</h4>
+    <div class="row" id="focusRow"></div>
+    <h4>候 · 季节 / 天光</h4>
+    <div class="row" id="turnRow"></div>
+    <select id="weatherSel" aria-label="天气"></select>
+    <h4>场景状态</h4>
+    <div class="toggles">
+      <label class="tg"><input type="checkbox" id="tgRipe">全田成熟</label>
+      <label class="tg"><input type="checkbox" id="tgSel">选中河湾田</label>
+      <label class="tg"><input type="checkbox" id="tgWar">战事 / 烽火</label>
+      <label class="tg"><input type="checkbox" id="tgCrisis">金潮变盘</label>
+      <label class="tg"><input type="checkbox" id="tgReduced">减少动效</label>
+      <label class="tg"><input type="checkbox" id="tgPins" checked>显示锚点</label>
+      <label class="tg"><input type="checkbox" id="tgCards">纸卡遮罩</label>
+      <label class="tg"><input type="checkbox" id="tgClean">隐藏界面</label>
+    </div>
+    <h4>自检</h4>
+    <div class="row">
+      <button class="btn" id="btnFallback">测试 WebGL 降级</button>
+      <button class="btn" id="btnDispose">dispose / 重建</button>
+    </div>
+    <div id="stats">—</div>
+    <div id="hint">拖拽环绕 · 滚轮 / 双指缩放 · 点田块或地标 · 点锚点跳转</div>
+    <div id="note">独立预览页（非游戏 UI）。<code>?clean=1</code> 可隐藏全部界面。</div>
+  </aside>
+
+<script type="module">
+import { createFarmScene, VIEW_IDS, FIELD_IDS } from '../../src/three/farm.js';
+import { FIELDS, TURN_META, TURN_BY_NO, WEATHER } from '../../src/content/world.js';
+
+const $ = (s) => document.querySelector(s);
+const canvas = $('#farm-canvas');
+const qs = new URLSearchParams(location.search);
+const errors = [];
+window.__farmErrors = errors;
+
+const FOCUS_NAMES = { overview: '全景', home: '长明灶', fields: '五块田', canal: '云渠', market: '金桥墟', watch: '雾岭', seedhall: '留种祠' };
+const TURN_SHOW = [1, 2, 4, 6, 8, 9, 11, 12];
+const FIELD_NAMES = { upper: '上堰', bend: '河湾', old: '祖屋', south: '南坡', new: '新垦' };
+
+const state = {
+  turn: Number(qs.get('turn') || 8),
+  weather: qs.get('weather') || '',
+  allRipe: qs.get('ripe') === '1' || false,
+  selected: qs.get('selected') || null,
+  war: qs.get('war') === '1',
+  crisis: Number(qs.get('crisis') || 0),
+  focus: VIEW_IDS.includes(qs.get('focus')) ? qs.get('focus') : 'overview',
+  reduced: qs.get('reduced') === '1' || false,
+  pins: qs.get('pins') !== '0',
+  cards: qs.get('cards') === '1',
+  clean: qs.get('clean') === '1',
+};
+
+let farm = null;
+let lastAnchors = [];
+let statsTimer = 0;
+let currentErrors = [];
+
+function baseField(id) {
+  const meta = FIELDS.find((f) => f.id === id);
+  return { id, fertility: meta ? meta.fertility : 60, moisture: meta ? meta.moisture : 55, care: 55, selected: false };
+}
+// 各候的 mock 田况（方便看五谷与进度）
+function fieldPreset(turn) {
+  const P = {
+    1: [['wheat', 14, 60], ['wheat', 22, 58], ['bean', 30, 52], ['sorghum', 30, 46], [null, 0, 52]],
+    2: [['wheat', 24, 68], ['wheat', 32, 70], ['bean', 40, 62], ['sorghum', 42, 56], [null, 0, 60]],
+    4: [['wheat', 52, 48], ['wheat', 58, 50], ['bean', 68, 44], ['sorghum', 74, 38], ['oil', 30, 42]],
+    6: [['wheat', 80, 76], ['wheat', 86, 78], ['bean', 94, 74], ['sorghum', 92, 70], ['oil', 64, 72]],
+    8: [['wheat', 100, 62], ['wheat', 100, 64], ['flax', 100, 60], ['sorghum', 100, 54], ['oil', 100, 58]],
+    9: [['wheat', 100, 58], ['wheat', 100, 60], ['flax', 100, 56], ['sorghum', 100, 52], ['oil', 100, 54]],
+    11: [[null, 0, 58], ['wheat', 86, 62], [null, 0, 55], [null, 0, 50], ['bean', 48, 58]],
+    12: [[null, 0, 46], [null, 0, 48], [null, 0, 44], [null, 0, 42], [null, 0, 46]],
+  };
+  const rows = P[turn] || P[8];
+  const ids = ['upper', 'bend', 'old', 'south', 'new'];
+  return ids.map((id, i) => {
+    const b = baseField(id);
+    const [crop, progress, moisture] = rows[i];
+    return { ...b, crop, progress, moisture, status: crop ? (progress >= 100 ? 'ripe' : 'growing') : 'fallow' };
+  });
+}
+function allRipeFields() {
+  const spec = { upper: 'wheat', bend: 'wheat', old: 'flax', south: 'sorghum', new: 'oil' };
+  const ids = ['upper', 'bend', 'old', 'south', 'new'];
+  return ids.map((id) => ({ ...baseField(id), crop: spec[id], progress: 100, status: 'ripe', moisture: 62 }));
+}
+function buildView() {
+  const meta = TURN_BY_NO[state.turn] || TURN_META[7];
+  const season = meta.seasonId;
+  const weather = state.weather || meta.weather;
+  let fields = state.allRipe ? allRipeFields() : fieldPreset(state.turn);
+  fields = fields.map((f) => ({ ...f, selected: f.id === state.selected }));
+  return {
+    turn: state.turn, season, weather,
+    fields,
+    selectedFieldId: state.selected,
+    war: !!state.war, crisis: Number(state.crisis) || 0,
+  };
+}
+
+// ---------- 锚点针 DOM ----------
+const pinEls = {};
+const pinWrap = $('#pins');
+function ensurePins() {
+  for (const id of ['home', 'fields', 'canal', 'market', 'watch', 'seedhall']) {
+    if (pinEls[id]) continue;
+    const b = document.createElement('button');
+    b.className = 'pin hidden';
+    b.type = 'button';
+    b.dataset.id = id;
+    b.innerHTML = '<span class="pill"><span class="dot"></span><span class="lbl"></span></span><span class="stem"></span>';
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      state.focus = id;
+      if (farm) farm.focusPlace(id);
+      syncUI();
+      refreshStateChip();
+    });
+    pinWrap.appendChild(b);
+    pinEls[id] = b;
+  }
+}
+function updatePins(list) {
+  lastAnchors = list;
+  window.__anchors = list;
+  for (const a of list) {
+    const el = pinEls[a.id];
+    if (!el) continue;
+    el.classList.toggle('hidden', !a.visible || !state.pins);
+    el.style.left = a.x + 'px';
+    el.style.top = a.y + 'px';
+    el.querySelector('.lbl').textContent = a.label;
+  }
+}
+
+function refreshStateChip() {
+  const meta = TURN_BY_NO[state.turn] || TURN_META[7];
+  const w = WEATHER[state.weather || meta.weather] || { name: '' };
+  const seasonName = { spring: '醒禾季', summer: '长穗季', autumn: '金潮季', winter: '藏雪季' }[meta.seasonId] || '';
+  $('#stateChip').innerHTML = `第 ${meta.turn} 候 · <b>${meta.name}</b> ｜ ${w.name} ｜ ${seasonName}`;
+  const ms = $('#msTurn');
+  if (ms) ms.textContent = `第${meta.ord.replace('第', '')} · ${meta.name} ｜ ${w.name}`;
+  document.title = `长明庄 · ${meta.name} · 金稔纪`;
+}
+
+// ---------- 初始化 / 重建 ----------
+function boot() {
+  if (farm) { try { farm.dispose(); } catch (e) { /* ignore */ } farm = null; }
+  $('#fallback').classList.remove('on');
+  currentErrors = [];
+  const onError = (err) => {
+    const m = err && err.message ? err.message : String(err);
+    currentErrors.push(m);
+    errors.push(m);
+    (window.__farmErrorStacks = window.__farmErrorStacks || []).push((err && err.stack) || m);
+    if (currentErrors.length === 1) {
+      $('#fallback').classList.add('on');
+      $('#fallbackMsg').textContent = '3D 场景不可用（' + m + '）——已为你降级为静态纸页。';
+    }
+  };
+  try {
+    farm = createFarmScene({
+      canvas,
+      reducedMotion: state.reduced,
+      onSelectField: (fieldId) => {
+        state.selected = state.selected === fieldId ? null : fieldId;
+        syncAll();
+      },
+      onSelectPlace: (placeId) => {
+        state.focus = placeId;
+        farm.focusPlace(placeId);
+        syncUI();
+        refreshStateChip();
+      },
+      onAnchors: (list) => updatePins(list),
+      onError,
+    });
+  } catch (e) {
+    onError(e);
+    farm = null;
+  }
+  window.__farm = farm;
+  window.__sceneReady = true;
+  if (farm) {
+    farm.sync(buildView(), { immediate: true });
+    farm.focusPlace(state.focus, { immediate: true });
+    farm.setSelectedField(state.selected);
+  }
+  refreshStateChip();
+  syncUI();
+}
+
+function syncAll() {
+  if (!farm) return;
+  farm.sync(buildView(), { immediate: !state.reduced ? false : true });
+  if (state.selected !== undefined) farm.setSelectedField(state.selected);
+  refreshStateChip();
+  syncUI();
+}
+
+// ---------- 控件 ----------
+function syncUI() {
+  document.body.classList.toggle('clean', state.clean);
+  document.body.classList.toggle('cards', state.cards && !state.clean);
+  document.querySelectorAll('#focusRow .btn').forEach((b) => b.classList.toggle('on', b.dataset.focus === state.focus));
+  document.querySelectorAll('#turnRow .btn').forEach((b) => b.classList.toggle('on', Number(b.dataset.turn) === state.turn));
+  $('#tgRipe').checked = state.allRipe;
+  $('#tgSel').checked = state.selected === 'bend';
+  $('#tgWar').checked = state.war;
+  $('#tgCrisis').checked = state.crisis > 0;
+  $('#tgReduced').checked = state.reduced;
+  $('#tgPins').checked = state.pins;
+  $('#tgCards').checked = state.cards;
+  $('#tgClean').checked = state.clean;
+  pinWrap.classList.toggle('off', !state.pins);
+  if (lastAnchors.length && pinEls.home) {
+    for (const a of lastAnchors) {
+      const el = pinEls[a.id];
+      if (el) el.classList.toggle('hidden', !a.visible || !state.pins);
+    }
+  }
+}
+
+function buildControls() {
+  const fr = $('#focusRow');
+  for (const id of VIEW_IDS) {
+    const b = document.createElement('button');
+    b.className = 'btn'; b.type = 'button'; b.dataset.focus = id; b.textContent = FOCUS_NAMES[id] || id;
+    b.addEventListener('click', () => {
+      state.focus = id;
+      if (farm) farm.focusPlace(id);
+      syncUI();
+    });
+    fr.appendChild(b);
+  }
+  const tr = $('#turnRow');
+  for (const t of TURN_SHOW) {
+    const meta = TURN_BY_NO[t];
+    const b = document.createElement('button');
+    b.className = 'btn'; b.type = 'button'; b.dataset.turn = String(t);
+    b.textContent = `${t} · ${meta.name}`;
+    b.title = `${meta.ord} ${meta.name} — ${meta.sub}（${WEATHER[meta.weather].name}）`;
+    b.addEventListener('click', () => {
+      state.turn = t;
+      state.weather = '';
+      if (t !== 8 && t !== 9) state.allRipe = false;
+      if (t === 9) state.war = true;
+      $('#weatherSel').value = '';
+      syncAll();
+      if (farm) farm.focusPlace(state.focus);
+    });
+    tr.appendChild(b);
+  }
+  const wsel = $('#weatherSel');
+  const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; wsel.appendChild(o); };
+  opt('', '天气：跟随候');
+  for (const [k, w] of Object.entries(WEATHER)) opt(k, `天气：${w.name}（${k}）`);
+  wsel.value = state.weather;
+  wsel.addEventListener('change', () => { state.weather = wsel.value; syncAll(); });
+
+  $('#tgRipe').addEventListener('change', (e) => { state.allRipe = e.target.checked; syncAll(); });
+  $('#tgSel').addEventListener('change', (e) => { state.selected = e.target.checked ? 'bend' : null; syncAll(); });
+  $('#tgWar').addEventListener('change', (e) => { state.war = e.target.checked; syncAll(); });
+  $('#tgCrisis').addEventListener('change', (e) => { state.crisis = e.target.checked ? 1 : 0; syncAll(); });
+  $('#tgReduced').addEventListener('change', (e) => { state.reduced = e.target.checked; boot(); });
+  $('#tgPins').addEventListener('change', (e) => { state.pins = e.target.checked; if (farm) farm.resize(); updatePins(lastAnchors); syncUI(); });
+  $('#tgCards').addEventListener('change', (e) => { state.cards = e.target.checked; syncUI(); });
+  $('#tgClean').addEventListener('change', (e) => { state.clean = e.target.checked; syncUI(); });
+  $('#btnFallback').addEventListener('click', () => { const r = testFallback(); alert(r.available ? '降级失败：竞然还能建 WebGL' : '降级成功：available=false，onError: ' + r.message); });
+  $('#btnDispose').addEventListener('click', () => { boot(); });
+}
+
+// WebGL 降级测试：把一张新 canvas 的 getContext 弄坏
+function testFallback() {
+  const c = document.createElement('canvas');
+  c.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:64px;height:64px';
+  document.body.appendChild(c);
+  const orig = c.getContext.bind(c);
+  c.getContext = () => null;
+  let msg = '';
+  let api = null;
+  try {
+    api = createFarmScene({
+      canvas: c,
+      onError: (e) => { msg = e && e.message ? e.message : String(e); },
+      onSelectField: () => {}, onSelectPlace: () => {}, onAnchors: () => {},
+    });
+  } catch (e) { msg = 'THREW: ' + (e && e.message ? e.message : e); }
+  c.getContext = orig;
+  const out = { available: api ? api.available : null, message: msg, threw: msg.startsWith('THREW') };
+  try { api && api.dispose && api.dispose(); } catch (e) { /* ignore */ }
+  c.remove();
+  return out;
+}
+window.__testFallback = testFallback;
+
+// ---------- 预览 API（CDP 脚本用） ----------
+function apply(opts = {}) {
+  Object.assign(state, opts);
+  if (opts.selected !== undefined) state.selected = opts.selected;
+  if (opts.focus) { if (farm) farm.focusPlace(opts.focus, { immediate: !!opts.immediateFocus }); }
+  syncAll();
+  if (opts.clean !== undefined) document.body.classList.toggle('clean', !!opts.clean);
+  if (opts.cards !== undefined) document.body.classList.toggle('cards', !!opts.cards && !state.clean);
+  return { state: { ...state }, view: buildView() };
+}
+window.__preview = {
+  apply,
+  focus(name, immediate = false) {
+    state.focus = name; if (farm) farm.focusPlace(name, { immediate }); syncUI();
+  },
+  setSelected(id) { state.selected = id; if (farm) farm.setSelectedField(id); syncAll(); },
+  setChrome(show) { state.clean = !show; syncUI(); },
+  setCards(v) { state.cards = !!v; syncUI(); },
+  setPins(v) { state.pins = !!v; pinWrap.classList.toggle('off', !v); syncUI(); },
+  setReduced(v) { state.reduced = !!v; boot(); },
+  anchors() { return lastAnchors; },
+  stats() { return farm ? farm.getStats() : null; },
+  camera() { return farm && farm.getCameraState ? farm.getCameraState() : null; },
+  fieldScreen(id) { return farm && farm.getFieldScreen ? farm.getFieldScreen(id) : null; },
+  anchorScreen(id) { return farm && farm.getAnchorScreen ? farm.getAnchorScreen(id) : null; },
+  state() { return { ...state, view: buildView() }; },
+  errors() { return currentErrors.slice(); },
+  testFallback,
+  disposeAndRebuild: boot,
+};
+
+// ---------- 启动 ----------
+buildControls();
+ensurePins();
+boot();
+window.__preview.ready = true;
+
+statsTimer = setInterval(() => {
+  const s = farm && farm.getStats ? farm.getStats() : null;
+  const el = $('#stats');
+  if (!s) { el.textContent = '3D 未就绪'; return; }
+  el.innerHTML = `draw calls <b>${s.drawCalls}</b> · 三角面 <b>${(s.triangles / 1000).toFixed(1)}k</b> · 物体 <b>${s.objects}</b><br>` +
+    `FPS <b>${s.fps}</b> · ${s.width}×${s.height} @ DPR ${s.dpr} · ${s.view}<br>` +
+    `available: <b>${s.available}</b> · ready: <b>${s.ready}</b>`;
+}, 500);
+</script>
+</body>
+</html>
