@@ -737,11 +737,35 @@ function onClick(e) {
     case 'open-codex': openCodex(el.dataset.from || 'game'); break;
     case 'codex-nav': {
       if (!modal || modal.type !== 'codex') break;
-      modal.sectionId = el.dataset.section;
+      const nextSection = el.dataset.section;
+      if (!nextSection || nextSection === modal.sectionId) { if (soundOn) playSfx('click'); break; }
+      modal.sectionId = nextSection;
       codexSection = modal.sectionId;
-      renderModal();
-      const main = $('#codex-main');
-      if (main) main.scrollTop = 0;
+      const root = els.modalRoot;
+      const shell = root.querySelector('.codex-shell');
+      const nav = shell?.querySelector('.codex-nav');
+      const oldMain = shell?.querySelector('#codex-main');
+      if (shell && nav && oldMain) {
+        // 原地切章：不重建 .codex-backdrop / .codex-shell，不重播入场动画，因此不会「闪一下」。
+        nav.querySelectorAll('.codex-nav-item').forEach((btn) => {
+          const on = btn.dataset.section === nextSection;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-current', on ? 'page' : 'false');
+          const mark = btn.querySelector('.cx-nav-mark');
+          if (on && !mark) btn.insertAdjacentHTML('beforeend', `<span class="cx-nav-mark">${icon('chevronRight', { size: 13 })}</span>`);
+          if (!on && mark) mark.remove();
+        });
+        oldMain.outerHTML = V.renderCodexArticle(nextSection);
+        const newMain = shell.querySelector('#codex-main');
+        if (newMain) newMain.scrollTop = 0;
+        // 若点的是正文底部的上一章/下一章，原按钮已被替换；把焦点交给当前章节按钮，键盘/读屏不丢位。
+        const activeBtn = nav.querySelector('.codex-nav-item.active');
+        try { activeBtn?.focus({ preventScroll: false }); } catch { /* ignore */ }
+      } else {
+        renderModal();
+        const main = $('#codex-main');
+        if (main) main.scrollTop = 0;
+      }
       if (soundOn) playSfx('click');
       break;
     }

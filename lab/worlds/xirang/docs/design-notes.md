@@ -165,7 +165,7 @@ $ npm test
 ℹ tests 63  ℹ suites 11  ℹ pass 63  ℹ fail 0  ℹ duration_ms 693.46
 
 $ node scripts/check-content.mjs
-13 项内容检查全部通过（12 事件 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互守卫）
+14 项内容检查全部通过（12 事件 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互与图志原地切章守卫）
 
 $ node scripts/playtest.mjs
 ENDING_PATHS 7/7 ok（真实 12 旬序列）
@@ -257,7 +257,20 @@ $ # tests/manual/audio.html?selftest=1（Chrome headless + autoplay flag）
   - `scripts/check-content.mjs` 加静态守卫：modal 打开时必须存在 `pointer-events:auto` 规则，`npm run check` 会拦截回归。
 - **教训**：真实输入的 hit-testing 必须单独验；`element.click()` 只能验逻辑，不能验「能不能点到」。后续 UI 改动请运行 `interaction-smoke.mjs` + 至少一条移动端触摸路径。
 
-### 5.5 审过的视觉与文案问题（已修）
+### 5.5 用户反馈回归：图志切章时弹层「闪一下」（2026-12-19 已修）
+
+- **现象**：在图志里点击左侧任何章节，整个图志弹层（含背景与卡片）闪一下；内容虽然切过去了，但每次点击像重新打开一次。
+- **根因**：`codex-nav` 点击分支直接调用 `renderModal()`，重建整个 `#modal-root`。`.codex-backdrop` 的 `backdropIn`（0.28s）与 `.codex-shell` 的 `cardIn`（0.36s）入场动画因而每次重播；同时 backdrop blur、焦点、滚动位置一起被重置。`interaction-smoke` 的真实鼠标测试只断言了「标题变了」，没有断言「弹层没有重建 / 动画没有重播」，所以漏掉了。
+- **修复**（`src/ui/views.js` + `src/main.js`，不改变结构）：
+  - `views.js` 把图志拆成 `renderCodexNav(sectionId)`、`renderCodexArticle(sectionId)`、`renderCodexModal(sectionId)`；
+  - `codex-nav` 分支改为**原地切章**：只在现有 `.codex-nav` 按钮上切换 `active` / `aria-current` / 小箭头，用 `oldMain.outerHTML = V.renderCodexArticle(nextSection)` 只替换正文 `<article id="codex-main">`；`.codex-shell` 与 `.codex-backdrop` 保持同一个 DOM 节点，因此不重播入场动画、不重绘遮罩；
+  - 重复点击当前章节直接忽略；正文底部的「上一章 / 下一章」pager 也走同一原地路径，并把焦点交回当前章节按钮（键盘/读屏不丢位）；全量 `renderModal()` 只作为找不到 shell 时的回退。
+- **验证**（真实鼠标 + `requestAnimationFrame` 采样）：
+  - 打开图志 → 点「盐垭六处」→ 点「边界」→ 再点当前「边界」→ 点底部「下一章」：`.codex-shell` / `.codex-backdrop` 引用始终不变；`animationstart` 监听计数 = **0**；shell 的 `opacity` 连续 45 帧恒为 **1**；标题 / active / aria-current / 焦点 / `scrollTop=0` 全部正确；0 console errors。
+  - `tests/manual/interaction-smoke.mjs` 已加入 `sameShell` / `sameBackdrop` / `anims.length===0` / active / focus 断言；`scripts/check-content.mjs` 加入「图志切章原地更新」静态守卫；`npm run check` 14 项全过。
+- **教训**：验证「切页」不能只看内容最终是否出现，要断言容器是否被重建、动画是否重播；真实动画/闪烁类回归用 `animationstart` + RAF 采样最可靠。
+
+### 5.6 审过的视觉与文案问题（已修）
 
 - 标题页星球初版偏青绿/像地球 → 回到 29.6% 水、压暗盐海、去熔岩边、软云、深空；当前一眼橙色。
 - 主屏初版过橙单色、无天空 → 降相机俯角、加天空渐变、冷补光、双月、青绿屋顶/经幡；后把双月降低到可见天区，并在第 7 旬验证双月同辉。

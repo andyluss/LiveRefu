@@ -36,6 +36,12 @@ const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 const modalRootInteractive = /body\.modal-open\s+#modal-root\s*\{[^}]*pointer-events:\s*auto/s.test(css);
 const backdropInteractive = /\.modal-backdrop\s*\{[^}]*pointer-events:\s*auto/s.test(css);
 check(modalRootInteractive && backdropInteractive, '弹层可交互：modal 打开时 #modal-root 与 .modal-backdrop 恢复 pointer-events:auto');
+// 交互回归守卫 2：图志切章必须原地更新（不重建弹层，否则入场动画会重播、弹层闪一下）。
+const mainSource = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+const viewsSource = readFileSync(new URL('../src/ui/views.js', import.meta.url), 'utf8');
+const codexNavInPlace = /case 'codex-nav'[\s\S]{0,2200}?oldMain\.outerHTML\s*=\s*V\.renderCodexArticle\(nextSection\)/.test(mainSource)
+  && /export function renderCodexArticle\s*\(/.test(viewsSource) && /export function renderCodexNav\s*\(/.test(viewsSource);
+check(codexNavInPlace, '图志切章原地更新：不重建 .codex-shell / .codex-backdrop（防「闪一下」回归）');
 
 if (failed) { console.error(`\n${failed} 项检查未通过`); process.exit(1); }
 console.log('\n全部内容检查通过。先听，再答。');

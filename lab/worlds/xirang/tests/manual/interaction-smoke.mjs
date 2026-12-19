@@ -133,8 +133,15 @@ async function main() {
 
   await click('.top-actions [data-action="open-codex"]', { wait: 650, label: '顶栏 · 图志' });
   assert((await modalType()) === 'codex', '图志打开');
+  // 切章无闪屏回归：记录 shell/backdrop 引用与 animationstart；切章时它们必须保持不变。
+  await ev(`(() => { window.__smokeCodex = { shell: document.querySelector('.codex-shell'), backdrop: document.querySelector('.codex-backdrop'), anims: [] }; window.__smokeAnim = (e) => window.__smokeCodex.anims.push(e.animationName); document.addEventListener('animationstart', window.__smokeAnim, true); })()`);
   await click('[data-action="codex-nav"][data-section="places"]', { wait: 450, label: '图志 · 盐垭六处' });
-  assert((await ev(`document.querySelector('#modal-title').textContent`)).includes('六处灯'), '图志章节可切换');
+  const codexNav = await ev(`(() => ({ sameShell: document.querySelector('.codex-shell') === window.__smokeCodex.shell, sameBackdrop: document.querySelector('.codex-backdrop') === window.__smokeCodex.backdrop, anims: window.__smokeCodex.anims.slice(), title: document.querySelector('#modal-title').textContent, active: document.querySelector('.codex-nav-item.active')?.dataset.section, focus: document.activeElement?.dataset?.section || '' }))()`);
+  assert(codexNav.sameShell && codexNav.sameBackdrop, '图志切章原地更新（不重建 shell / backdrop）');
+  assert(codexNav.anims.length === 0, `图志切章不重播入场动画（animationstart=${codexNav.anims.length}）`);
+  assert(codexNav.title.includes('六处灯') && codexNav.active === 'places', '图志章节可切换且 active 状态同步');
+  assert(codexNav.focus === 'places', '切章后焦点仍落在当前章节按钮（键盘/读屏不丢位）');
+  await ev(`document.removeEventListener('animationstart', window.__smokeAnim, true)`);
   await click('.codex-close', { wait: 450, label: '图志 · 关闭' });
   assert((await modalType()) === 'none', '图志关闭');
 

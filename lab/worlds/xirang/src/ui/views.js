@@ -635,22 +635,25 @@ function renderCodexBlock(b) {
   }
 }
 
-export function renderCodexModal(sectionId) {
+function codexContext(sectionId) {
   const sections = CODEX?.sections || [];
   const idx = Math.max(0, sections.findIndex((s) => s.id === sectionId));
   const sec = sections[idx] || { id: 'empty', nav: '图志', label: '图志', title: '图志尚在装订', lede: '', blocks: [] };
-  const nav = sections.map((s, i) => `<button class="codex-nav-item${i === idx ? ' active' : ''}" type="button" data-action="codex-nav" data-section="${esc(s.id)}" aria-current="${i === idx ? 'page' : 'false'}">
+  return { sections, idx, sec, prev: sections[idx - 1], next: sections[idx + 1] };
+}
+
+// 左栏章节导航（可单独替换：切章时只更新 active 状态，不重建整个弹层，避免闪烁）。
+export function renderCodexNav(sectionId) {
+  const { sections, idx } = codexContext(sectionId);
+  return sections.map((s, i) => `<button class="codex-nav-item${i === idx ? ' active' : ''}" type="button" data-action="codex-nav" data-section="${esc(s.id)}" aria-current="${i === idx ? 'page' : 'false'}">
       <span class="cx-num">${pad2(i + 1)}</span><span class="cx-nav-copy"><b>${esc(s.nav || s.label || s.title)}</b><small>${esc(s.kicker || s.title || '')}</small></span>${i === idx ? `<span class="cx-nav-mark">${icon('chevronRight', { size: 13 })}</span>` : ''}
     </button>`).join('');
-  const prev = sections[idx - 1], next = sections[idx + 1];
-  return `<div class="codex-shell">
-    <aside class="codex-side">
-      <div class="codex-brand"><span class="brand-seal small">晞</span><div><b>晞壤图志</b><small>${esc(CODEX?.lastUpdated || '归历 213 年 · 枯橙季')}</small></div></div>
-      <div class="codex-map-wrap">${basinMapSVG()}</div>
-      <nav class="codex-nav" aria-label="图志章节">${nav}</nav>
-      <p class="codex-side-note">${icon('ear', { size: 13 })} 图志可在任何时刻翻开。关掉它，盐垭还在原处等你。</p>
-    </aside>
-    <article class="codex-main" id="codex-main" tabindex="-1">
+}
+
+// 右栏正文（切章时只替换这一块；外层 .codex-shell / .codex-backdrop 保持挂载，不重播入场动画）。
+export function renderCodexArticle(sectionId) {
+  const { idx, sec, prev, next } = codexContext(sectionId);
+  return `<article class="codex-main" id="codex-main" tabindex="-1">
       <button class="icon-btn modal-close codex-close" type="button" data-action="close-modal" aria-label="合上图志" title="合上图志">${icon('close', { size: 19 })}</button>
       <header class="codex-head">
         <div class="modal-kicker">${esc(sec.label || `0${idx + 1} / 图志`)}</div>
@@ -662,7 +665,19 @@ export function renderCodexModal(sectionId) {
         ${prev ? `<button class="btn btn-text" type="button" data-action="codex-nav" data-section="${esc(prev.id)}">${icon('arrowLeft', { size: 14 })} ${esc(prev.nav || prev.title)}</button>` : '<span></span>'}
         ${next ? `<button class="btn btn-outline" type="button" data-action="codex-nav" data-section="${esc(next.id)}">${esc(next.nav || next.title)} ${icon('arrowRight', { size: 14 })}</button>` : `<button class="btn btn-outline" type="button" data-action="close-modal">合上图志 ${icon('check', { size: 14 })}</button>`}
       </div>
-    </article>
+    </article>`;
+}
+
+export function renderCodexModal(sectionId) {
+  const { idx } = codexContext(sectionId);
+  return `<div class="codex-shell">
+    <aside class="codex-side">
+      <div class="codex-brand"><span class="brand-seal small">晞</span><div><b>晞壤图志</b><small>${esc(CODEX?.lastUpdated || '归历 213 年 · 枯橙季')}</small></div></div>
+      <div class="codex-map-wrap">${basinMapSVG()}</div>
+      <nav class="codex-nav" aria-label="图志章节">${renderCodexNav(sectionId)}</nav>
+      <p class="codex-side-note">${icon('ear', { size: 13 })} 图志可在任何时刻翻开。关掉它，盐垭还在原处等你。</p>
+    </aside>
+    ${renderCodexArticle(sectionId)}
   </div>`;
 }
 

@@ -16,6 +16,7 @@
 
 - 修复共潮判定 `any` 条件写法、`debt=86` 边界可达路径、`tide_covenant` 低信任误落硬岸；收紧共潮/赭潮/静默/硬岸阈值并补 63 项测试。
 - 修复弹层无法用真实鼠标/触摸点击：`#modal-root` 的 `pointer-events:none` 在弹层打开时未恢复，事件穿透到下层；补 `body.modal-open #modal-root` / `.modal-backdrop` 的 `pointer-events:auto`。新增 `tests/manual/interaction-smoke.mjs` 真实鼠标回归（+ 390×844 真实触摸 / 结局页鼠标验收）与 `check-content` CSS 守卫；旧 JS `.click()` QA 漏检，记录在 `docs/design-notes.md` §5.4。
+- 修复图志切章时弹层「闪一下」：`codex-nav` 原会调用 `renderModal()` 重建整个弹层，导致 `.codex-backdrop` / `.codex-shell` 的入场动画每次重播；拆出 `renderCodexNav` / `renderCodexArticle`，切章改为原地更新 active 与正文、壳层/遮罩保持挂载。补 `interaction-smoke` 的无闪屏断言与 `check-content` 静态守卫；CDP 实测 `animationstart=0`、opacity 45 帧恒 1、0 errors。记录在 `docs/design-notes.md` §5.5。
 - 修复标题页星球水陆比与配色（29.6% 水、橙色陆地、软云、深空）；修复地点相机遮挡、双月不在画面、移动端 scene bar / codex 横向溢出 / 边缘 Pin 裁切、toast 压弹层、`hydrateRun` 夜账守恒校验。
 - 统一玩家可见处的「约 30% 水」口径与结局阈值文档。
 

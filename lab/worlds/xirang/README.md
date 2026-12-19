@@ -342,8 +342,9 @@ content/* (纯数据)  ──►  sim/engine + sim/ending  ──►  state (纯
 | --- | --- | --- |
 | 模拟/内容单元测试 | `npm test`（`node --test tests/`） | **63 pass / 0 fail**，11 suites，~0.7s |
 | 自动试玩 | `node scripts/playtest.mjs` | **7/7 结局可达**；7 支主题策略 + random 160 seeds；seed 确定性可复现 |
-| 内容健康检查 | `npm run check` | 13 项全过（12 旬事 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互守卫） |
+| 内容健康检查 | `npm run check` | 14 项全过（12 旬事 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互与图志原地切章守卫） |
 | 弹层真实点击回归 | `node tests/manual/interaction-smoke.mjs`（需先启动服务） | **PASS**：用 CDP 派发真实鼠标事件走标题→序章→旬事→余波→行动→人物志→图志→玩法→声音/主题→地标 Pin；全部命中并断言通过，0 errors（另有 390×844 真实触摸验收） |
+| 图志切章无闪屏 | 同上脚本 + CDP 动画采样 | **PASS**：切章时 `.codex-shell` / `.codex-backdrop` 不重建、`animationstart` = 0、shell opacity 45 帧恒为 1；标题 / active / aria-current / 焦点 / scrollTop 正确；pager 上一章下一章同样原地更新 |
 | 完整浏览器流程（桌面 1440×900） | Headless Chrome CDP 驱动真实点击 | 标题→序章→12 旬×（事件→选项→余波→双行动→回音/书信→夜账）→共潮结局；**0 console errors / 0 page errors** |
 | 存档恢复 | 刷新 → 继续上回 | 旬首/行旅中/结局三种状态均可恢复；`hydrateRun` 拒绝损坏与不变量破坏 |
 | 结局再开一季 | 结局 → 再走一季 → 确认 → 序章 | 新 state（turn 1 / phase event）正常；旧结局不残留；零报错 |
@@ -358,7 +359,7 @@ content/* (纯数据)  ──►  sim/engine + sim/ending  ──►  state (纯
 
 **手动验收页**（留给以后改 3D / 声音时用）：
 
-- `node tests/manual/interaction-smoke.mjs`（需先 `./run.sh`；真实鼠标点击回归——**弹层可交互**；可选 `CHROME=...`、`XIRANG_URL=...`）
+- `node tests/manual/interaction-smoke.mjs`（需先 `./run.sh`；真实鼠标点击回归——**弹层可交互**、**图志切章无闪屏**；可选 `CHROME=...`、`XIRANG_URL=...`）
 - `tests/manual/town.html?view=overview|well|sunyard|market|north|heart|home`
 - `tests/manual/planet.html`（`?bare=1 / ?fallback=1 / ?reduced=1 / ?debug=1`）
 - `tests/manual/audio.html`（`?selftest=1`）
