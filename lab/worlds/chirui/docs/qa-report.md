@@ -1,0 +1,132 @@
+# 《赤蕤 · 野潮》验收报告
+
+> 验收日期：2026-12-19（Asia/Shanghai）  
+> 环境：macOS（Apple Silicon）/ Node **v24.22.1** / Google Chrome 159 headless（SwiftShader，1440×900；移动视口 390×844 DPR2）  
+> 入口：`./run.sh` → `http://127.0.0.1:8797/`
+
+## 1. 结果总览
+
+| 验收项 | 命令 | 结果 |
+| --- | --- | --- |
+| 模拟 / 内容单测 | `npm test` | **10 / 10 通过**（约 0.1s） |
+| 七落潮自动试玩 | `npm run playtest` | **7 / 7 路径通过**；随机 1200 局分布见 balance-notes |
+| 三条潮路可跑性（纯控制器） | `npm run routes` | **3 / 3 主路线可达、零落水**；不借藤兜底可达 |
+| 内容 / 文档 / 接线 | `npm run check` | **32 / 32 通过** |
+| 真实浏览器全流程 | `QA_SHOTS=1 npm run qa` | **58 / 58 通过**；0 console error / 0 运行时异常 |
+| 移动端布局（390×844） | 手动 + `shot.mjs` | 无横向溢出；图志纸页 / 潮讯 / 终幕 / 触屏提示可读可用 |
+| 语法 | `node --check`（全部 src / scripts / tests） | 全部通过 |
+
+**核心结论**：标题 → 开场 → 13 步潮讯 → 真实按键跑酷 → 送达 → 潮议 → 七潮 → 百根共潮 → 图鉴 → 重开 → 潮封 → 重试 → 弃信，全流程可玩、可存档、可复现；无 console error / 运行时异常。
+
+## 2. 自动试玩与可跑性
+
+### 2.1 七条结局路径（`npm run playtest`）
+
+`scripts/playtest.mjs` 对七种落潮各给出一条 7 日完整路径（信约 / 潮议 / A 级 / 3 潮露 / 首拾回声），实跑逐条断言：
+
+```text
+ok    壹 百根共潮　 → confluence  [59/50/42/56]
+ok    贰 红冠余晖　 → afterglow  [63/57/51/35]
+ok    叁 余烬未冷　 → embers  [63/49/42/52]
+ok    肆 铁枝停火　 → ironbough  [62/47/44/49]
+ok    伍 泥脚上树　 → mudfoot  [42/40/47/89]
+ok    陆 黑潮没冠　 → blacktide  [26/41/66/84]
+ok    柒 剪枝之夜　 → war  [61/43/78/49]
+7 / 7 落潮可达。
+```
+
+随机 1200 局（等概率选信 / 潮议，评级抽样：8% S、27% A、45% B、20% C）：余烬未冷 69.8%、泥脚上树 16.3%、剪枝之夜 8.8%、红冠余晖 2.3%、黑潮没冠 1.8%、铁枝停火 1.2%、百根共潮 0.0%。结论：随机乱选几乎拿不到百根共潮，它是有意识均衡的窄路；其余六种在随机或定向选择中均可出现。
+
+### 2.2 三条潮路（`npm run routes`）
+
+`scripts/check-routes.mjs` 使用与游戏完全相同的 `PlayerController`（120Hz）与 `routes.js`，按中心线自动引路、在边缘时机起跳，并在盐镜/沉湾的指定区间使用 E 借藤。不依赖渲染、DOM 或 `window`。
+
+```text
+ok   canopy   16.8s · 信标 3/3 · 落水 0 · 借藤 0 次
+       wallStart@12.6  wallEnd@13.8  finish@16.8
+ok   salt     17.3s · 信标 4/4 · 落水 0 · 借藤 1 次
+       spring@5.8  swingStart@12.9  swingRelease@13.7  finish@17.3
+ok   drowned  18.2s · 信标 5/5 · 落水 0 · 借藤 1 次
+       wallStart@7.6  wallEnd@8.7  swingStart@12.8  swingRelease@13.5  finish@18.2
+  · 不借藤兜底 salt     可达 18.2s · 落水 1
+  · 不借藤兜底 drowned  可达 18.7s · 落水 0
+```
+
+这验证了：平台间距 / 高度、二段跳包络、冲刺、贴壁走、烛苞弹跃、悬藤摆荡、滑翔、信标 / 终点触发、兜底路线在几何上可达。QA 中另以真实 `keydown/keyup` 跑过起跳、二段跃（未单独断言）、暂停、壁走与终点进入。
+
+## 3. 真实浏览器全流程（`npm run qa`）
+
+`scripts/qa.mjs`：Chrome Headless + CDP；单页、真实 CSS/WebGL/ES Modules；`Page.captureScreenshot` 截图。键盘用 `window.dispatchEvent(new KeyboardEvent('keydown'|'keyup', {code,key}))` 走完整的 window 键盘监听链；点击用 DOM `.click()` 走 `data-action` 事件委托与模态 / 状态机。**不是**操作系统级键鼠注入；详见 §6「方法与边界」。
+
+覆盖与断言（**58 / 58**）：
+
+1. 标题：字标、无横向溢出、标题星球 canvas 有像素尺寸、首访不显示「重新启程」；
+2. 怎么跑：打开、Esc 关闭；
+3. 图志：打开、切「潮图」13 地点、点选「育树台」、切「卷章」→「九根湾」、Esc 关闭；
+4. 开场：启程 → 开场信囊 → 收下信囊 → 潮讯；两封信、七日潮程、第一封标题；
+5. 简报 → 3D 跑酷加载：HUD 标题 / 待启程面板；
+6. W 键起跑并计时（`t=1.0s, z=12.56`，由 z=21.2 起）；空格离地（y=10.63, vy=4.77）；ready 收起；
+7. Esc 暂停：`modal=pause && game.paused`；暂停 450ms 潮钟不变；「继续跑」恢复；
+8. 真实按键贴干壁走：`jump → wallStart → wallEnd → checkpoint → land`，信标 3/3；终点前按 W 跑入，真实触发 finish → 送达报告（A 级、第一罐愈脉菌、council 相位）；
+9. 潮议：三选一、选「先把孩子护下」、入夜逐条结算 ≥3 条、进入第二潮「回潮」；
+10. **刷新续玩**：Page.reload → 标题显示「续跑 · 第二潮」、显示「重新启程」；续玩回第二潮；渡巢信任 52 保留；
+11. 第 2–7 潮沿「百根共潮」路径：经真实 UI 的 report → 潮议三选一 → 结果 → 下一潮；最终抵达「百根共潮」；已见图鉴写入；图鉴 7 张卡、已见 1/7；「再跑一季」重置 state/day 并保留图鉴；
+12. **潮封**：启动跑酷并开始计时后把 limit 调短 → fail 弹层；「再跑一次」重置潮钟 / 起跑；第二次潮封 → 「弃信入夜」→ 潮议；惩罚数值逐项核对：风誉 −4、裂痕 +1、泥脚会 −2；
+13. 结尾：运行时异常 0，console.error 0。
+
+QA 中用于缩短耗时的跳点：`game.debugTeleport(...)` 把角色放到「老干下」壁走起点与终点门前；`handleRunFinish` 直接给第 2–7 潮结算结果。它们只跳过「跑到那个位置」的过程，不跳过 UI 状态机、送达 / 夜结公式、存档或事件链；完整路线可跑性已由 `check-routes.mjs` 独立验证。
+
+## 4. 移动端（390×844，DPR2）
+
+通过 `shot.mjs --width 390 --height 844 --dsf 2` 与手动流验证：
+
+- 标题：字标 358px 宽，无 x 溢出；星球满屏背景、主按钮 / 数据带可见；`[hidden]` 按钮隐藏。
+- 潮讯：单列；隐藏内联潮势面板（点顶栏「潮势」可看完整），两封信与按钮可滚动到达；`scrollWidth=390`。
+- 图志：全屏纸页；侧栏收为 icon tabs + 横向章节条；修复后 `.codex-main` 宽 388px、`scrollWidth=388`，正文自动换行、关闭按钮可点。
+- 触屏发起跑酷：弹出「这段潮路，要用手来跑。」—「让小铅代跑（按 B 级）」/「我接了键盘 · 照常出发」/「再想想」；代跑实测 → B 级报告 → 潮议；全流程可继续。
+- 终幕 / 潮议：单列可滚动；没有横向溢出（QA 截图 `19–23-mobile-*.png`）。
+
+## 5. 过程中发现并修复的问题
+
+| # | 现象 | 根因 | 修复 |
+| ---: | --- | --- | --- |
+| 1 | 刷新后续玩丢失，存档明明在 localStorage 里 | `boot()` 调了 `loadState()` 却未赋给 `app.state` | `app.state = loadState()`；QA 增加「刷新续玩」断言 |
+| 2 | 图志「落潮」标签抛 `ReferenceError: eid is not defined` | 详情模板错误复用列表回调变量 | 改用当前 `id`；补充 tab 冒烟 |
+| 3 | 手机图志正文横向被裁切、关闭按钮出屏 | 侧栏横向内容把 grid 列撑宽，`.codex-main` 被 `overflow:hidden` 裁剪 | ≤980 断点改 `grid-template-columns:minmax(0,1fr)`，侧栏 / 菜单 min-width:0 与横向滚动 |
+| 4 | 第 2 潮壁走截图右侧一整块浅青大面片挡住画面 | 壁走发光条是一整块大 Box，镜头穿过它 | 改为 5–7 段小光带 + 小灯点；量级降为 1.1m×0.13m |
+| 5 | 首次打开标题出现「重新启程」 | `.btn{display:inline-flex}` 优先级压过 `[hidden]` | 全局 `[hidden]{display:none!important}`；QA 断言首访不显示 |
+| 6 | 壁走时镜头贴满树干 / 船腹，角色与墙面挤成一团 | 跟随镜头只在玩家正后方 | 壁走时镜头向墙面法线空侧偏移 2.5m、抬高 0.45m；滑翔/摆荡拉 FOV |
+| 7 | 在暂停的确认框按 Esc 后，游戏停着但模态消失，形成死状态 | `closeModal` 未区分 confirm 来自暂停 | modal 记 `returnTo:'pause'`；Esc 返回暂停；按钮走 `back-to-pause` |
+| 8 | 盐镜线的借藤摆荡落点反复落到平台下方 | 初版锚点过低、摆荡时长过长、释放升力不足 | 用参数扫描找落点；改为锚点 (8.8,29.0,-97.0)、摆荡 0.75s、释放 +5.0 上抛；`check-routes` 与真实 E 键复测通过 |
+| 9 | 初版路线过短（自动引路 ~12s）且按固定步距频繁越过下一块台 | 平台中心距 6–7m、半径 2.2–2.8，正常满跳 7.4m 会冲过 | 重新布置为 8.4–9.2m 中心距、边缘留 2–4m；路线拉长到 17–18s 自动引路，并保留兜底台 / 借藤 |
+| 10 | 初版夜结过宽 / 无战争与黑潮；随后一版又过严，无共潮 | 未设每晚基本压力 / 阈值斜坡，二次调整又叠太多 | 现值：每晚基础 −1 生态 / +2 裂痕、48 再加速；跑 `playtest` 与随机分布后定稿（见 balance-notes） |
+| 11 | 报告里「旗标」显示成 +1；结尾引文只剩落款 | 所有 changes 统一按数值渲染；取错信末行 | 旗标用独立 `chip-flag`；引文取首行 |
+| 12 | 移动端点「出发」直接进入无键盘可操作的跑酷 | 手机没有键盘 / 触屏控制 | 增加触屏提示 + 信鸥代跑（B 级）；也可接键盘出发；不影响桌面 QA |
+
+## 6. 方法与边界
+
+- **键盘**：QA 用 `KeyboardEvent` 在 window 上派发；这是游戏完整的 keydown / keyup → `ParkourGame._onKeyDown/_onKeyUp` → `controller.queue*` 输入链。最初尝试使用 CDP `Input.dispatchKeyEvent` 长按 W，在 headless SwiftShader 下出现只推进 0.05s 的行为（输入事件被 headless 自动化回收）；因此 QA 统一改用合成 KeyboardEvent 保证确定性。真实人类键盘使用同一事件路径。
+- **点击**：QA 用 `element.click()` 触发 `data-action` 事件委托；和鼠标点击走同一 `document` click 监听。未额外验证触摸手势（`pointerdown` 拖动环视等）的自动化；移动端布局与代跑流程实测。
+- **完整跑完全程**：浏览器 QA 没有用键鼠把一整条 100 多米赛道从起点跑到终点（无头环境不现实）；`check-routes.mjs` 用同一控制器 + 同一 route 数据跑完 3/3；浏览器 QA 用真实按键验证起跑、跳跃、暂停、壁走、终点触发。两者合并覆盖「物理—输入—场景—UI」。
+- **声景**：纯 WebAudio 合成；自动化静音运行、0 error；没有做听感电平 / 声压级测量；不在自动验收断言内。
+- **性能**：只测了 SwiftShader headless 的可用性与正确性，没有做真实 GPU 帧率基准；3D 场景以实例化批量控制 draw call，DPR ≤ 1.65、阴影 1536。
+- **浏览器**：只测 Chrome 159；Safari / Firefox 未跑自动流程（使用标准 Three.js / ES2022 / WebAudio；`prefers-reduced-motion`、`matchMedia` 均有可选链）。
+- **随机分布**：1200 局为单一随机种子下的等概率抽样，不是穷举 6^7 全部路径；七结局可达性由 §2.1 的七条固定路径证明。
+
+## 7. 截图索引
+
+`screenshots/01–23`：标题、开场、图志卷章、九根湾潮图、潮讯、简报、绛冠跑酷、壁走、盐镜线、沉湾滑翔、暂停、报告、潮议、潮议结果、百根共潮、终幕后半、落潮图鉴、潮封、手机标题、手机潮讯、手机图志、手机报告、触屏提示。
+
+## 8. 复现步骤
+
+```bash
+cd lab/worlds/chirui
+./run.sh &                       # http://127.0.0.1:8797/
+npm test
+npm run playtest
+npm run routes
+npm run check
+QA_SHOTS=1 npm run qa            # 需先启动服务；会写 screenshots/qa-*.png
+```
+
+（QA 会清空浏览器测试 profile 的 localStorage 回到首访态；不影响你日常浏览器里的存档。）
