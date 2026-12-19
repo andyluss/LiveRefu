@@ -23,7 +23,7 @@
 
   <div id="app">
     <!-- 标题：轨道星球 -->
-    <canvas id="planet-canvas" class="stage-canvas planet-canvas" aria-label="橙色行星晞壤的轨道视图：赭橙大陆、深青盐海、薄云与两颗小卫星"></canvas>
+    <canvas id="planet-canvas" class="stage-canvas planet-canvas" role="img" aria-label="橙色行星晞壤的轨道视图：赭橙大陆、深青盐海、薄云与两颗小卫星。按住并左右拖动可以转动星球，松手后它带一点惯性，再回到缓缓自转。"></canvas>
 
     <!-- 游戏 / 结局：盐垭城 -->
     <div id="town-layer" class="town-layer" aria-hidden="true">
@@ -90,6 +90,9 @@
           <span class="tiny-lamp"></span>
           一季十二旬 <i>·</i> 约 20 分钟 <i>·</i> 七种结局 <i>·</i> 自动存于本机
         </div>
+        <div class="title-touch-hint" aria-hidden="true">
+          <span class="orbit-glyph"></span>按住星球 · 轻轻转一转
+        </div>
       </div>
 
       <aside class="title-aside" aria-label="行星档案">
@@ -97,6 +100,9 @@
           <span class="planet-tag-dot"></span>
           <span class="planet-tag-name">晞壤</span>
           <span class="planet-tag-sub">余温星系 · 第二行星</span>
+        </div>
+        <div class="planet-orbit-hint" aria-hidden="true">
+          <span class="orbit-glyph"></span>按住星球 · 轻轻转一转
         </div>
         <div class="planet-facts">
           <div><b>0.94<small>R⊕</small></b><span>半径</span></div>

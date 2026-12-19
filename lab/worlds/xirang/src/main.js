@@ -82,6 +82,8 @@ function init() {
   }
   if (planetStage?.ready) planetStage.ready.catch(() => {});
   if (planetStage && planetStage.isFallback) document.body.classList.add('planet-fallback');
+  if (planetStage && !planetStage.isFallback) document.body.classList.add('planet-interactive');
+  else els.planetCanvas.setAttribute('aria-label', '橙色行星晞壤的轨道视图：赭橙大陆、深青盐海、薄云与两颗小卫星');
 
   try { sound = createSoundscape(); } catch (err) { console.warn('[xirang] soundscape unavailable:', err); sound = null; }
 
@@ -106,6 +108,7 @@ function init() {
     get endingPage() { return endingPage; },
     get townReady() { return !!townStage?.ok; },
     get planetReady() { return !!planetStage; },
+    get planet() { return planetStage; },
     get town() { return townStage; },
     get tour() { return cityTour(); },
     getJournalMarkdown: () => buildJournalMarkdown(),

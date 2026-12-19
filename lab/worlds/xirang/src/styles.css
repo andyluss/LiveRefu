@@ -98,6 +98,9 @@ i { font-style: normal; }
 /* ---------- 3D 层 ---------- */
 .stage-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .planet-canvas { z-index: 0; opacity: 1; transition: opacity .85s var(--ease); background: #0b0c18; }
+body.planet-interactive .planet-canvas { touch-action: none; }
+.planet-canvas.xirang-planet--grabbable { cursor: grab; }
+.planet-canvas.xirang-planet--dragging { cursor: grabbing; }
 body:not([data-screen="title"]) .planet-canvas { opacity: 0; pointer-events: none; }
 .town-layer {
   position: fixed; inset: 0; z-index: 1; opacity: 0; pointer-events: none;
@@ -215,6 +218,21 @@ body.modal-open .pins-layer { opacity: 0 !important; pointer-events: none !impor
 }
 .title-save-note i { opacity: .5; margin: 0 2px; }
 .save-note-strong { color: #ffd6a3; }
+.title-touch-hint {
+  display: none; align-items: center; gap: 7px; margin-top: 11px;
+  font-size: 10px; letter-spacing: .12em; color: rgba(255, 238, 214, .58);
+}
+.orbit-glyph {
+  position: relative; display: inline-block; width: 14px; height: 14px; flex: none;
+  border: 1px solid rgba(255, 224, 184, .5); border-radius: 50%;
+}
+.orbit-glyph::before {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 4px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: #ffd39a; box-shadow: 0 0 8px rgba(255, 211, 154, .8);
+}
+.orbit-glyph::after {
+  content: ""; position: absolute; top: -2px; right: -1px; width: 3px; height: 3px; border-radius: 50%; background: #ffe8c4;
+}
 .tiny-lamp {
   display: inline-block; width: 7px; height: 10px; border-radius: 3px 3px 5px 5px;
   background: radial-gradient(circle at 50% 35%, #ffe7b1, #efa95f 70%);
@@ -229,6 +247,12 @@ body.modal-open .pins-layer { opacity: 0 !important; pointer-events: none !impor
 .planet-tag-dot { width: 6px; height: 6px; border-radius: 50%; background: #f6b977; box-shadow: 0 0 0 4px rgba(246, 185, 119, .15); }
 .planet-tag-name { font-family: var(--font-display); font-size: 18px; letter-spacing: .16em; color: #fff0da; font-weight: 600; }
 .planet-tag-sub { opacity: .8; }
+.planet-orbit-hint {
+  display: none; align-items: center; gap: 7px; font-size: 9.5px; letter-spacing: .14em;
+  color: rgba(255, 238, 214, .58); transition: color .3s;
+}
+body.planet-interactive .planet-orbit-hint { display: inline-flex; }
+body.planet-interactive:has(.planet-canvas.xirang-planet--grabbable) .planet-orbit-hint { color: rgba(255, 238, 214, .9); }
 .planet-facts {
   display: flex; gap: clamp(13px, 1.5vw, 24px); padding: 13px 18px;
   border-top: 1px solid rgba(255, 229, 194, .17); border-bottom: 1px solid rgba(255, 229, 194, .17);
@@ -1262,6 +1286,7 @@ body.modal-open #modal-root { pointer-events: auto; }
   .title-actions { margin-top: 18px; gap: 7px; }
   .title-screen .btn-large { padding: 12px 17px; font-size: 12.5px; }
   .title-save-note { font-size: 9.5px; margin-top: 12px; }
+  body.planet-interactive .title-touch-hint { display: inline-flex; }
   .title-top { padding: 17px 18px; }
   .title-brandline { font-size: 9.5px; letter-spacing: .12em; gap: 6px; }
   .tiny-coord { display: none; }

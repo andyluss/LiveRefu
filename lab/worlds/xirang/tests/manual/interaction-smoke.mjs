@@ -108,6 +108,60 @@ async function main() {
     console.log('  → 真实点击 ' + label);
   }
 
+  // 真实鼠标拖动（按下 → 多步移动 → 松手），用于首页星球。
+  async function mouseDrag(x1, y1, x2, y2, { steps = 7, stepMs = 24 } = {}) {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1, y: y1 });
+    await sleep(60);
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: x1, y: y1, button: 'left', buttons: 1, clickCount: 1 });
+    await sleep(70);
+    for (let i = 1; i <= steps; i++) {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1 + ((x2 - x1) * i) / steps, y: y1 + ((y2 - y1) * i) / steps, buttons: 1 });
+      await sleep(stepMs);
+    }
+    await sleep(40);
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x2, y: y2, button: 'left', buttons: 0, clickCount: 1 });
+  }
+
+  console.log('\n首页星球：可拖动 / 轻点 / 惯性（自转倾角不变）');
+  const planet0 = await ev(`(() => { const p = window.__xirang.planet; const d = p.getDiagnostics(); return { interactive: d.interactive, cx: d.planetCenterPx[0], cy: d.planetCenterPx[1], r: d.planetRadiusPx, spin: d.spinAngle }; })()`);
+  assert(planet0.interactive && planet0.r > 100, `首页星球为可交互 WebGL 模式（中心 ${planet0.cx},${planet0.cy} · 半径 ${planet0.r}px）`);
+  assert(await ev(`document.body.classList.contains('planet-interactive') && getComputedStyle(document.querySelector('.planet-orbit-hint')).display !== 'none'`), '星球互动提示可见');
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: planet0.cx, y: planet0.cy });
+  await sleep(160);
+  assert(await ev(`document.querySelector('#planet-canvas').classList.contains('xirang-planet--grabbable')`), '指针移到星球上出现可抓取状态');
+  assert((await ev(`getComputedStyle(document.querySelector('#planet-canvas')).cursor`)) === 'grab', '星球上光标为 grab');
+
+  const spinBefore = planet0.spin;
+  await mouseDrag(planet0.cx, planet0.cy, planet0.cx + 110, planet0.cy);
+  await sleep(160);
+  const afterRight = await ev(`window.__xirang.planet.getDiagnostics()`);
+  assert(afterRight.spinAngle < spinBefore - 0.25, `向右拖 110px → 自转相位减小（${spinBefore} → ${afterRight.spinAngle}）`);
+  assert(await ev(`Math.abs(window.__xirang.planet.u.spin.value - window.__xirang.planet.getDiagnostics().spinAngle) < 0.002`), 'uSpin 与互动自转相位同步');
+  assert(await ev(`Math.abs(window.__xirang.planet.u.cloudSpin.value - window.__xirang.planet.u.spin.value) < 0.12`), '云层随星球一起转（仅保留轻微相对漂移）');
+  assert(!afterRight.dragging, '松手后结束拖动状态');
+
+  // 等惯性衰减完，确认回到原来的缓缓自转（约 0.0105 rad/s）。
+  await sleep(3200);
+  const settle0 = await ev(`window.__xirang.planet.getDiagnostics()`);
+  await sleep(800);
+  const settle1 = await ev(`window.__xirang.planet.getDiagnostics()`);
+  assert(Math.abs(settle1.spinInertia) < 0.05, '松手惯性已衰减');
+  assert(settle1.spinAngle > settle0.spinAngle + 0.002, `惯性衰减后恢复缓缓自转（约 +0.01 rad/s）`);
+
+  // 轻点给一点很小的前向推力。
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: planet0.cx, y: planet0.cy });
+  await sleep(60);
+  const tapSpin0 = await ev(`window.__xirang.planet.getDiagnostics().spinAngle`);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: planet0.cx, y: planet0.cy, button: 'left', buttons: 1, clickCount: 1 });
+  await sleep(45);
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: planet0.cx, y: planet0.cy, button: 'left', buttons: 0, clickCount: 1 });
+  await sleep(140);
+  const tapState = await ev(`window.__xirang.planet.getDiagnostics()`);
+  await sleep(600);
+  const tapSpin1 = await ev(`window.__xirang.planet.getDiagnostics().spinAngle`);
+  assert(tapState.spinInertia > 0.2, `轻点星球 → 一个很小的前向推力（inertia ${tapState.spinInertia}）`);
+  assert(tapSpin1 > tapSpin0 + 0.05, '轻点后星球轻轻转了一小段');
+
   console.log('真实鼠标回归：弹层与主界面');
   await click('[data-action="start-new"]', { wait: 1300, label: '标题 · 进入盐垭' });
   assert((await modalType()) === 'prologue', '序章弹层打开');
@@ -165,7 +219,7 @@ async function main() {
   assert((await ev(`window.__xirang.activeView`)) !== 'overview', '地标 Pin 可被真实点击');
 
   assert(errors.length === 0, `0 console/page errors（实际 ${errors.length}）`);
-  console.log('\nPASS：真实鼠标交互全部通过。弹出框可交互。');
+  console.log('\nPASS：真实输入交互全部通过（首页星球拖动、弹层、图志切章）。');
 }
 
 let code = 0;

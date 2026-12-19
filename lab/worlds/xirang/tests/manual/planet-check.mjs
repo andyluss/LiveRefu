@@ -51,6 +51,9 @@ check('reduced motion + visibility pause implemented',
   /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/.test(src) && /document\.hidden/.test(src));
 check('canvas left clear of title zone: desktop centre 67% / 52%, radius 38% H',
   /const cx = lerp\(0\.52, 0\.67, t\)/.test(src) && /const cy = lerp\(0\.50, 0\.52, t\)/.test(src) && /const rH = lerp\(0\.255, 0\.38, t\)/.test(src));
+check('home planet interactive: drag spin tokens', ['pointerdown', '_beginSpinDrag', 'setPointerCapture', 'spinAngle', 'SPIN_DRAG_GAIN', 'xirang-planet--grabbable'].every((t) => src.includes(t)));
+check('自转倾角保留：planetFrame 仍为 rotZ(-0.32) → rotX(0.10)，且没有用 mesh.rotation 改姿态',
+  /vec3 planetFrame\(vec3 n, float spin\) \{\s*vec3 q = rotY\(n, spin\);\s*q = rotZ\(q, -0\.32\);\s*q = rotX\(q, 0\.10\);\s*return q;\s*\}/.test(src) && !/\.rotation\.[xyz]\s*=/.test(src));
 
 /* ------------------------------------------------------------------ 水面占比 */
 const fract = (x) => x - Math.floor(x);

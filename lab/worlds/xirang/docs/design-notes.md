@@ -132,6 +132,7 @@ actionsLeft:0 → settleTurn(state)
 - 行星：3D fbm + ridged noise + 域扭曲 + 屏幕空间 bump；海平面阈值让水占约 29.6%；深青墨绿盐海；赭橙/赤陶/奶油盐地；3 涡旋 + 纬向薄云；大气壳 + 暖边辉光；双月（盐月浅杏、铃月青灰）+ 轨道弧 + 尘埃；冷靛星云背景。左侧压暗留给标题。
 - 性能实测：1440×900 60fps、7 draw calls / 71,620 tris；DPR1.75 仍 60fps；移动端自动降采样；`WEBGL_lose_context` → 2D fallback 叠层；`?forceFallback=1` 可测；无 console 告警。
 - 2D fallback：重画软边盐海 + 盐壳 + 奶油盐地 + 云絮 + 亮月（不是空黑屏）。
+- **互动（2026-12-19 新增）**：按住星球左右拖动 → 只改 `uSpin`（自转相位）；拖动一个星球半径约 2.3 rad（`SPIN_DRAG_GAIN`），松手按最后速度给惯性并指数衰减（`SPIN_INERTIA_DAMP`），再回到 `SPIN_RATE = 0.0105 rad/s` 的缓缓自转；轻点 450ms 内、位移 <6px → +0.85 rad/s 轻推；云层相位 = `spinAngle + cloudDrift`，随星球一起转、仍保留轻微相对漂移。**倾角不变**：`planetFrame()` 的 `rotZ(-0.32)` → `rotX(0.10)` 一字未动；没有 mesh.rotation、没有缩放/倾斜交互。悬停只在星球圆盘内显示 `grab`/`grabbing`；桌面右栏 + 移动端各有「按住星球 · 轻轻转一转」提示（`body.planet-interactive` 时才显示）。`prefers-reduced-motion` 下不自动转/无惯性，但拖动仍逐帧 `_renderNow()` 可手动转；WebGL fallback 不提供拖动，提示自动隐藏。
 
 **城镇： `src/three/town/`**
 - **合批**：所有静态建筑/台地/植被/道具/布料/灯球进入 `GeoBag`，最终只有 1 个顶点着色 matte mesh（PBR-ish Standard，flatShading）+ 1 个 emissive glow mesh；水面/天穹/人物/布幡/风车/烟/光晕另算。这使上百个小物在 headless / 移动端也轻。`GeoBag` 支持 box/cyl/cone/sphere/torus/ico/dodeca 及任意 geometry。
@@ -153,6 +154,7 @@ actionsLeft:0 → settleTurn(state)
 - **显示细节**：数值口径与阈值全部来自 `engine.getDerived()`（tone: good/ok/warn/bad），不做前端二次判断；状态条总宽 = value%；夜账 entries 不用来反推全部差（by design，balance-notes 有说明）；journal changes 是实际值。
 - **移动端**：≤1160px 隐藏左右栏与桌面 dock，出现底部 5 键（心潮 / 街坊 / 手记 / 行旅 / 心灯→入夜），点开上滑面板；行动卡固定于底部导航之上；序章/旬事/余波/回音/夜账/图志/结局全屏重排；行旅列表替代地标点击（地标仍可点但不强依赖）。已测 390×844 无横向溢出、操作全程可达。
 - **动效**：少量入场（标题 copy 1.1s、卡片 0.36s、toast 0.3s、相机 tween、Pin 过渡）；`prefers-reduced-motion` 全部压到 0.001ms 并关掉相机 intro/drift/标题入场。
+- **首页星球**：`pointerdown` 命中星球圆盘（含 12px 抓取余量）才开始拖动；`setPointerCapture` 保证拖出圆盘也跟手；只读横向位移 `dx` 驱动自转，**纵向拖动不改变倾角**。`planet-interactive` 下 canvas 才 `touch-action:none`，移动端拖动不会带动页面滚动；hover 用窗口 `pointermove` 更新 cursor class，`blur`/`visibility`/切屏时清理。
 
 ---
 
@@ -165,7 +167,7 @@ $ npm test
 ℹ tests 63  ℹ suites 11  ℹ pass 63  ℹ fail 0  ℹ duration_ms 693.46
 
 $ node scripts/check-content.mjs
-14 项内容检查全部通过（12 事件 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互与图志原地切章守卫）
+15 项内容检查全部通过（12 事件 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互、图志原地切章与首页星球倾角守卫）
 
 $ node scripts/playtest.mjs
 ENDING_PATHS 7/7 ok（真实 12 旬序列）
@@ -189,7 +191,8 @@ $ # tests/manual/audio.html?selftest=1（Chrome headless + autoplay flag）
 
 | 场景 | 结果 |
 | --- | --- |
-| 1440×900 冷启动 → 标题加载 | 0 console errors；title 4.2s 内稳定；本地 0 外链请求；`scrollWidth=1440` |
+| 1440×900 冷启动 → 标题加载 | 0 console errors；title 4.2s 内稳定；本地 0 外链请求；`scrollWidth=1440`；星球提示可见、无 console 警告 |
+| 首页星球互动（2026-12-19 新增） | 真实鼠标拖动 120px → spin 4.939→3.967（含惯性 −0.99 rad）；松手 6s 后惯性 0、自转 Δ0.0105/s；左拖 90px → +0.796；轻点 inertia 0.673 → 0.6s 内转 0.26 rad；drag 圆盘外只走 0.0056 自动漂移；悬停 grab、移出复原；拖动后「进入盐垭」仍可点；0 errors |
 | 开始新季 → 序章 → 旬事 1 → 余波 → 主屏 | 0 errors；modal phase 状态与预期一致；关闭序章后自动进 event；`close-outcome` 后进 action |
 | 共潮路径完整 12 旬（`market+well ×12` + 选项路径） | 全程 0 console errors / page errors；12 次夜账逐次推进；第 12 旬后 `phase=ended, endingId=common-tide`；页面渲染 `共潮`；最终 48 条 journal；结局页 5 epilogues / 3 verdicts |
 | 地点运镜（6 处） | 0 errors；NPC pin 投影在安全区；相机进入后截图确认（well/sunyard/market/north/heart/home） |
@@ -267,10 +270,26 @@ $ # tests/manual/audio.html?selftest=1（Chrome headless + autoplay flag）
   - 重复点击当前章节直接忽略；正文底部的「上一章 / 下一章」pager 也走同一原地路径，并把焦点交回当前章节按钮（键盘/读屏不丢位）；全量 `renderModal()` 只作为找不到 shell 时的回退。
 - **验证**（真实鼠标 + `requestAnimationFrame` 采样）：
   - 打开图志 → 点「盐垭六处」→ 点「边界」→ 再点当前「边界」→ 点底部「下一章」：`.codex-shell` / `.codex-backdrop` 引用始终不变；`animationstart` 监听计数 = **0**；shell 的 `opacity` 连续 45 帧恒为 **1**；标题 / active / aria-current / 焦点 / `scrollTop=0` 全部正确；0 console errors。
-  - `tests/manual/interaction-smoke.mjs` 已加入 `sameShell` / `sameBackdrop` / `anims.length===0` / active / focus 断言；`scripts/check-content.mjs` 加入「图志切章原地更新」静态守卫；`npm run check` 14 项全过。
+  - `tests/manual/interaction-smoke.mjs` 已加入 `sameShell` / `sameBackdrop` / `anims.length===0` / active / focus 断言；`scripts/check-content.mjs` 加入「图志切章原地更新」静态守卫；`npm run check` 15 项全过。
 - **教训**：验证「切页」不能只看内容最终是否出现，要断言容器是否被重建、动画是否重播；真实动画/闪烁类回归用 `animationstart` + RAF 采样最可靠。
 
-### 5.6 审过的视觉与文案问题（已修）
+### 5.6 首页星球改为互动式（2026-12-19 新增）
+
+- **需求**：首页那颗缓缓转动的星球改成互动式，**保持自转倾角不变**。
+- **实现**（`src/three/planet.js` + `index.html` + `src/styles.css` + `src/main.js`）：
+  - 把 `uSpin = spinBase + t * SPIN_RATE` 改为显式 `spinAngle` 状态：未交互时完全等价（初始 `spinBase`，`SPIN_RATE=0.0105`），拖动时由横向位移驱动（`dx / planetRadiusPx * SPIN_DRAG_GAIN`，向右拖 → 表面向右跟手、spin 减小），松手按最后速度给惯性 `spinInertia`，`exp(-dt * 1.75)` 衰减回原有自转；云层 `uCloudSpin = spinAngle + cloudDrift`。
+  - 轻点（<450ms 且位移 <6px）→ `+0.85 rad/s` 小推力；只有指针命中星球圆盘（+12px 余量）才起拖，`setPointerCapture` 防丢；纵向位移不产生任何倾斜；悬停 `grab`、拖动 `grabbing`；仅 `body.planet-interactive` 时 `touch-action:none`，移动端不滚页。
+  - **倾角零改动**：`GLSL_PLANET_FRAME` 的 `q = rotZ(q, -0.32); q = rotX(q, 0.10);` 保持原样；没有 mesh.rotation、没有相机倾角或缩放交互。`scripts/check-content.mjs` 与 `tests/manual/planet-check.mjs` 都加了静态守卫。
+  - 提示：桌面行星档案里加「按住星球 · 轻轻转一转」，移动端在存档提示下加同款小字；只在 WebGL 成功且非 fallback 时显示（`body.planet-interactive`）；触摸/鼠标都能用；有 `role="img"` 与新 `aria-label` 说明可拖动。
+  - 降低动效：不自动转、无惯性，但拖动可直接改变相位并渲染（`_renderNow`）；松手停在新角度，尊重系统偏好。WebGL fallback 不提供互动、提示隐藏。
+- **验证**：
+  - 1440×900（真实鼠标 + CDP）：中心 `[965,468]`、半径 `342px`；初始 spin 4.9385；自动旋转 Δ **0.0105 rad/s**；右拖 120px 后 3.9666（Δ−0.990，含惯性），inertia −1.41；松手 6s 后 inertia=0、恢复 Δ **0.0105 rad/s**；左拖 90px Δ +0.796；轻点 inertia 0.673 → 0.6s 内 +0.26 rad；在圆盘外拖（120,820→260,820）只增加 0.0056（自动漂移量）；悬停 cursor `grab`，移出 class 复原；拖动后「进入盐垭」仍可点；0 console errors / 0 warnings。
+  - 390×844 真实触摸：中心 `[203,422]`、半径 `215px`；触摸拖 70px → Δ−0.90，inertia −0.893；`window.scrollY=0`；提示在标题内、无横向溢出（scrollWidth=390）；拖动后触摸「进入盐垭」→ 序章正常；0 errors。截图：`.tmp/planet-mobile-before/after`（验收用，未入库）。
+  - `node tests/manual/planet-shoot.mjs`（full：desktop / dpr175 / bare / mobile / mobile@2x / fallback / reduced / lifecycle / contextlost）：全部通过，60fps、7 draw calls、0 errors/warnings；`planet-check` ALL PASS（水 29.6%、可见 26.6%、互动 token、倾角守卫）。
+  - `tests/manual/interaction-smoke.mjs` 已内置星球拖动/惯性/轻点断言；`npm run check` 15 项全过；`npm test` 63 pass。
+- **已知取舍**：不做滚轮缩放/多点手势/点击地标；拖出后松手会让初始大陆相位改变（可再拖回或等自转）；这是「可玩的小互动」，不抢标题页主 CTA。
+
+### 5.7 审过的视觉与文案问题（已修）
 
 - 标题页星球初版偏青绿/像地球 → 回到 29.6% 水、压暗盐海、去熔岩边、软云、深空；当前一眼橙色。
 - 主屏初版过橙单色、无天空 → 降相机俯角、加天空渐变、冷补光、双月、青绿屋顶/经幡；后把双月降低到可见天区，并在第 7 旬验证双月同辉。

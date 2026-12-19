@@ -200,6 +200,7 @@ node scripts/playtest.mjs   # 自动试玩：7 结局可达性 + 7 支策略分�
 ### 3D：不止是背景板
 
 - **标题页：轨道视角的晞壤**。程序化着色器星球：约 30% 深青盐海、70% 赭橙/赤陶/奶油盐地，薄云涡旋、大气辉光、晨昏线、盐月与小铃月、轨道弧与星点；左侧为标题留出暗区。真 WebGL2；不支持时自动降级为 2D 橙色星球海报。
+- **首页星球可互动**（2026-12-19 新增）：鼠标或手指按住星球**左右拖动**，地表跟着手转，松手带惯性、慢慢回到原来的缓缓自转；**轻点一下**会得到一个很小的前向推力。悬停显示 `grab` 光标，桌面右栏与移动端各有一行「按住星球 · 轻轻转一转」提示。**自转倾角保持不变**：只改 `uSpin` / 云层相位，`planetFrame()` 的 `rotZ(-0.32)` / `rotX(0.10)` 与相机、网格姿态一律不动；也没有为此加缩放或倾斜交互。`prefers-reduced-motion` 下仍可手动拖、但不会自动转或惯性；WebGL fallback 时提示自动隐藏。
 - **主屏：盐垭城**。一座程序化低多边形橙色小城：滴井院与听风檐、晒场盐池/盐仓/风车、铃栈市集与灯所、北哨岩台/望风塔/界碑、心塔与共感席、栖沙小院；以及灯绒树、晾晒架、经幡、夜灯串、猫耳绒裔居民、驮砂兽、烟、微光与尘。可**拖拽环绕、滚轮缩放**；六个地点各有运镜；全景有六枚可点击地标。点击人物或街坊页可看人物志。
 - **十二旬有各自的天气与光影**：初霜暮色 → 金霞灯市 → 北风盐尘 → 长昼白热 → **双月同辉的长夜节** → **盐尘暴** → 盐雨 → 熄灯夜 → 潮生祭鱼白。大气平滑过渡，有真实的星、双月、雾、尘、雨和灯；结局还会按情绪气质切换天光（共潮→晨光，相拥过冬→双月，盐风裂境→沙暴……）。
 - 场景全部由代码生成，无外部模型/贴图/字体；首次加载不依赖网络。
@@ -222,7 +223,7 @@ node scripts/playtest.mjs   # 自动试玩：7 结局可达性 + 7 支策略分�
 
 ## 六、界面与体验：一次完整流程
 
-1. **标题页**：星球、开场短文、「进入盐垭 / 继续上回 / 先读图志」。
+1. **标题页**：可按住拖动/轻点的星球、开场短文、「进入盐垭 / 继续上回 / 先读图志」。
 2. **序章**：抵达盐垭；听第一件旬事。
 3. **旬事**：3 选 1，立即看到「余波」——叙事结果、数值变化、五方与羁绊、旬报短讯。
 4. **本旬行旅**：点地图地标或底部六处「心灯」；镜头带你到那处；点开行动卡；若是「写一封回信」，再选一个人。每次行动有结果正文、可能的线索、羁绊、回音。
@@ -276,7 +277,7 @@ lab/worlds/xirang/
 │   │   ├── charts.js          # 心潮折线 + 图例 + 趋势
 │   │   └── views.js           # 左右栏、行动台、弹层、图志、结局页、盆地 SVG 地图
 │   ├── three/
-│   │   ├── planet.js          # 标题页轨道星球（独立 stage；WebGL + 2D fallback）
+│   │   ├── planet.js          # 标题页轨道星球（可拖动互动；独立 stage；WebGL + 2D fallback）
 │   │   └── town/              # 盐垭城：util / world(天时·地形·天空) / city / figures / index
 │   └── audio/soundscape.js    # 程序化 WebAudio 声景（7 方法 API）
 ├── assets/favicon.svg
@@ -327,7 +328,7 @@ content/* (纯数据)  ──►  sim/engine + sim/ending  ──►  state (纯
 | 加图志章节/block | `src/content/codex.js` + `views.js renderCodexBlock` | 现有 block 类型：paragraphs / facts / timeline / cards / quote / note；未知类型会降级成段落 |
 | 改主题/字体/版式 | `src/styles.css` 的 CSS 变量 + 分区 | 暮色/晨光在 `[data-theme]` 变量里；标题和结局有自己的暗场局部变量；注意 ≤1160px 的覆盖层 |
 | 改声音 | `src/audio/soundscape.js` `MOOD_SPECS`/`PAD_VOICES` | 自检页 `tests/manual/audio.html?selftest=1`；音量总限 `MASTER_LEVEL`；不要引入音频文件 |
-| 改星球 | `src/three/planet.js` | 自检 `node tests/manual/planet-check.mjs` 与 `tests/manual/planet-shoot.mjs`；水陆比/构图/降级都在 check 里 |
+| 改星球 | `src/three/planet.js` | 自检 `node tests/manual/planet-check.mjs` 与 `planet-shoot.mjs`；拖动互动参数（`SPIN_DRAG_GAIN` / 惯性 / 轻推）、倾角保留、水陆比/构图/降级都在 check 里 |
 | 改存档格式 | `src/sim/engine.js hydrateRun` / `SAVE_VERSION` | 版本不符会拒绝旧档；改字段需同时改 `tests/sim.test.mjs` |
 
 更多设计取舍、验收记录与已知限制见 [`docs/design-notes.md`](docs/design-notes.md)。
@@ -342,9 +343,10 @@ content/* (纯数据)  ──►  sim/engine + sim/ending  ──►  state (纯
 | --- | --- | --- |
 | 模拟/内容单元测试 | `npm test`（`node --test tests/`） | **63 pass / 0 fail**，11 suites，~0.7s |
 | 自动试玩 | `node scripts/playtest.mjs` | **7/7 结局可达**；7 支主题策略 + random 160 seeds；seed 确定性可复现 |
-| 内容健康检查 | `npm run check` | 14 项全过（12 旬事 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互与图志原地切章守卫） |
+| 内容健康检查 | `npm run check` | 15 项全过（12 旬事 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互、图志原地切章、首页星球倾角守卫） |
 | 弹层真实点击回归 | `node tests/manual/interaction-smoke.mjs`（需先启动服务） | **PASS**：用 CDP 派发真实鼠标事件走标题→序章→旬事→余波→行动→人物志→图志→玩法→声音/主题→地标 Pin；全部命中并断言通过，0 errors（另有 390×844 真实触摸验收） |
 | 图志切章无闪屏 | 同上脚本 + CDP 动画采样 | **PASS**：切章时 `.codex-shell` / `.codex-backdrop` 不重建、`animationstart` = 0、shell opacity 45 帧恒为 1；标题 / active / aria-current / 焦点 / scrollTop 正确；pager 上一章下一章同样原地更新 |
+| 首页星球互动 | 同上脚本 + CDP 鼠标/触摸采样 | **PASS**：向右拖 110–120px → 自转相位约 −0.9~−1.0 rad；向左拖 90px → +0.80 rad；松手惯性衰减后回到 **0.0105 rad/s** 缓缓自转；轻点 → 约 +0.85 rad/s 小推力；悬停 `grab`；390×844 触摸拖 70px → −0.90 rad、scrollY=0；只改 `uSpin`/`cloudSpin`，`planetFrame` 倾角 −0.32 / 0.10 不变；0 errors |
 | 完整浏览器流程（桌面 1440×900） | Headless Chrome CDP 驱动真实点击 | 标题→序章→12 旬×（事件→选项→余波→双行动→回音/书信→夜账）→共潮结局；**0 console errors / 0 page errors** |
 | 存档恢复 | 刷新 → 继续上回 | 旬首/行旅中/结局三种状态均可恢复；`hydrateRun` 拒绝损坏与不变量破坏 |
 | 结局再开一季 | 结局 → 再走一季 → 确认 → 序章 | 新 state（turn 1 / phase event）正常；旧结局不残留；零报错 |
@@ -359,7 +361,7 @@ content/* (纯数据)  ──►  sim/engine + sim/ending  ──►  state (纯
 
 **手动验收页**（留给以后改 3D / 声音时用）：
 
-- `node tests/manual/interaction-smoke.mjs`（需先 `./run.sh`；真实鼠标点击回归——**弹层可交互**、**图志切章无闪屏**；可选 `CHROME=...`、`XIRANG_URL=...`）
+- `node tests/manual/interaction-smoke.mjs`（需先 `./run.sh`；真实鼠标/触摸回归——**弹层可交互**、**图志切章无闪屏**、**首页星球拖动/轻点/惯性**；可选 `CHROME=...`、`XIRANG_URL=...`）
 - `tests/manual/town.html?view=overview|well|sunyard|market|north|heart|home`
 - `tests/manual/planet.html`（`?bare=1 / ?fallback=1 / ?reduced=1 / ?debug=1`）
 - `tests/manual/audio.html`（`?selftest=1`）
@@ -371,7 +373,8 @@ content/* (纯数据)  ──►  sim/engine + sim/ending  ──►  state (纯
 
 - **3D 是程序化低多边形场景，不是写实资产**：场景、人物、星球、地图、所有小物都由代码生成；无 GLB/贴图/骨骼动画。这是一个风格取舍（可完全离线、加载快、体积可控、便于改），不是未完成的占位。
 - **音频未做人工耳测**：声景经真实 Chrome WebAudio 渲染、AnalyserNode 电平/频谱与状态机验证，但没有用人耳在多种音箱上调过听感；`MASTER_LEVEL` 与 `MOOD_SPECS` 可调。Safari / Firefox / iOS 未实测（Chrome 159 已验证；音频对无 `AudioContext`/被拒绝时静默降级）。
-- **浏览器验收为 Chrome 159 headless**：隐藏视口下的真实点击与 WebGL 截图；未做真机手机测试（390×844 为模拟触屏视口）。
+- **浏览器验收为 Chrome 159 headless**：隐藏视口下的真实点击/拖动与 WebGL 截图；未做真机手机测试（390×844 为模拟触屏视口）。
+- **首页星球互动范围**：只做拖动自转（绕既有倾角轴）、松手惯性、轻点轻推与悬停光标；没有滚轮缩放、多点手势、点击地标。`prefers-reduced-motion` 下仍可手动拖但不会自动转/惯性；WebGL fallback 时不支持拖动，提示自动隐藏。
 - **没有后端、账号、云存档**：进度只存本机 `localStorage`；没有排行榜/分享链接（季志可下载 Markdown）。
 - **平衡边界**：`hard-shore` 可达但窄（随机约 1%）；`common-tide` 有多个条件（尤其水位 38 与账本见光），需要「善良且会算账」；`together-winter` 与 `warm-afterglow` 之间有水位 30–37 的悬崖；`debt≥86` 仅一条精确路径。详见 [`docs/balance-notes.md`](docs/balance-notes.md)「尚未解决的平衡风险」。
 - **文字量与语种**：全中文；没有 i18n。文本风格是克制、具体的文学化中文，不是爽文/网文节奏。

@@ -42,6 +42,11 @@ const viewsSource = readFileSync(new URL('../src/ui/views.js', import.meta.url),
 const codexNavInPlace = /case 'codex-nav'[\s\S]{0,2200}?oldMain\.outerHTML\s*=\s*V\.renderCodexArticle\(nextSection\)/.test(mainSource)
   && /export function renderCodexArticle\s*\(/.test(viewsSource) && /export function renderCodexNav\s*\(/.test(viewsSource);
 check(codexNavInPlace, '图志切章原地更新：不重建 .codex-shell / .codex-backdrop（防「闪一下」回归）');
+// 交互回归守卫 3：首页星球可拖动，但只改自转相位；planetFrame 的倾角常量必须保持原样。
+const planetSource = readFileSync(new URL('../src/three/planet.js', import.meta.url), 'utf8');
+const planetTiltHeld = /vec3 planetFrame\(vec3 n, float spin\) \{[\s\S]{0,160}?rotZ\(q, -0\.32\)[\s\S]{0,80}?rotX\(q, 0\.10\)/.test(planetSource);
+const planetDrag = /_beginSpinDrag\s*\(/.test(planetSource) && /pointerdown/.test(planetSource) && /SPIN_DRAG_GAIN/.test(planetSource);
+check(planetTiltHeld && planetDrag, '首页星球互动：拖动只改自转相位，planetFrame 倾角 -0.32 / 0.10 保持不变');
 
 if (failed) { console.error(`\n${failed} 项检查未通过`); process.exit(1); }
 console.log('\n全部内容检查通过。先听，再答。');

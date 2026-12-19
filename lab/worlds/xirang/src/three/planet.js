@@ -57,6 +57,13 @@ const SPIN_BASE = 4.9;
 const SPIN_RATE = 0.0105; // rad/s → 约 10 分钟自转一周
 const CLOUD_DRIFT_RATE = 0.0042;
 
+/* 首页互动：按住星球左右拖动 → 绕**原有倾角轴**改自转相位（不碰 planetFrame 的倾角）；
+   松手带一点惯性再回到缓缓自转；轻点给一个很小的推力。 */
+const SPIN_DRAG_GAIN = 2.3;      // 拖动一个星球半径，约转 2.3 rad
+const SPIN_INERTIA_MAX = 4.8;     // rad/s
+const SPIN_INERTIA_DAMP = 1.75;   // 1/s
+const SPIN_TAP_NUDGE = 0.85;      // rad/s 的轻推
+
 /* ----------------------------------------------------------------------------
    构图
    -------------------------------------------------------------------------- */
@@ -803,6 +810,12 @@ class PlanetGLStage {
     this._firstFrame = true;
     this._fallbackAfterLoss = null;
     this.spinBase = Number.isFinite(opts.spinBase) ? opts.spinBase : SPIN_BASE;
+    // 互动自转状态：自转相位 / 云层相对漂移 / 松手惯性 / 当前拖动
+    this.spinAngle = this.spinBase;
+    this.cloudDrift = 0;
+    this.spinInertia = 0;
+    this.spinDrag = null;
+    this.userInteracted = false;
 
     this._init();
   }
@@ -1075,6 +1088,91 @@ class PlanetGLStage {
     this._listeners.push([target, type, fn, options]);
   }
 
+  // ---------------------------------------------------------------- 首页互动
+  // 只改「自转相位 spinAngle / 云层相对漂移」；planetFrame() 里的倾角常量
+  // （rotZ -0.32、rotX 0.10）与相机、网格姿态一律不动。
+  _planetHit(clientX, clientY) {
+    const L = this.layout;
+    if (!L) return false;
+    const dx = clientX - L.cx * this.width;
+    const dy = clientY - L.cy * this.height;
+    const r = L.rH * this.height + 12; // 多给 12px 的抓取余量
+    return dx * dx + dy * dy <= r * r;
+  }
+
+  _beginSpinDrag(e) {
+    if (this.disposed) return;
+    const now = performance.now();
+    this.spinDrag = {
+      pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, lastT: now,
+      startX: e.clientX, startY: e.clientY, startT: now, startAngle: this.spinAngle,
+      velocity: 0, moved: 0,
+    };
+    this.spinInertia = 0;
+    this.userInteracted = true;
+    try { this.canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    this.canvas.classList.remove('xirang-planet--grabbable');
+    this.canvas.classList.add('xirang-planet--dragging');
+    if (e.cancelable) e.preventDefault();
+    if (typeof this.opts.onInteract === 'function') {
+      try { this.opts.onInteract(this); } catch (err) { /* ignore */ }
+    }
+  }
+
+  _moveSpinDrag(e) {
+    const drag = this.spinDrag;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (e.cancelable) e.preventDefault();
+    const now = performance.now();
+    const dx = e.clientX - drag.lastX;
+    const dy = e.clientY - drag.lastY;
+    if (!dx && !dy) return;
+    const L = this.layout;
+    const radiusPx = Math.max(80, L ? L.rH * this.height : this.height * 0.3);
+    const dt = Math.max(0.001, (now - drag.lastT) / 1000);
+    // 横向拖动 → 画面里的地表跟手：向右拖，spin 减小（表面向右转）。
+    const step = -(dx / radiusPx) * SPIN_DRAG_GAIN;
+    this.spinAngle += step;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    const inst = clamp(step / dt, -SPIN_INERTIA_MAX, SPIN_INERTIA_MAX);
+    drag.velocity = drag.velocity * 0.68 + inst * 0.32;
+    drag.lastX = e.clientX;
+    drag.lastY = e.clientY;
+    drag.lastT = now;
+    // prefers-reduced-motion 时循环是停的，拖动时手动画一帧；松手即停在新角度。
+    if (this.reducedMotion) this._renderNow();
+  }
+
+  _endSpinDrag(e, { cancel = false, release = true } = {}) {
+    const drag = this.spinDrag;
+    if (!drag) return;
+    this.spinDrag = null;
+    if (release) { try { this.canvas.releasePointerCapture(drag.pointerId); } catch (err) { /* ignore */ } }
+    this.canvas.classList.remove('xirang-planet--dragging');
+    const now = performance.now();
+    if (!cancel) {
+      const held = now - drag.startT;
+      if (drag.moved < 6 && held < 450) {
+        // 轻点：给一点很小的前向推力，让人确实感觉到它听懂了这一下。
+        this.spinInertia = clamp(this.spinInertia + SPIN_TAP_NUDGE, -SPIN_INERTIA_MAX, SPIN_INERTIA_MAX);
+      } else {
+        // 松手时若已经停住一会儿，速度自然衰减；否则按拖动惯性甩出去。
+        const idle = Math.max(0, (now - drag.lastT) / 1000);
+        this.spinInertia = clamp(drag.velocity * Math.exp(-idle * 5.0), -SPIN_INERTIA_MAX, SPIN_INERTIA_MAX);
+      }
+      if (this.reducedMotion) this.spinInertia = 0;
+    }
+    if (e && Number.isFinite(e.clientX) && !this.reducedMotion && this._planetHit(e.clientX, e.clientY)) {
+      this.canvas.classList.add('xirang-planet--grabbable');
+    }
+    if (this.reducedMotion) this._renderNow();
+  }
+
+  _cancelSpinDrag() {
+    if (this.spinDrag) this._endSpinDrag(null, { cancel: true, release: true });
+    if (this.canvas) this.canvas.classList.remove('xirang-planet--dragging', 'xirang-planet--grabbable');
+  }
+
   _bind() {
     const canvas = this.canvas;
     const opts = this.opts;
@@ -1130,6 +1228,37 @@ class PlanetGLStage {
         this._mqLegacy = onMq;
       }
     }
+
+    // ---- 按住星球拖动（鼠标 / 触摸 / 笔）：只绕既有倾角轴改自转相位 ----
+    this._listen(canvas, 'pointerdown', (e) => {
+      if (!this.active || this.disposed) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (!this._planetHit(e.clientX, e.clientY)) return;
+      this._beginSpinDrag(e);
+    }, { passive: false });
+    this._listen(canvas, 'pointermove', (e) => {
+      if (this.spinDrag && e.pointerId === this.spinDrag.pointerId) this._moveSpinDrag(e);
+    }, { passive: false });
+    this._listen(canvas, 'pointerup', (e) => {
+      if (this.spinDrag && e.pointerId === this.spinDrag.pointerId) this._endSpinDrag(e);
+    });
+    this._listen(canvas, 'pointercancel', (e) => {
+      if (this.spinDrag && e.pointerId === this.spinDrag.pointerId) this._endSpinDrag(e, { cancel: true });
+    });
+    this._listen(canvas, 'lostpointercapture', (e) => {
+      if (this.spinDrag && e.pointerId === this.spinDrag.pointerId) this._endSpinDrag(null, { cancel: true, release: false });
+    });
+    // hover：只有指针在星球圆盘内才显示 grab 光标。
+    this._listen(window, 'pointermove', (e) => {
+      if (!this.active || this.disposed || this.spinDrag) return;
+      const over = e.pointerType !== 'touch' && this._planetHit(e.clientX, e.clientY);
+      canvas.classList.toggle('xirang-planet--grabbable', over);
+    }, { passive: true });
+    this._listen(window, 'pointerleave', () => canvas.classList.remove('xirang-planet--grabbable'));
+    this._listen(window, 'blur', () => {
+      canvas.classList.remove('xirang-planet--grabbable');
+      if (this.spinDrag) this._endSpinDrag(null, { cancel: true, release: true });
+    });
   }
 
   // ---------------------------------------------------------------- sizing
@@ -1297,8 +1426,15 @@ class PlanetGLStage {
     this.camera.lookAt(0, 0, 0);
 
     U.time.value = t;
-    U.spin.value = this.spinBase + t * SPIN_RATE;
-    U.cloudSpin.value = this.spinBase + t * (SPIN_RATE + CLOUD_DRIFT_RATE);
+    // 自转：拖动时相位由指针直接驱动；松手后有惯性并指数衰减，最后回到 SPIN_RATE 的缓缓自转。
+    if (!this.spinDrag) {
+      this.spinAngle += (SPIN_RATE + this.spinInertia) * dt;
+      this.spinInertia *= Math.exp(-dt * SPIN_INERTIA_DAMP);
+      if (Math.abs(this.spinInertia) < 0.0015) this.spinInertia = 0;
+    }
+    this.cloudDrift += CLOUD_DRIFT_RATE * dt;
+    U.spin.value = this.spinAngle;
+    U.cloudSpin.value = this.spinAngle + this.cloudDrift;
     U.bgDrift.value.set(driftX * 0.8, -driftY * 0.8);
     U.ovDrift.value.set(driftX * 0.5, -driftY * 0.5);
     this._updateMoons();
@@ -1332,9 +1468,18 @@ class PlanetGLStage {
   }
 
   // ---------------------------------------------------------------- control
+  spinBy(radians = 0) {
+    if (this.disposed || !Number.isFinite(radians)) return this.spinAngle;
+    this.spinAngle += Number(radians);
+    this.userInteracted = true;
+    if (this.reducedMotion || !this._running) this._renderNow();
+    return this.spinAngle;
+  }
+
   setActive(active) {
     if (this.disposed) return;
     this.active = !!active;
+    if (!this.active) this._cancelSpinDrag();
     if (this.active) this._startLoop();
     else this._stopLoop();
   }
@@ -1350,8 +1495,14 @@ class PlanetGLStage {
 
   _onReducedChanged() {
     if (this.reducedMotion) {
+      this._cancelSpinDrag();
+      this.spinInertia = 0;
       this._stopLoop();
       this.elapsed = 12.0; // 静止构图：取一个好看的相位
+      if (!this.userInteracted) {
+        this.spinAngle = this.spinBase + 12.0 * SPIN_RATE;
+        this.cloudDrift = 12.0 * CLOUD_DRIFT_RATE;
+      }
       this.pointer.x = 0; this.pointer.y = 0; this.pointer.tx = 0; this.pointer.ty = 0;
       this._renderNow();
     } else {
@@ -1362,6 +1513,7 @@ class PlanetGLStage {
 
   getDiagnostics() {
     const r = this.renderer;
+    const L = this.layout;
     return {
       mode: this.mode,
       width: this.width,
@@ -1379,12 +1531,19 @@ class PlanetGLStage {
       active: this.active,
       running: !!this.rafId,
       shaderError: this._shaderError || null,
+      interactive: true,
+      spinAngle: +this.spinAngle.toFixed(4),
+      spinInertia: +this.spinInertia.toFixed(3),
+      dragging: !!this.spinDrag,
+      planetCenterPx: L ? [Math.round(L.cx * this.width), Math.round(L.cy * this.height)] : null,
+      planetRadiusPx: L ? Math.round(L.rH * this.height) : null,
     };
   }
 
   // ---------------------------------------------------------------- fallback on lost
   _onContextLost() {
     if (this.disposed) return;
+    this._cancelSpinDrag();
     this._stopLoop();
     try {
       this._fallbackAfterLoss = createFallbackStage(this.canvas, {
@@ -1424,6 +1583,8 @@ class PlanetGLStage {
       try { this._fallbackAfterLoss.dispose(); } catch (e) {}
     }
     this.renderer = null;
+    this.spinDrag = null;
+    try { this.canvas.classList.remove('xirang-planet--grabbable', 'xirang-planet--dragging'); } catch (e) {}
     if (this.readyResolve) { this.readyResolve(); this.readyResolve = null; }
   }
 }
