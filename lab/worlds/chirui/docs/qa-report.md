@@ -13,7 +13,8 @@
 | 三条潮路可跑性（纯控制器） | `npm run routes` | **3 / 3 主路线可达、零落水**；不借藤兜底可达 |
 | 内容 / 文档 / 接线 | `npm run check` | **32 / 32 通过** |
 | 真实浏览器全流程 | `QA_SHOTS=1 npm run qa` | **58 / 58 通过**；0 console error / 0 运行时异常 |
-| 移动端布局（390×844） | 手动 + `shot.mjs` | 无横向溢出；图志纸页 / 潮讯 / 终幕 / 触屏提示可读可用 |
+| 首页星球互动 + 图志原地换页（2026-12-19 增补） | `QA_SHOTS=1 npm run qa:title` | **44 / 44 通过**；0 console error / 0 运行时异常 |
+| 移动端布局（390×844） | `qa:title` + 手动 + `shot.mjs` | 无横向溢出；星球 194px 视半径可触摸拖转；图志纸页 / 潮讯 / 终幕 / 触屏提示可读可用 |
 | 语法 | `node --check`（全部 src / scripts / tests） | 全部通过 |
 
 **核心结论**：标题 → 开场 → 13 步潮讯 → 真实按键跑酷 → 送达 → 潮议 → 七潮 → 百根共潮 → 图鉴 → 重开 → 潮封 → 重试 → 弃信，全流程可玩、可存档、可复现；无 console error / 运行时异常。
@@ -102,6 +103,11 @@ QA 中用于缩短耗时的跳点：`game.debugTeleport(...)` 把角色放到「
 | 10 | 初版夜结过宽 / 无战争与黑潮；随后一版又过严，无共潮 | 未设每晚基本压力 / 阈值斜坡，二次调整又叠太多 | 现值：每晚基础 −1 生态 / +2 裂痕、48 再加速；跑 `playtest` 与随机分布后定稿（见 balance-notes） |
 | 11 | 报告里「旗标」显示成 +1；结尾引文只剩落款 | 所有 changes 统一按数值渲染；取错信末行 | 旗标用独立 `chip-flag`；引文取首行 |
 | 12 | 移动端点「出发」直接进入无键盘可操作的跑酷 | 手机没有键盘 / 触屏控制 | 增加触屏提示 + 信鸥代跑（B 级）；也可接键盘出发；不影响桌面 QA |
+| 13 | 首页星球过大，几乎铺满右半屏并压住标题字；「蜕月」坐标在视口外看不到 | 星球半径 2.05、camera 6.8、FOV 36、group (1.78,0.16) → 视半径约 437px（97% 屏高） | 全组 scale 0.68、group (1.35,0.03) → 290px（32% 屏高），圆心 (995,444)；文字右缘 679px，与星球左缘 705px 留 25px；moons 移到 (2.35,1.35,0.95)；glow / fallback 同步 |
+| 14 | 页脚写着「按住拖动 · 看看这颗星球」，但没有任何拖拽代码（首版仅 pointermove 视差） | 交互未实现 | `planet.js` 增加 pointerdown/move/up/cancel/lostpointercapture、命中测试、grab/grabbing 光标、拖拽相位 / 惯性 / 轻点 / ←→；只有标题页且星盘内响应 |
+| 15 | 想让画布可拖时，`.title-ui` 整屏拦截 pointer；文本区挡住星球左缘 | `.title-ui` 全屏 z3 默认 pointer-events:auto | `.title-ui{pointer-events:none}`；`.title-top`、`.title-hero button, a` 恢复 auto；`elementFromPoint(995,444)===canvas`、按钮中心可命中通过 |
+| 16 | 图志每点一次左侧卷章 / 人物 / 标签 / 翻页就整层 `render()`；弹层闪一下、入场动画重播、左侧列表滚回顶部 | `_onClick` 所有分支都 `this.render()`（`container.innerHTML = ...`） | 重构为 `_refresh()`：只更新 tab active / `#codex-list` / `#codex-side-count` / `#codex-content`；`#codex-list` 同栏保留 scrollTop、切栏回 0；focus 交给新 active 项；补 `aria-current` |
+| 17 | 词典搜索输入第一个字后输入框失焦，后续打字无效 | `_onInput` → `_renderContentOnly()` 重建整个正文，替换了 `<input>` | 搜索只刷新 `#glossary-count` 与 `#glossary-results`；输入框节点与焦点保持在 DOM 里（QA 覆盖连续输入 / 无结果） |
 
 ## 6. 方法与边界
 
@@ -127,6 +133,21 @@ npm run playtest
 npm run routes
 npm run check
 QA_SHOTS=1 npm run qa            # 需先启动服务；会写 screenshots/qa-*.png
+QA_SHOTS=1 npm run qa:title      # 首页星球互动 / 图志原地换页专项（44 项）
 ```
 
 （QA 会清空浏览器测试 profile 的 localStorage 回到首访态；不影响你日常浏览器里的存档。）
+
+
+## 9. 增补验收：可交互的首页星球 / 图志原地换页（2026-12-19 19:31）
+
+改动范围：`src/ui/planet.js`（布局缩小 + 拖拽 / 惯性 / 键盘 / 命中）、`src/ui/codex.js`（原地换页 + 词典输入保持焦点）、`src/styles.css`（pointer-events 让位 / 光标 / 移动端页脚提示 / fallback 与 glow 尺寸）、`index.html`（canvas 可聚焦 + aria-label + 首页提示文案）、`scripts/qa-title.mjs`、docs / 截图。
+
+**专项 QA `npm run qa:title`：44 / 44 通过；0 console error / 0 运行时异常。** 关键断言与实测：
+
+- 首页星球：`scale 0.68`；视半径 **290.1px / 900 = 32.2%**；圆心 `(995, 443.9)`；标题字 `Range` 右缘 679.4px < 星球左缘 704.9px；`elementFromPoint(995, 444)` 为 `title-canvas`，`#btn-primary` 中心仍命中按钮。
+- 拖动：hover → `is-grabbable` + `cursor:grab`；pointerdown → `is-dragging`；向右拖 120px → 自转 +0.95 rad；松手 `inertia 3.8`，0.6s 内再转 +1.47 rad；1.8s 后 `inertia 0.03` 并继续自动自转；←→ 每次 0.32 rad；向左拖反向 −0.48 rad；轻点 → 0.85 rad/s；星盘外(40,300)按下不进入拖动。
+- 图志：点左侧卷章 02 → `.codex-overlay` / `.codex-shell` / `#codex-content` 三者节点全部同一；`h2=九根湾`；`aria-current=page`；`scrollTop=0`；running 动画 0；底部上一卷 / 下一卷 → `蕤民` / `九根湾`，焦点落到新 active 章节；切「人物」→10 人 → 点「枝朔」→ `h2=枝朔`；切「潮图」→13 地点 → 点 SVG 地点「育树台」（`dispatchEvent(MouseEvent)`）→ `h2=育树台`，左侧列表 `scrollTop 90 → 90`（max 410，测试中把列表 max-height 暂设 300 以构造可滚动）；回声、落潮卡同理；词典 `潮眼` → 7 条，输入框节点与 `activeElement` 保持；无结果 → `0 条` + 提示；正文滚到 400 后换章 → 回新章顶部（旧人与长庚号）；Esc 关闭。
+- 手机 390×844：视半径 **194px（23.0% 屏高）**；无横向溢出；星球中心命中画布；页脚「按住左右拖动…」可见；触摸拖 56px → +0.66 rad；打开图志切栏 / 潮图 → 节点同一、正文 `main 388/390` 不撑破；手机标题新构图已归档为 `19-mobile-title.png`；`qa-codex-mobile.png` 为专项过程证据，不另占正式 23 张截图编号。
+
+视觉复核：`screenshots/01-title.png`（新构图，蜕月可见、标题字与星球有净空）、`19-mobile-title.png`（新手机构图）、`15-ending-confluence.png`、`16-ending-lower.png`、`17-ending-gallery.png`（终幕背景的星球也同步缩小）。

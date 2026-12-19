@@ -13,6 +13,14 @@ const MOODS = {
   fire: { tint: [1.12, 0.72, 0.63], glow: '#ff6548', speed: 1.05, star: 1.1 },
 };
 
+// 首页互动：按住星球左右拖动 → 改自转相位；松手带一点惯性。
+const SPIN_AUTO = 0.075;       // rad/s（原自动自转）
+const SPIN_DRAG_GAIN = 2.3;    // 拖动一个星球半径，约转 2.3 rad
+const SPIN_INERTIA_MAX = 4.8;  // rad/s
+const SPIN_INERTIA_DAMP = 1.75; // 1/s
+const SPIN_TAP_NUDGE = 0.85;   // 轻点给一点前向推力
+const MOON_POS = { x: 2.35, y: 1.35, z: 0.95 };
+
 const VERT = `
   varying vec3 vObj;
   varying vec3 vWorldPos;
@@ -128,6 +136,10 @@ export class TitlePlanet {
     this.moodNow = { tint: [1, 1, 1], glow: new THREE.Color('#ff8a6a'), speed: 1, star: 0.8 };
     this.time = 0;
     this.parallax = { x: 0, y: 0, tx: 0, ty: 0 };
+    this.spinAngle = 0;
+    this.spinInertia = 0;
+    this.spinDrag = null;
+    this.layout = { cx: 0, cy: 0, r: 0 };
     this.reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false;
     this.ready = false;
     try {
@@ -199,12 +211,12 @@ export class TitlePlanet {
     this.planetGroup.add(this.moonGroup);
     const moonMat = new THREE.MeshBasicMaterial({ color: '#e9d2c5', fog: false });
     this.moon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), moonMat);
-    this.moon.position.set(3.25, 1.28, 0.9);
+    this.moon.position.set(MOON_POS.x, MOON_POS.y, MOON_POS.z);
     this.moonGroup.add(this.moon);
     const craterMat = new THREE.MeshBasicMaterial({ color: '#c5b1b2', transparent: true, opacity: 0.55, depthWrite: false });
     for (const [dx, dy, s] of [[-0.09, 0.06, 0.09], [0.06, -0.04, 0.06], [0.03, 0.13, 0.045], [-0.14, -0.08, 0.04]]) {
       const cr = new THREE.Mesh(new THREE.CircleGeometry(s, 10), craterMat);
-      cr.position.set(3.25 + dx, 1.28 + dy, 0.9 + 0.28);
+      cr.position.set(MOON_POS.x + dx, MOON_POS.y + dy, MOON_POS.z + 0.28);
       this.moonGroup.add(cr);
     }
     const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#f3d7c8', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
@@ -233,7 +245,115 @@ export class TitlePlanet {
     };
     window.addEventListener('resize', this._onResize);
     window.addEventListener('pointermove', this._onMove, { passive: true });
+    this._bindDrag();
     this.resize();
+  }
+
+  // ————— 首页星球互动：只在标题页、只在星球圆盘内起手 —————
+  _canInteract() { return this.active && document.body.dataset.screen === 'title'; }
+
+  _planetHit(clientX, clientY) {
+    const L = this.layout;
+    if (!L || !L.r) return false;
+    const dx = clientX - L.cx, dy = clientY - L.cy;
+    const r = L.r + 16;
+    return dx * dx + dy * dy <= r * r;
+  }
+
+  _bindDrag() {
+    const c = this.canvas;
+    this._onDown = (e) => {
+      if (!this._canInteract() || this.spinDrag) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (!this._planetHit(e.clientX, e.clientY)) return;
+      const now = performance.now();
+      this.spinDrag = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, lastT: now, startX: e.clientX, startY: e.clientY, startT: now, velocity: 0, moved: 0 };
+      this.spinInertia = 0;
+      try { c.setPointerCapture(e.pointerId); } catch { /* synthetic pointer / unsupported */ }
+      try { c.focus({ preventScroll: true }); } catch { /* ignore */ }
+      c.classList.remove('is-grabbable');
+      c.classList.add('is-dragging');
+      if (e.cancelable) e.preventDefault();
+    };
+    this._onCanvasMove = (e) => {
+      const drag = this.spinDrag;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      if (e.cancelable) e.preventDefault();
+      const dx = e.clientX - drag.lastX, dy = e.clientY - drag.lastY;
+      if (!dx && !dy) return;
+      const now = performance.now();
+      const radius = Math.max(80, this.layout.r || 280);
+      const step = (dx / radius) * SPIN_DRAG_GAIN;
+      this.spinAngle += step;
+      drag.moved += Math.abs(dx) + Math.abs(dy);
+      const dt = Math.max(0.001, (now - drag.lastT) / 1000);
+      const inst = Math.max(-SPIN_INERTIA_MAX, Math.min(SPIN_INERTIA_MAX, step / dt));
+      drag.velocity = drag.velocity * 0.68 + inst * 0.32;
+      drag.lastX = e.clientX; drag.lastY = e.clientY; drag.lastT = now;
+    };
+    this._onUp = (e) => { if (this.spinDrag && e.pointerId === this.spinDrag.pointerId) this._endDrag(e); };
+    this._onCancel = (e) => { if (this.spinDrag && e.pointerId === this.spinDrag.pointerId) this._endDrag(e, true); };
+    this._onLost = (e) => { if (this.spinDrag && e.pointerId === this.spinDrag.pointerId) this._endDrag(null, true); };
+    this._onHover = (e) => {
+      if (!this._canInteract() || this.spinDrag) return;
+      if (e.pointerType === 'touch') return;
+      c.classList.toggle('is-grabbable', this._planetHit(e.clientX, e.clientY));
+    };
+    this._onLeave = () => { if (!this.spinDrag) c.classList.remove('is-grabbable'); };
+    this._onWinBlur = () => { c.classList.remove('is-grabbable'); if (this.spinDrag) this._endDrag(null, true); };
+    this._onKeyDown = (e) => {
+      if (!this._canInteract() || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault();
+      this.spinAngle += e.key === 'ArrowRight' ? 0.32 : -0.32;
+      if (this.reduced) this.renderOnce();
+    };
+    c.addEventListener('pointerdown', this._onDown, { passive: false });
+    c.addEventListener('pointermove', this._onCanvasMove, { passive: false });
+    c.addEventListener('pointerup', this._onUp);
+    c.addEventListener('pointercancel', this._onCancel);
+    c.addEventListener('lostpointercapture', this._onLost);
+    c.addEventListener('keydown', this._onKeyDown);
+    window.addEventListener('pointermove', this._onHover, { passive: true });
+    window.addEventListener('pointerleave', this._onLeave);
+    window.addEventListener('blur', this._onWinBlur);
+  }
+
+  _endDrag(e, cancel = false) {
+    const drag = this.spinDrag;
+    if (!drag) return;
+    this.spinDrag = null;
+    try { this.canvas.releasePointerCapture(drag.pointerId); } catch { /* ignore */ }
+    this.canvas.classList.remove('is-dragging');
+    if (!cancel) {
+      const now = performance.now();
+      const held = now - drag.startT;
+      if (drag.moved < 6 && held < 450) {
+        this.spinInertia = Math.max(-SPIN_INERTIA_MAX, Math.min(SPIN_INERTIA_MAX, this.spinInertia + SPIN_TAP_NUDGE));
+      } else {
+        const idle = Math.max(0, (now - drag.lastT) / 1000);
+        this.spinInertia = Math.max(-SPIN_INERTIA_MAX, Math.min(SPIN_INERTIA_MAX, drag.velocity * Math.exp(-idle * 5.0)));
+      }
+      if (this.reduced) this.spinInertia = 0;
+    }
+    if (e && Number.isFinite(e.clientX) && this._canInteract() && e.pointerType !== 'touch' && this._planetHit(e.clientX, e.clientY)) {
+      this.canvas.classList.add('is-grabbable');
+    }
+  }
+
+  _cancelDrag() {
+    if (this.spinDrag) this._endDrag(null, true);
+    this.canvas.classList.remove('is-dragging', 'is-grabbable');
+  }
+
+  getViewMetrics() {
+    const L = this.layout || { cx: 0, cy: 0, r: 0 };
+    return {
+      cx: +L.cx.toFixed(1), cy: +L.cy.toFixed(1), r: +L.r.toFixed(1),
+      scale: +(this.planetGroup?.scale.x || 1).toFixed(3),
+      spin: +this.spinAngle.toFixed(4), inertia: +this.spinInertia.toFixed(3),
+      dragging: !!this.spinDrag, grabbable: this.canvas.classList.contains('is-grabbable'),
+      screen: document.body.dataset.screen, active: this.active,
+    };
   }
 
   resize() {
@@ -245,10 +365,20 @@ export class TitlePlanet {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     const a = w / h;
-    if (a > 1.45) { this.planetGroup.position.set(1.78, 0.16, 0); this.camera.position.z = 6.8; this.camera.fov = 36; }
-    else if (a > 1.0) { this.planetGroup.position.set(1.35, 0.18, 0); this.camera.position.z = 7.2; this.camera.fov = 38; }
-    else { this.planetGroup.position.set(0.25, 1.05, 0); this.camera.position.z = 9.2; this.camera.fov = 42; }
+    // 星球比首版小一圈：桌面半径约 32% 屏高，右侧留白；手机约 23% 屏高，居右偏中。
+    if (a > 1.45) { this.planetGroup.scale.setScalar(0.68); this.planetGroup.position.set(1.35, 0.03, 0); this.camera.position.z = 6.8; this.camera.fov = 36; }
+    else if (a > 1.0) { this.planetGroup.scale.setScalar(0.64); this.planetGroup.position.set(1.32, 0.17, 0); this.camera.position.z = 7.2; this.camera.fov = 38; }
+    else { this.planetGroup.scale.setScalar(0.78); this.planetGroup.position.set(0.38, 0.72, 0); this.camera.position.z = 9.2; this.camera.fov = 42; }
     this.camera.updateProjectionMatrix();
+    // 供命中测试用的屏幕坐标（CSS px）：中心、视半径
+    const tan = Math.tan(this.camera.fov * Math.PI / 360);
+    const halfH = this.camera.position.z * tan;
+    const halfW = halfH * a;
+    const gx = this.planetGroup.position.x, gy = this.planetGroup.position.y;
+    const R = 2.05 * this.planetGroup.scale.x;
+    const z = this.camera.position.z;
+    const ndcR = R / Math.sqrt(Math.max(0.01, z * z - R * R)) / tan;
+    this.layout = { cx: (1 + gx / halfW) * w / 2, cy: (1 - gy / halfH) * h / 2, r: ndcR * h / 2 };
     if (!this.active) this.renderOnce();
   }
 
@@ -262,6 +392,7 @@ export class TitlePlanet {
     if (!this.ready) return;
     const was = this.active;
     this.active = !!v;
+    if (!this.active) { this._cancelDrag(); this.spinInertia = 0; }
     if (this.active && !was) {
       this.last = performance.now();
       this.loop = this.loop.bind(this);
@@ -294,7 +425,13 @@ export class TitlePlanet {
     this.glowMat.color.copy(this.moodNow.glow);
     this.glowMat.opacity = 0.42 + 0.1 * Math.sin(this.time * 0.5);
     this.glow.scale.setScalar(6.7 + Math.sin(this.time * 0.42) * 0.16);
-    this.planet.rotation.y += dt * 0.075 * this.moodNow.speed;
+    // 自转：拖动时由指针直接驱动相位；松手后惯性衰减，并叠回自动自转
+    if (!this.spinDrag) {
+      this.spinAngle += (SPIN_AUTO * this.moodNow.speed + this.spinInertia) * dt;
+      this.spinInertia *= Math.exp(-dt * SPIN_INERTIA_DAMP);
+      if (Math.abs(this.spinInertia) < 0.0015) this.spinInertia = 0;
+    }
+    this.planet.rotation.y = this.spinAngle;
     this.moonGroup.rotation.y += dt * 0.028 * this.moodNow.speed;
     this.stars.rotation.y += dt * 0.0022;
     this.stars.material.opacity = 0.55 + 0.35 * this.moodNow.star;
@@ -323,6 +460,16 @@ export class TitlePlanet {
     this.setActive(false);
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('pointermove', this._onMove);
+    window.removeEventListener('pointermove', this._onHover);
+    window.removeEventListener('pointerleave', this._onLeave);
+    window.removeEventListener('blur', this._onWinBlur);
+    const c = this.canvas;
+    c.removeEventListener('pointerdown', this._onDown);
+    c.removeEventListener('pointermove', this._onCanvasMove);
+    c.removeEventListener('pointerup', this._onUp);
+    c.removeEventListener('pointercancel', this._onCancel);
+    c.removeEventListener('lostpointercapture', this._onLost);
+    c.removeEventListener('keydown', this._onKeyDown);
     this.renderer.dispose();
   }
 }

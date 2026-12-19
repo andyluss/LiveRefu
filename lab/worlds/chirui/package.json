@@ -1,6 +1,6 @@
 {
   "name": "chirui-wild-tide",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "《赤蕤 · 野潮》——回澜星系第一行星上的 3D 跑酷信使 × 生态社会模拟",
@@ -11,7 +11,8 @@
     "routes": "node scripts/check-routes.mjs",
     "playtest": "node scripts/playtest.mjs",
     "qa": "node scripts/qa.mjs",
-    "shot": "node scripts/shot.mjs"
+    "shot": "node scripts/shot.mjs",
+    "qa:title": "node scripts/qa-title.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -59,7 +59,9 @@ export class Codex {
     if (tab === 'places' && data) this.placeId = data;
     if (tab === 'echoes' && data) this.echoId = data;
     if (tab === 'endings' && data && ENDING_ORDER.includes(data)) this.endingId = data;
-    this.render();
+    // 首次打开：构造函数已渲染外壳，这里只原地刷新，避免同一帧里重建整层 / 重播动画。
+    if (this.container.querySelector('.codex-shell')) this._refresh({ tabChanged: true });
+    else this.render();
   }
 
   close() { this.onClose?.(); }
@@ -76,7 +78,56 @@ export class Codex {
   _onInput(e) {
     if (e.target?.id === 'glossary-search') {
       this.query = e.target.value || '';
-      this._renderContentOnly();
+      // 只替换结果区，输入框本身留在 DOM 里：连续打字不会丢焦点。
+      this._syncGlossaryResults();
+    }
+  }
+
+  _activeSelector() {
+    if (this.tab === 'chapters') return `.codex-item[data-codex-chapter="${this.chapterIdx}"]`;
+    if (this.tab === 'people') return `.codex-item[data-codex-char="${this.charId}"]`;
+    if (this.tab === 'places') return `.codex-item[data-place="${this.placeId}"]`;
+    if (this.tab === 'echoes') return `.codex-item[data-codex-echo="${this.echoId}"]`;
+    if (this.tab === 'endings') return `.codex-item[data-codex-ending="${this.endingId}"]`;
+    return null;
+  }
+
+  _sideCount() {
+    if (this.tab === 'chapters') return `${CODEX_CHAPTERS.length} 卷`;
+    if (this.tab === 'people') return `${CHARACTERS.length} 人`;
+    if (this.tab === 'places') return `${PLACES.length} 处`;
+    if (this.tab === 'echoes') return `${this.echoIds.size} / ${ECHO_LIST.length} 枚回声`;
+    if (this.tab === 'glossary') return `${GLOSSARY.length} 词`;
+    return `${this.seenEndings.size} / 7 落潮`;
+  }
+
+  // 原地换页：只改左侧 active、左侧列表 / 计数与正文 innerHTML；
+  // 不重建 .codex-overlay / .codex-shell，因此不重播入场动画，也不会闪一帧。
+  _refresh({ tabChanged = false, focusActive = false } = {}) {
+    const q = (sel) => this.container.querySelector(sel);
+    this.container.querySelectorAll('.codex-tab').forEach((btn) => {
+      const on = btn.dataset.codexTab === this.tab;
+      btn.classList.toggle('is-active', on);
+      if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+    });
+    const list = q('#codex-list');
+    if (list) {
+      const st = list.scrollTop, sl = list.scrollLeft;
+      list.innerHTML = this._renderList();
+      if (tabChanged) { list.scrollTop = 0; list.scrollLeft = 0; }
+      else { list.scrollTop = st; list.scrollLeft = sl; }
+    }
+    const count = q('#codex-side-count');
+    if (count) count.textContent = this._sideCount();
+    const content = q('#codex-content');
+    if (content) {
+      content.innerHTML = this._renderContent();
+      content.scrollTop = 0;
+    }
+    if (focusActive) {
+      const sel = this._activeSelector();
+      const el = sel ? q(sel) : null;
+      if (el) { try { el.focus({ preventScroll: true }); } catch { /* ignore */ } }
     }
   }
 
@@ -84,35 +135,71 @@ export class Codex {
     if (e.target.classList?.contains('codex-overlay')) { this.close(); return; }
     const tabEl = e.target.closest('[data-codex-tab]');
     if (tabEl) {
-      this.tab = tabEl.dataset.codexTab;
-      this.render();
+      const next = tabEl.dataset.codexTab;
+      if (!TABS.some((t) => t.id === next) || this.tab === next) return;
+      this.tab = next;
+      this._refresh({ tabChanged: true });
       return;
     }
     const chapEl = e.target.closest('[data-codex-chapter]');
-    if (chapEl) { this.chapterIdx = Number(chapEl.dataset.codexChapter); this.tab = 'chapters'; this.render(); return; }
-    const charEl = e.target.closest('[data-codex-char]');
-    if (charEl) { this.charId = charEl.dataset.codexChar; this.tab = 'people'; this.render(); return; }
-    const placeEl = e.target.closest('[data-place]');
-    if (placeEl && placeEl.dataset.place !== 'ebb') {
-      this.placeId = placeEl.dataset.place; this.tab = 'places'; this.render();
-      const sc = this.container.querySelector('.codex-scroll'); if (sc) sc.scrollTop = 0;
+    if (chapEl) {
+      const idx = Number(chapEl.dataset.codexChapter) || 0;
+      if (this.tab === 'chapters' && this.chapterIdx === idx) return;
+      this.chapterIdx = idx; this.tab = 'chapters';
+      this._refresh({ focusActive: true });
       return;
     }
-    if (placeEl && placeEl.dataset.place === 'ebb') {
-      this.placeId = 'ebbstage'; this.tab = 'places'; this.render(); return;
+    const charEl = e.target.closest('[data-codex-char]');
+    if (charEl) {
+      const id = charEl.dataset.codexChar;
+      if (this.tab === 'people' && this.charId === id) return;
+      this.charId = id; this.tab = 'people';
+      this._refresh({ focusActive: true });
+      return;
+    }
+    const placeEl = e.target.closest('[data-place]');
+    if (placeEl) {
+      const pid = placeEl.dataset.place === 'ebb' ? 'ebbstage' : placeEl.dataset.place;
+      if (this.tab === 'places' && this.placeId === pid) return;
+      this.placeId = pid; this.tab = 'places';
+      this._refresh({ focusActive: true });
+      return;
     }
     const echoEl = e.target.closest('[data-codex-echo]');
-    if (echoEl) { this.echoId = echoEl.dataset.codexEcho; this.tab = 'echoes'; this.render(); return; }
+    if (echoEl) {
+      const id = echoEl.dataset.codexEcho;
+      if (this.tab === 'echoes' && this.echoId === id) return;
+      this.echoId = id; this.tab = 'echoes';
+      this._refresh({ focusActive: true });
+      return;
+    }
     const endEl = e.target.closest('[data-codex-ending]');
-    if (endEl) { this.endingId = endEl.dataset.codexEnding; this.tab = 'endings'; this.render(); return; }
+    if (endEl) {
+      const id = endEl.dataset.codexEnding;
+      if (this.tab === 'endings' && this.endingId === id) return;
+      this.endingId = id; this.tab = 'endings';
+      this._refresh({ focusActive: true });
+      return;
+    }
     const actionEl = e.target.closest('[data-codex-action]');
     if (actionEl) {
       const a = actionEl.dataset.codexAction;
       if (a === 'close') this.close();
-      else if (a === 'prev-chapter') { this.chapterIdx = Math.max(0, this.chapterIdx - 1); this.render(); }
-      else if (a === 'next-chapter') { this.chapterIdx = Math.min(CODEX_CHAPTERS.length - 1, this.chapterIdx + 1); this.render(); }
-      else if (a === 'open-map') { this.tab = 'places'; this.render(); }
-      else if (a === 'chapter') { this.tab = 'chapters'; this.chapterIdx = Number(actionEl.dataset.idx) || 0; this.render(); }
+      else if (a === 'prev-chapter' || a === 'next-chapter') {
+        const n = a === 'prev-chapter'
+          ? Math.max(0, this.chapterIdx - 1)
+          : Math.min(CODEX_CHAPTERS.length - 1, this.chapterIdx + 1);
+        if (n === this.chapterIdx) return;
+        this.chapterIdx = n; this.tab = 'chapters';
+        this._refresh({ focusActive: true });
+      } else if (a === 'open-map') {
+        if (this.tab !== 'places') { this.tab = 'places'; this._refresh({ tabChanged: true }); }
+      } else if (a === 'chapter') {
+        const idx = Math.max(0, Math.min(CODEX_CHAPTERS.length - 1, Number(actionEl.dataset.idx) || 0));
+        if (this.tab === 'chapters' && this.chapterIdx === idx) return;
+        this.tab = 'chapters'; this.chapterIdx = idx;
+        this._refresh({ focusActive: true });
+      }
       return;
     }
   }
@@ -244,15 +331,33 @@ export class Codex {
     </article>`;
   }
 
-  _renderGlossary() {
+  _glossaryMatches() {
     const q = this.query.trim();
-    const list = GLOSSARY.filter((g) => !q || g.term.includes(q) || g.desc.includes(q));
+    return GLOSSARY.filter((g) => !q || g.term.includes(q) || g.desc.includes(q));
+  }
+
+  _glossaryResultsHTML(list) {
+    return list.length
+      ? `<div class="glossary-grid">${list.map((g) => `<div class="gloss-item"><h4>${esc(g.term)}</h4><p>${esc(g.desc)}</p></div>`).join('')}</div>`
+      : `<div class="glossary-empty">词典里没有这个词。试试「潮」「根」「灯果」。</div>`;
+  }
+
+  _syncGlossaryResults() {
+    const list = this._glossaryMatches();
+    const count = this.container.querySelector('#glossary-count');
+    if (count) count.textContent = `${list.length} 条`;
+    const host = this.container.querySelector('#glossary-results');
+    if (host) host.innerHTML = this._glossaryResultsHTML(list);
+  }
+
+  _renderGlossary() {
+    const list = this._glossaryMatches();
     return `<article class="codex-glossary">
       <div class="codex-chapter-kicker"><span>风物词典</span><i></i><span>${GLOSSARY.length} 条</span></div>
       <h2>风物词典</h2>
       <p class="codex-chapter-sub">九根湾的人、物、礼与病。不知道哪个词，就来这里翻。</p>
-      <div class="glossary-search"><span>${icon('eye', 16)}</span><input id="glossary-search" type="search" placeholder="搜一个词：潮眼、赤茴、贴颊礼…" value="${esc(this.query)}" autocomplete="off" /><small>${list.length} 条</small></div>
-      ${list.length ? `<div class="glossary-grid">${list.map((g) => `<div class="gloss-item"><h4>${esc(g.term)}</h4><p>${esc(g.desc)}</p></div>`).join('')}</div>` : `<div class="glossary-empty">词典里没有这个词。试试「潮」「根」「灯果」。</div>`}
+      <div class="glossary-search"><span>${icon('eye', 16)}</span><input id="glossary-search" type="search" placeholder="搜一个词：潮眼、赤茴、贴颊礼…" value="${esc(this.query)}" autocomplete="off" /><small id="glossary-count">${list.length} 条</small></div>
+      <div id="glossary-results">${this._glossaryResultsHTML(list)}</div>
     </article>`;
   }
 
@@ -292,14 +397,6 @@ export class Codex {
     return '';
   }
 
-  _renderContentOnly() {
-    const el = this.container.querySelector('#codex-content');
-    if (el) {
-      el.innerHTML = this._renderContent();
-      el.scrollTop = 0;
-    }
-  }
-
   render() {
     const list = this._renderList();
     this.container.innerHTML = `
@@ -311,12 +408,12 @@ export class Codex {
               <div><strong>赤蕤图志</strong><small>CHIRUI · FIELD NOTES</small></div>
             </div>
             <nav class="codex-tabs" aria-label="图志分类">
-              ${TABS.map((t) => `<button class="codex-tab ${t.id === this.tab ? 'is-active' : ''}" data-codex-tab="${t.id}">${icon(t.ico, 15)}<span>${t.label}</span></button>`).join('')}
+              ${TABS.map((t) => `<button class="codex-tab ${t.id === this.tab ? 'is-active' : ''}" data-codex-tab="${t.id}"${t.id === this.tab ? ' aria-current="page"' : ''}>${icon(t.ico, 15)}<span>${t.label}</span></button>`).join('')}
             </nav>
-            <div class="codex-list">${list}</div>
+            <div class="codex-list" id="codex-list">${list}</div>
             <div class="codex-side-foot">
               <span>${icon('feather', 13)} 信不过夜，路不问旗。</span>
-              <span>${this.tab === 'chapters' ? `${CODEX_CHAPTERS.length} 卷` : this.tab === 'people' ? `${CHARACTERS.length} 人` : this.tab === 'places' ? `${PLACES.length} 处` : this.tab === 'echoes' ? `${this.echoIds.size} / ${ECHO_LIST.length} 枚回声` : this.tab === 'glossary' ? `${GLOSSARY.length} 词` : `${this.seenEndings.size} / 7 落潮`}</span>
+              <span id="codex-side-count">${this._sideCount()}</span>
             </div>
           </aside>
           <section class="codex-main">

@@ -33,6 +33,7 @@ npm run playtest         # 七种落潮各一条可达路径 + 随机策略分�
 npm run routes           # 纯控制器自动引路跑完三条潮路（3/3，零落水）
 npm run check            # 内容/文档/接线健康检查
 npm run qa               # 真实 Chrome 全流程（先启动服务；58 项断言）
+npm run qa:title         # 首页星球互动 + 图志原地换页专项（44 项）
 QA_SHOTS=1 npm run qa    # 同上，并把过程截图写入 screenshots/qa-*.png
 node scripts/shot.mjs --url http://127.0.0.1:8797/ --out .tmp/a.png   # 单页截图
 ```
@@ -145,6 +146,8 @@ node scripts/shot.mjs --url http://127.0.0.1:8797/ --out .tmp/a.png   # 单页�
 ### 4.1 标题 / 终幕：程序化星球
 
 - 全屏 Canvas + 自写 GLSL：3D fbm 大陆、绛素林冠、青绿浅海、粉白云带、夜面灯果与聚落、大气青金边缘、晨昏线；球体带 17.8° 轴倾自转；小卫星「蜕月」沿轨道；一条很淡的信路弧与移动信标；星野随鼠标轻微视差。
+- **构图收敛**：星球不再铺满右半屏——桌面视半径约 **32% 屏高**（290px / 900），圆心在 (995, 444)，与标题字留出 25px 净空；「蜕月」移到星球右上可见处；手机视半径约 23% 屏高。`title-glow` 与 WebGL fallback 也按新构图缩小。
+- **可交互**：按住星球左右拖动 → 自转相位跟手（拖一个星球半径约转 2.3 rad）；松手带惯性（1.75/s 衰减、上限 4.8 rad/s）并自然回到自动自转；轻点给 0.85 rad/s 的前推；悬停时 `grab` 光标；画布可聚焦，`← / →` 每次转 0.32 rad。只在标题页、只在星球圆盘（+16px 手感余量）内响应；`title-hero` 等文本区 `pointer-events:none` 让拖拽穿过文字，按钮与顶部导航保持 `auto`。
 - 终幕会按落潮切换星球色温（`dawn / sunset / ember / dusk / overcast / eclipse / fire`）；落潮标题与七潮账、七日跑信录叠在暮色上。
 - WebGL 不可用时有 CSS 星球兜底，标题与全部文本流程仍可用。
 
@@ -162,6 +165,7 @@ node scripts/shot.mjs --url http://127.0.0.1:8797/ --out .tmp/a.png   # 单页�
 
 - **墨梅 / 纸骨 / 朱砂 / 青潮 / 星金** 的套色木刻气质；标题、调度、图志（纸本）、潮议、终幕与 HUD 各有自己的层次与节奏；呼吸动画、颗粒、暗角、动效 `prefers-reduced-motion` 降级。
 - **界面即世界观**：调度页是「潮讯 × 两封信」；潮议是三方声音与明示代价的三选一；报告把每一分变化摊开；图志有 13 处可点的九根湾潮图。
+- **图志原地换页**：点左侧卷章 / 人物 / 地点 / 回声 / 落潮、左侧标签、正文底部上一卷 / 下一卷、潮图地点，都只更新 `#codex-list`、`#codex-content`、`aria-current` 与侧栏计数；不重建 `.codex-overlay` / `.codex-shell`，不重播 `fadeIn` / `panelIn`，左侧列表滚动位置保留，焦点交给新 active 项。词典搜索只替换 `#glossary-results`，输入框节点与焦点保持，可以连续打字。
 - **完整状态机**：title → intro → dispatch → briefing → game → report → council → councilResult → next dispatch / ending → gallery / replay；自动存档，可续到潮讯、入夜潮议或终幕。
 - **响应式**：1440×900 桌面；≤980 / ≤720 / ≤430 断点；手机标题、潮讯、图志、潮议与终幕均可读（390×844 实测无横向溢出、图志纸页不再被 min-width 撑开）；触屏发起跑酷会提示并可选「让小铅代跑 · 按 B 级」。
 - **可访问性**：语义按钮、可键盘访问的潮图地点与 tab、模态 `aria-modal`、Esc 关闭 / 暂停、可见焦点、`prefers-reduced-motion`、`!important` 隐藏 `[hidden]` 的显式处理、色彩之外同时给文字档位与图标。
@@ -196,7 +200,7 @@ lab/worlds/chirui/
 │   ├── ui/                     # planet / views / codex / map / icons
 │   └── audio/soundscape.js     # WebAudio 声景
 ├── tests/sim.test.mjs          # 10 组 node:test 单测
-├── scripts/                    # check-routes / playtest / check-content / qa / shot
+├── scripts/                    # check-routes / playtest / check-content / qa / qa-title / shot
 └── vendor/                     # Three.js r187 + LICENSE（MIT）
 ```
 
@@ -230,9 +234,10 @@ lab/worlds/chirui/
 | 三条潮路可跑性 | `npm run routes` | **3 / 3 可达、零落水**：绛冠 16.8s、盐镜 17.3s、沉湾 18.2s（自动引路）；另测不借藤兜底可达 |
 | 内容 / 接线健康 | `npm run check` | **32 / 32 通过** |
 | 真实浏览器全流程 | `QA_SHOTS=1 npm run qa` | **58 / 58 通过**，0 console error / 0 运行时异常：标题 → 图志 / 潮图 → 开场 → 潮讯 → 简报 → W/空格真实输入链跑跳 → Esc 暂停冻结潮钟 → 壁走 → 终点 → 报告 → 潮议 → 结果 → 第二潮 → 刷新续玩 → 七潮 → 百根共潮 → 落潮图鉴 → 再跑一季 → 潮封 → 重试 → 第二次潮封 → 弃信惩罚 → 入夜潮议 |
-| 移动端（390×844） | 手动 + `shot.mjs` | 标题 / 潮讯 / 图志 / 触屏代跑 / 报告无横向溢出；图志纸页修复；图志、潮议、终幕可读 |
+| 首页星球互动 + 图志原地换页 | `npm run qa:title` | **44 / 44 通过**：星球 32% 屏高、不压标题字、画布命中、hover/grab、拖 120px → Δ0.95 rad、惯性 +1.47 rad/0.6s、自动自转、←/→、空白区不抢拖、轻点推力；图志 4 类切页 + 卷章翻页 + 潮图点选 + 词典输入 + 手机触摸；`overlay/shell/content` 节点不变、running 动画 0、列表滚动保留、焦点正确 |
+| 移动端（390×844） | `qa:title` + 手动 + `shot.mjs` | 手机星球视半径 194px（23% 屏高）、触摸拖转、标题 / 潮讯 / 图志 / 触屏代跑 / 报告无横向溢出；图志纸页修复；图志、潮议、终幕可读 |
 
-**主要缺陷与修复（详见 qa-report）：** 刷新丢档（boot 忘记把 `loadState()` 赋给 `app.state`）；移动端图志被侧栏 min-width 撑宽（`grid-template-columns: minmax(0,1fr)`）；树腹壁走光带是一块大面片，近景会被相机穿过（改为小光带 + 灯点）；不可见按钮仍被 `.btn{display:inline-flex}` 覆盖 `hidden`（补 `[hidden]`）；confirm 内 Esc 会留在暂停态（增加 `returnTo: 'pause'`）；图志「落潮」模板变量误用（`eid` → `id`）；壁走镜头贴墙太满（镜头向空侧让 2.5m）。
+**主要缺陷与修复（详见 qa-report）：** 首版首页星球铺满右半屏并压住标题字、footer 写了「按住拖动」却没有事件（重排为 32% 屏高 + 拖动 / 惯性 / 键盘）；`.title-ui` 满屏拦截 pointer（`pointer-events:none` + 按钮/导航 `auto`）；图志每次点左侧都重建整个 overlay、重播入场动画并把列表滚回顶部（`_refresh` 原地更新）；词典搜索重绘正文会丢输入焦点（只更新结果区）；刷新丢档（boot 忘记把 `loadState()` 赋给 `app.state`）；移动端图志被侧栏 min-width 撑宽（`grid-template-columns: minmax(0,1fr)`）；树腹壁走光带是一块大面片，近景会被相机穿过（改为小光带 + 灯点）；不可见按钮仍被 `.btn{display:inline-flex}` 覆盖 `hidden`（补 `[hidden]`）；confirm 内 Esc 会留在暂停态（增加 `returnTo: 'pause'`）；图志「落潮」模板变量误用（`eid` → `id`）；壁走镜头贴墙太满（镜头向空侧让 2.5m）。
 
 ---
 

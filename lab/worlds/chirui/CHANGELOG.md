@@ -2,6 +2,29 @@
 
 本项目位于 `lab/worlds/chirui/`，按 `lab/` 实验区约定维护独立版本记录；不写入根 CHANGELOG。
 
+## [1.0.1] - 2026-12-19 19:31 · 可拖动的首页星球 / 图志原地换页
+
+### 新增
+
+- **首页星球重新构图**：桌面视半径 437px → **290px（32% 屏高）**，圆心 (995, 444)，星球与标题字留 25px 净空，右侧留白；`蜕月` 移到星球右上可见处（原坐标在视口外）；信路弧、光晕、`title-glow` 与 WebGL fallback 一起按 0.68 比例收敛。手机视半径 194px（23% 屏高），标题仍无横向溢出。
+- **首页星球可交互**：按住星球左右拖动改自转相位（拖 120px ≈ Δ0.95 rad，跟手）；松手惯性 1.75/s 衰减（上限 4.8 rad/s）；轻点 0.85 rad/s 前推；悬停 grab、拖动 grabbing；画布可聚焦，`← / →` 每次 0.32 rad；只在标题页、只在星球圆盘 +16px 内起手。
+- **点击穿透修正**：`.title-ui` 整层 `pointer-events:none`，`.title-top`、`.title-hero button/a` 恢复 `auto`——拖拽能穿过文本，按钮与顶部导航仍可点；`#btn-primary` 命中校验通过。
+- **图志原地换页**：标签 / 左侧卷章 / 人物 / 地点 / 回声 / 落潮 / 底部上一卷下一卷 / 潮图地点全部走 `_refresh()`：只更新左侧 active、列表 innerHTML、`#codex-side-count` 与 `#codex-content`；不重建 `.codex-overlay` / `.codex-shell`，不重播 `fadeIn` / `panelIn`；同栏切换保留左侧列表 `scrollTop`；焦点交给新 active 项；标签加 `aria-current`。
+- **词典搜索保持焦点**：输入只刷新 `#glossary-count` 与 `#glossary-results`，不再 `innerHTML` 重绘整个正文；连续打字不丢焦点（原实现输入 1 个字符后 input 就被替换，后续打字失效）。
+- **`scripts/qa-title.mjs`（44 项）**：桌面/手机星球尺寸与构图、`elementFromPoint` 命中、hover/grab、拖动 / 惯性 / 轻点 / 键盘 / 圆盘外不抢拖；图志 overlay/shell/content 节点同一性、running 动画 0、active / aria / 焦点 / 滚动；glossary 输入焦点；手机触摸拖转与手机图志不撑破。`npm run qa:title`。
+
+### 修复
+
+- 首页星球过大并压住标题字、大片占据右半屏；`title-foot` 文案说「按住拖动」但此前没有任何拖拽事件——现在文案与行为一致，并在手机页脚保留提示。
+- 图志点击左侧按钮整层重建 → 入场动画重播、滚动回顶、焦点丢失的「刷新感」；现在容器节点不变、不重播动画。
+- 图志「落潮」页点击卡片 / 「潮图」点选地点等正文内交互同样走原地更新；潮图地点用 SVG `closest('[data-place]')` 兼容（QA 用 `dispatchEvent(new MouseEvent('click'))` 点击）。
+- 手机图志切栏后列表回到左端；正文换页后统一 `scrollTop=0`。
+
+### 验证
+
+- `npm test` 10/10；`npm run playtest` 7/7；`npm run routes` 3/3；`npm run check` 32/32；`npm run qa` 58/58；`npm run qa:title` **44/44**；0 console error / 0 运行时异常。
+- 重拍 `screenshots/01-title.png`、`19-mobile-title.png`、`15-ending-confluence.png`、`16-ending-lower.png`、`17-ending-gallery.png`（缩小后的星球也影响终幕背景）。
+
 ## [1.0.0] - 2026-12-19 19:22 · 落潮初版
 
 《赤蕤 · 野潮》一次性交付：回澜星系第一行星「赤蕤」上的 3D 跑酷信使 × 生态社会模拟。

@@ -139,7 +139,11 @@ kbd {
 /* ————— 标题 ————— */
 .title-screen { position: fixed; inset: 0; min-height: 100vh; overflow: hidden; background: #0f0a14; }
 .title-screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
-.planet-fallback { position: absolute; right: 8%; top: 14%; width: 46vw; height: 46vw; max-width: 680px; max-height: 680px; border-radius: 50%;
+#title-canvas { cursor: default; touch-action: pan-y; }
+#title-canvas.is-grabbable { cursor: grab; }
+#title-canvas.is-dragging { cursor: grabbing; }
+#title-canvas:focus-visible { outline: 2px solid rgba(255, 197, 110, .75); outline-offset: -7px; }
+.planet-fallback { position: absolute; right: 9vw; top: 16vh; width: 40vw; height: 40vw; max-width: 580px; max-height: 580px; border-radius: 50%;
   background: radial-gradient(circle at 36% 30%, #ffb37f 0, #ff6e5c 22%, #a64364 46%, #4f2853 68%, #122a3a 84%);
   box-shadow: inset -36px -30px 70px rgba(10, 5, 15, .8), 0 0 110px rgba(255, 126, 92, .35); z-index: 0; }
 .planet-fallback::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-linear-gradient(-18deg, transparent 0 28px, rgba(95, 220, 201, .25) 28px 34px), radial-gradient(ellipse at 68% 65%, rgba(95, 220, 201, .45), transparent 35%); opacity: .5; }
@@ -149,8 +153,9 @@ kbd {
     linear-gradient(90deg, rgba(13, 9, 18, .97) 0%, rgba(13, 9, 18, .9) 27%, rgba(13, 9, 18, .55) 48%, rgba(13, 9, 18, .08) 76%),
     linear-gradient(180deg, rgba(13, 9, 18, .55) 0%, rgba(13, 9, 18, 0) 22%, rgba(13, 9, 18, 0) 68%, rgba(13, 9, 18, .9) 100%);
 }
-.title-glow { position: absolute; z-index: 1; width: 640px; height: 640px; right: 2vw; top: 10vh; pointer-events: none; background: radial-gradient(circle, rgba(255, 156, 110, .18), transparent 65%); filter: blur(20px); }
-.title-ui { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; }
+.title-glow { position: absolute; z-index: 1; width: 520px; height: 520px; right: 8vw; top: 16vh; pointer-events: none; background: radial-gradient(circle, rgba(255, 156, 110, .18), transparent 65%); filter: blur(20px); }
+.title-ui { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; pointer-events: none; }
+.title-top, .title-hero button, .title-hero a { pointer-events: auto; }
 .title-top { display: flex; align-items: center; justify-content: space-between; padding: 24px clamp(24px, 4.2vw, 64px); gap: 20px; }
 .brand-static { display: flex; align-items: center; gap: 12px; }
 .brand-seal, .brand-seal-static {
@@ -849,7 +854,9 @@ body[data-screen="ending"] .title-hero, body[data-screen="ending"] .title-top, b
   .dispatch-meta { display: none; }
   .job-cards { gap: 12px; }
   .title-facts { margin-top: 28px; }
-  .title-foot .foot-mid { display: none; }
+  .title-foot { justify-content: center; }
+  .title-foot > span:first-child, .title-foot > span:last-child { display: none; }
+  .title-foot .foot-mid { display: inline-flex; }
   .hud-top { padding: 12px 14px; }
   .hud-mission strong { font-size: 19px; }
   .hud-clock { min-width: 140px; padding: 6px 12px; }
@@ -899,7 +906,7 @@ body[data-screen="ending"] .title-hero, body[data-screen="ending"] .title-top, b
   .title-facts strong { font-size: 21px; }
   .title-facts span { font-size: 8.5px; }
   .title-foot { padding: 12px 16px 14px; font-size: 8px; }
-  .title-foot span:last-child { display: none; }
+  .planet-fallback { right: -8vw; top: 15vh; width: 86vw; height: 86vw; max-width: none; max-height: none; }
   .title-scrim { background: linear-gradient(180deg, rgba(13, 9, 18, .62) 0%, rgba(13, 9, 18, .35) 24%, rgba(13, 9, 18, .62) 56%, rgba(13, 9, 18, .96) 100%); }
   .dispatch-left { grid-template-columns: 1fr; }
   .dispatch-day { padding-top: 0; }
