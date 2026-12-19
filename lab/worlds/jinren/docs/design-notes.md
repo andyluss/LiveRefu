@@ -1,6 +1,6 @@
 # 《金稔纪 · 万穗长明》设计注记与维护指南
 
-> 版本：1.0.0 ｜ 更新：2026-12-19 ｜ 位置：`lab/worlds/jinren/`（按 `lab/README.md` 实验区约定，不接入根 HUB / 根 CHANGELOG / 根 TODO）
+> 版本：1.0.2 ｜ 更新：2026-12-19 ｜ 位置：`lab/worlds/jinren/`（按 `lab/README.md` 实验区约定，不接入根 HUB / 根 CHANGELOG / 根 TODO）
 > 先读：[`README.md`](../README.md)、[`world-bible.md`](world-bible.md)、[`balance-notes.md`](balance-notes.md)。
 
 ---
@@ -96,7 +96,8 @@
 ### 3.1 标题页：金稔星球
 
 - 单个全屏解析式 shader（ray–sphere + 烘焙等距柱状贴图），1 draw call；40.16% 水面、赭黄麦金陆地、主/背金穗带、世界河、云带气旋、晨昏线、金橙大气 Fresnel 与外晕、镰月、环垣九港、穗舟、星空/星云/谷尘带。
-- 拖动行星自转 + 惯性 + 慢自转；滚轮不抢页面；reducedMotion 不自动转、无惯性、仍可手动拖。
+- **v1.0.2 星轴与星环同倾**：北极投影左倾 15.5°、⟂ 星环长轴；`nz = sin(asin(0.30/1.38)) = 0.217` 与桌面内环 b/a 对齐；外轨道共用长轴方向；`SPIN_BASE=0.8` 选暖金主视面。
+- **v1.0.2 旋转交互（参考 xirang）**：横向拖动地表跟手（向右拖 spin 增）；松手惯性 4.8 rad/s 上限 / 1.75/s 衰减 / idle 指数衰减；轻点 0.85 rad/s 轻推；拖动中不叠加自动自转、忽略第二指、失焦取消；鼠标星野视差 + 慢呼吸；滚轮不抢页面；reducedMotion 不自动转、无惯性、仍可手动拖。
 - 标题 DOM 自带一层轻纱与左侧压暗；主标题「金稔纪」与副题「万穗长明」在 1440×900 一行，标题字为宋体回退 + 金色渐变；窄屏自动改两行。
 - WebGL2 不可用 → CSS 金色行星兜底（`planet-fallback`）；JS 不报错，不影响阅读/按钮。
 - 星球模块纯函数、无外部资源；接入以 `createPlanetScene` 为接口，`onReady` 之后标题加上 `.is-planet-ready` 才淡入。
@@ -224,6 +225,7 @@ selectors（派生） ──►  main.js（控制器 / 事件委托 / 模态栈 
 - 数值口径统一：草情每候 −6、晚收系数 `[1, .86, .68, .45, .30]`、粮价/远期价两位小数（`6.48 / 7.08`）、`tuan.hint` 补乡暖 +1；详见 `world-bible` 与 `balance-notes`。
 - 标题字号/换行在 1440 下从三行改为一行（“金稔纪”+“万穗长明”+印）；移动端允许副题换到下一行，避免挤压。
 - **v1.0.1**：图志左侧导航/页脚切章原先整层 `renderModal()` 重绘，`veil-in`/`paper-in` 重播，看起来闪屏且导航滚动归零；改为 `showCodexChapter()` 局部更新正文与 active / `aria-current`，保留弹层节点与导航滚动；页脚翻章后焦点交正文；并在 `renderModal` 用 `is-modal-refresh` 抑制同弹层内部更新重播入场动画（交易数量、菜单声景开关等）。`scripts/qa-codex.mjs` 32 项回归。
+- **v1.0.2**：首页星球旧 `Q_TILT = Rz(-0.30)·Rx(0.22)` 把北极右倾，与仰角 16° 的星环长轴同向 → 改为 `Rz(+15.5°)·Rx(asin(0.30/1.38))` 并与外轨道共用长轴；按 xirang 手感重做拖动方向/惯性/轻点轻推/失焦取消/星野视差；`planet-check` 63 项。
 
 ### 4.4 探索与未采用的方向（备忘）
 
@@ -250,7 +252,7 @@ selectors（派生） ──►  main.js（控制器 / 事件委托 / 模态栈 
 | 墟市专项 | `node scripts/qa-market.mjs` | 真实鼠标：卖粮、签青穗契、借还、买新种、捐义仓、买豆青；22/22，0 error |
 | 图志切章回归 | `node scripts/qa-codex.mjs` | 局部更新不重建整层、不重播入场动画、导航滚动保持、页脚焦点；32/32，0 error |
 | 截图巡游 | `node scripts/qa-tour.mjs` | pin 切地点、田块选中、播种、灯下、交易、青契、乡情、人物志、图志、舆图、手册 |
-| 标题星球自检 | `node tests/manual/planet-check.mjs` | 57/57 检查；0 errors；1440/390；WebGL 降级/恢复/拖动惯性/reducedMotion |
+| 标题星球自检 | `node tests/manual/planet-check.mjs` | 63/63 检查；0 errors；1440/390；轴⟂环几何、向右跟手、轻点轻推、WebGL 降级/恢复/拖动惯性/reducedMotion |
 | 3D 场景自检 | `node tests/manual/scene-check.mjs`（scene 自用 8801 端口） | 见 `tests/manual/scene-report.json`：60.3fps、~23.5 万三角、221 draw calls、图片、选中、天气/季节、focusPlace、anchors；0 errors |
 | 声景自检 | `node tests/manual/audio.html`（浏览器） | 76/76 检查；OfflineAudio 电平无削波；0 console errors；无外部请求 |
 | 语法 | `node --check src/**/*.js scripts/*.mjs` | 全部通过 |

@@ -21,8 +21,10 @@
    - WebGL2 不可用 / 初始化失败：不抛异常，返回 available:false 的空实现。
    - 自测：`node tests/manual/planet-check.mjs`（静态服务 8802 / Chrome CDP 9343 /
      profile /tmp/jinren-planet-profile；截图 tests/manual/planet-*.png）。
-   - 只有行星圆盘附近响应拖动（鼠标 / 触摸），悬停 grab / grabbing；松手带惯性，
-     随后回到慢自转。reducedMotion：不自动转、无惯性、仍可手动拖。
+   - 只有行星圆盘附近响应拖动（鼠标 / 触摸），悬停 grab / grabbing；横向拖动时
+     地表跟手；松手带惯性（1.75/s 衰减）回到慢自转；轻点星球给 0.85 rad/s 前向轻推；
+     拖动中忽略第二根手指，窗口失焦自动取消；鼠标移动带很轻的星野视差。
+     reducedMotion：不自动转、无惯性/轻推、仍可手动拖（拖动时手动出帧）。
    - document.hidden 暂停；DPR 上限 1.75；context lost 暂停并尝试恢复。
    - 不依赖任何外部资源；只 import 本地 vendored three.module.js。
 
@@ -47,11 +49,14 @@ const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 const DPR_CAP = 1.75;
 const FIXED_REDUCED_TIME = 8.0;      // reducedMotion 的首帧时间（构图定格在一个好看的位置）
-const SPIN_BASE = 0.0;               // 初始自转相位（让主大陆 / 金穗带 / 世界河朝前）
+const SPIN_BASE = 0.8;               // 初始自转相位：新倾角下的暖金面 / 金穗带主视面
 const SPIN_RATE = 0.0082;            // 自动慢自转 rad/s（约 12.8 分钟一圈）
 const SPIN_DRAG_GAIN = 2.35;         // 拖过一个行星半径 ≈ 转 2.35 rad
-const SPIN_INERTIA_MAX = 5.2;        // rad/s
-const SPIN_INERTIA_DAMP = 2.1;       // 1/s
+const SPIN_INERTIA_MAX = 4.8;        // rad/s（参考 xirang 甩动上限）
+const SPIN_INERTIA_DAMP = 1.75;      // 1/s（松手后更顺滑地滑一会儿）
+const SPIN_TAP_NUDGE = 0.85;         // rad/s：轻点星球给一点前向推力（参考 xirang）
+const SPIN_INERTIA_EPS = 0.0015;     // 低于此值归零，避免永远转
+const PARALLAX = 0.007;              // 鼠标视差：星空相对行星的位移（非常轻）
 const CLOUD_DRIFT_RATE = 0.0046;     // 云层相对地表漂移 rad/s
 const SHIP_RATE = 2.15;              // 穗舟沿外轨道 °/s
 const SHIP_PHASE = 290;              // t=0 时穗舟的角度（在行星右下方海面上）
@@ -69,10 +74,17 @@ const smoothstep01 = (a, b, x) => {
 /* 世界坐标约定（相机静止）：x 右、y 上、z 朝向观察者；太阳在左上前方。 */
 const LIGHT_WORLD = new THREE.Vector3(-0.62, 0.47, 0.55).normalize();
 
-/* 行星自转轴倾角：北轴向右上偏（约 17°）并略朝观察者。 world = TILT * RY(spin) * obj */
+/* 星环 / 轨道与自转轴共用一套倾角（原实现北轴右倾 -0.30，与上翘 16° 的星环长轴同向，
+   视觉上像轴“躺”在环上）。正确关系有两条：
+     ① 北轴在屏幕上的投影 ⟂ 星环长轴（北轴左倾 = 环长轴右上仰角 ORBIT_TILT）；
+     ② 轴朝观察者的倾角 = asin(内环短长轴比)。桌面内环 a=1.38r、b=0.30r ⇒ b/a=0.217
+        ⇒ TILT_OPEN = asin(0.30/1.38) ≈ 12.56°（与旧 z 倾角 0.22 几乎相同，只把左右倾翻过来）。
+   world = Q_TILT * RY(spin) * obj。画面里的星环用同一 ORBIT_TILT 绘制，切章/改 spin 不破坏关系。 */
+const ORBIT_TILT = 15.5 * DEG;                 // 星环长轴在屏幕上的仰角（右上）
+const TILT_OPEN = Math.asin(0.30 / 1.38);      // 北极朝观察者倾角：= asin(桌面内环 b/a≈0.217)
 const Q_TILT = new THREE.Quaternion()
-  .setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.30)
-  .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.22));
+  .setFromAxisAngle(new THREE.Vector3(0, 0, 1), ORBIT_TILT)      // 北轴向左倾：⊥ 星环长轴
+  .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), TILT_OPEN));
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 /* ============================================================================
@@ -99,13 +111,14 @@ function computeLayout(w, h) {
   const ring = {
     a: lerp(1.25, 1.38, t) * r,
     b: lerp(0.30, 0.30, t) * r,
-    tilt: lerp(14, 16, t) * DEG,
+    tilt: ORBIT_TILT,
   };
-  // 外轨道弧：镰月挂在其上，小穗舟沿它缓缓绕行
+  // 外轨道弧：镰月挂在其上，小穗舟沿它缓缓绕行。与内环共用长轴方向（同一升交点线），
+  // 但更张开一些，像一条倾斜的卫星轨道；不再使用另一套倾角。
   const outer = {
     a: lerp(1.38, 1.56, t) * r,
     b: lerp(0.72, 0.92, t) * r,
-    tilt: lerp(22, 24, t) * DEG,
+    tilt: ORBIT_TILT,
   };
 
   const L0 = { cx, cy };
@@ -747,6 +760,7 @@ uniform vec3 uLightObj;
 uniform vec3 uViewObj;
 uniform float uTime;
 uniform float uCloudDrift;
+uniform vec2 uParallax;      // 鼠标视差 (-1..1)：只轻轻移星野，不动行星/星环
 
 const float PI = 3.141592653589793;
 const float TAU = 6.283185307179586;
@@ -791,7 +805,10 @@ vec3 ellipseInfo(vec2 P, vec3 planet, vec2 ab, float tilt) {
 void main() {
   vec2 P = vec2(vUv.x * uCss.x, (1.0 - vUv.y) * uCss.y);   // css px，y 向下
   float yDown = 1.0 - vUv.y;
-  vec3 col = texture2D(uBg, vUv).rgb;
+  // 星野比行星略深一层：鼠标视差 + 极慢的呼吸漂移，给静态全屏 shader 一点“镜头在呼吸”的感觉。
+  vec2 bgUv = vUv + vec2(sin(uTime * 0.07) * 0.0018, cos(uTime * 0.055) * 0.0013)
+            + uParallax * vec2(0.007, 0.004);
+  vec3 col = texture2D(uBg, bgUv).rgb;
 
   vec2 sun2 = normalize(vec2(uLight.x, -uLight.y));
   vec2 q = (P - uPlanet.xy) / uPlanet.z;
@@ -1047,6 +1064,7 @@ class PlanetStage {
     this._spin = SPIN_BASE;
     this._inertia = 0;
     this._drag = null;
+    this._pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     this._hover = false;
     this._frames = 0;
     this._fps = 0;
@@ -1175,6 +1193,7 @@ class PlanetStage {
       uViewObj: { value: new THREE.Vector3() },
       uTime: { value: 0 },
       uCloudDrift: { value: 0 },
+      uParallax: { value: new THREE.Vector2() },
     });
     this._compMesh.material = this._matComp;
 
@@ -1341,6 +1360,7 @@ class PlanetStage {
 
     U.uTime.value = this._time;
     U.uCloudDrift.value = CLOUD_DRIFT_RATE * this._time;
+    U.uParallax.value.set(this._pointer.x, this._pointer.y);
 
     const sh = shipAt(L, this._time);
     U.uShip.value.set(sh.x, sh.y, sh.angle);
@@ -1382,11 +1402,15 @@ class PlanetStage {
 
   _advance(dt) {
     this._time += dt;
+    const k = 1 - Math.exp(-Math.min(dt, 0.05) * 3.0);
+    this._pointer.x += (this._pointer.tx - this._pointer.x) * k;
+    this._pointer.y += (this._pointer.ty - this._pointer.y) * k;
+    if (this._drag) return;                    // 拖动期间相位由指针直接驱动，不再叠自动自转
     this._spin += SPIN_RATE * dt;
     if (this._inertia !== 0) {
       this._spin += this._inertia * dt;
       this._inertia *= Math.exp(-SPIN_INERTIA_DAMP * dt);
-      if (Math.abs(this._inertia) < 0.003) this._inertia = 0;
+      if (Math.abs(this._inertia) < SPIN_INERTIA_EPS) this._inertia = 0;
     }
   }
 
@@ -1428,11 +1452,12 @@ class PlanetStage {
     // 指针：只在行星附近起手
     this._on(canvas, 'pointerdown', (e) => {
       if (this.disposed || this.contextLost) return;
+      if (this._drag) return;                    // 已有一根手指在转：忽略第二根
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (!hit(e.clientX, e.clientY)) return;
       const now = performance.now();
       this._drag = {
-        id: e.pointerId, lastX: e.clientX, lastT: now,
+        id: e.pointerId, lastX: e.clientX, lastY: e.clientY, lastT: now, startT: now,
         vel: 0, moved: 0, startX: e.clientX, startY: e.clientY,
       };
       this._inertia = 0;
@@ -1451,10 +1476,11 @@ class PlanetStage {
       const g = SPIN_DRAG_GAIN / L.r;
       const dSpin = dx * g;
       this._spin += dSpin;
-      d.moved += Math.abs(dx);
+      d.moved += Math.abs(dx) + Math.abs(e.clientY - d.lastY);
       const inst = dSpin / Math.min(dt, 0.05);
       d.vel = d.vel * 0.72 + inst * 0.28;
       d.lastX = e.clientX;
+      d.lastY = e.clientY;
       d.lastT = now;
       if (e.cancelable) e.preventDefault();
       if (this._reduced) this._renderNow();     // 不跑 RAF 时手动出帧
@@ -1464,12 +1490,20 @@ class PlanetStage {
       const d = this._drag;
       if (!d || (e && e.pointerId !== undefined && e.pointerId !== d.id)) return;
       const now = performance.now();
-      // 停顿太久才松手（>120ms）不再给惯性
-      const idle = now - d.lastT;
-      let v = idle < 120 ? d.vel : 0;
-      v = clamp(v, -SPIN_INERTIA_MAX, SPIN_INERTIA_MAX);
-      if (v !== 0 && Math.abs(v) < 0.10) v = 0;
-      this._inertia = (cancelled || this._reduced) ? 0 : v;
+      this._inertia = 0;
+      if (!cancelled && !this._reduced) {
+        const held = now - d.startT;
+        if (d.moved < 6 && held < 450) {
+          // 轻点：给一点很小的前向推力 —— 让人确实感觉到它听懂了这一下。
+          this._inertia = SPIN_TAP_NUDGE;
+        } else {
+          // 松手时若已停住一会儿，速度按 exp(-idle*5) 自然衰减；否则按拖动惯性甩出去。
+          const idle = Math.max(0, (now - d.lastT) / 1000);
+          let v = clamp(d.vel * Math.exp(-idle * 5.0), -SPIN_INERTIA_MAX, SPIN_INERTIA_MAX);
+          if (Math.abs(v) < 0.10) v = 0;
+          this._inertia = v;
+        }
+      }
       this._drag = null;
       try { canvas.releasePointerCapture(d.id); } catch (err) { /* ignore */ }
       canvas.style.cursor = hit(e ? e.clientX : -9999, e ? e.clientY : -9999) ? 'grab' : '';
@@ -1482,15 +1516,23 @@ class PlanetStage {
     // 悬停 cursor：只对行星附近
     this._on(window, 'pointermove', (e) => {
       if (this._drag || e.pointerType === 'touch') return;
+      const w = window.innerWidth || 1, h = window.innerHeight || 1;
+      this._pointer.tx = clamp((e.clientX / w - 0.5) * 2, -1, 1);
+      this._pointer.ty = clamp((e.clientY / h - 0.5) * 2, -1, 1);
       const over = hit(e.clientX, e.clientY);
       if (over !== this._hover) {
         this._hover = over;
         if (!this._drag) canvas.style.cursor = over ? 'grab' : '';
       }
     }, { passive: true });
+    this._on(window, 'pointerleave', () => {
+      this._pointer.tx = 0; this._pointer.ty = 0;
+    });
     this._on(window, 'blur', () => {
       this._hover = false;
-      if (!this._drag) canvas.style.cursor = '';
+      this._pointer.tx = 0; this._pointer.ty = 0;
+      if (this._drag) endDrag(null, true);
+      else canvas.style.cursor = '';
     });
 
     // 尺寸：ResizeObserver + window resize
@@ -1606,6 +1648,8 @@ class PlanetStage {
       hidden: typeof document !== 'undefined' ? !!document.hidden : false,
       contextLost: this.contextLost,
       spin: +this._spin.toFixed(4),
+      inertia: +this._inertia.toFixed(3),
+      dragging: !!this._drag,
       time: +this._time.toFixed(3),
       waterFraction: +this._waterFraction.toFixed(4),
       litWaterFraction: +this._litWaterFraction.toFixed(4),
@@ -1614,6 +1658,12 @@ class PlanetStage {
       ports: 9,
       moon: L ? { x: +L.moon.x.toFixed(1), y: +L.moon.y.toFixed(1), r: +L.moon.r.toFixed(1) } : null,
       planet: L ? { cx: +L.cx.toFixed(1), cy: +L.cy.toFixed(1), r: +L.r.toFixed(1) } : null,
+      ring: L ? { a: +L.ring.a.toFixed(1), b: +L.ring.b.toFixed(1), tiltDeg: +(L.ring.tilt * 180 / Math.PI).toFixed(2) } : null,
+      outer: L ? { a: +L.outer.a.toFixed(1), b: +L.outer.b.toFixed(1), tiltDeg: +(L.outer.tilt * 180 / Math.PI).toFixed(2) } : null,
+      axis: (() => {
+        const a = Y_AXIS.clone().applyQuaternion(Q_TILT);
+        return { x: +a.x.toFixed(4), y: +a.y.toFixed(4), z: +a.z.toFixed(4) };
+      })(),
       layoutT: L ? +L.t.toFixed(3) : 0,
       aspect: L ? +L.aspect.toFixed(3) : 0,
     };

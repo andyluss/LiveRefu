@@ -280,6 +280,16 @@ async function main() {
     check('行星左缘不压标题区（> 0.44W）', (sA0.planet.cx - sA0.planet.r) / 1440 > 0.44, ((sA0.planet.cx - sA0.planet.r) / 1440 * 100).toFixed(1) + '%W');
     check('镰月在行星右上 / 画面内', sA0.moon.x > sA0.planet.cx && sA0.moon.y < sA0.planet.cy && sA0.moon.x < 1440 && sA0.moon.y > 0, JSON.stringify(sA0.moon));
     check('首帧烘焙 < 2500ms', sA0.bakeMs < 2500, sA0.bakeMs + 'ms');
+    // v1.0.2：自转轴与星环共用同一几何关系（北轴在屏幕上的投影 ⟂ 星环长轴；nz = 内环 b/a）
+    {
+      const leanDeg = Math.atan2(-sA0.axis.x, sA0.axis.y) * 180 / Math.PI;
+      const openDeg = Math.asin(sA0.axis.z) * 180 / Math.PI;
+      const ratio = sA0.ring.b / sA0.ring.a;
+      check('自转轴 ⟂ 星环：北轴左倾角 ≈ 星环长轴仰角', Math.abs(leanDeg - sA0.ring.tiltDeg) < 1.0, `轴左倾 ${leanDeg.toFixed(2)}° / 环仰角 ${sA0.ring.tiltDeg}°`);
+      check('北极朝观察者倾角 ≈ asin(内环短长轴比)', Math.abs(Math.sin(openDeg * Math.PI / 180) - ratio) < 0.02, `sin(${openDeg.toFixed(2)}°)=${Math.sin(openDeg * Math.PI / 180).toFixed(3)} / b:a=${ratio.toFixed(3)}`);
+      check('外轨道与内环共用长轴方向（不再各倾各的）', Math.abs(sA0.outer.tiltDeg - sA0.ring.tiltDeg) < 0.01 && Math.abs(sA0.outer.tiltDeg - sA0.ring.tiltDeg) < 1, `${sA0.outer.tiltDeg}° / ${sA0.ring.tiltDeg}°`);
+      check('轴朝观察者（北半球可见）且左倾', sA0.axis.z > 0.2 && sA0.axis.x < -0.2 && sA0.axis.y > 0.8, JSON.stringify(sA0.axis));
+    }
 
     if (!SKIP_SHOTS) {
       await capture(cdp, 'planet-1440-a.png');
@@ -325,6 +335,7 @@ async function main() {
     await mouseMove(cdp, pCx, pCy);
     await sleep(120);
     const curIn = await cdp.eval(`document.getElementById('planet-canvas').style.cursor`);
+    const tap0 = await cdp.eval(`window.__planet.getSpin()`);
     await mouseDown(cdp, pCx, pCy);
     await sleep(60);
     const curDown = await cdp.eval(`document.getElementById('planet-canvas').style.cursor`);
@@ -333,8 +344,16 @@ async function main() {
     check('悬停：行星外 cursor 非 grab', curOut !== 'grab', JSON.stringify(curOut));
     check('悬停：行星上 cursor === grab', curIn === 'grab', JSON.stringify(curIn));
     check('按住：cursor === grabbing', curDown === 'grabbing', JSON.stringify(curDown));
+    // v1.0.2：轻点不拖 → 给一点前向轻推（0.85 rad/s 惯性），不是毫无反应。
+    await sleep(260);
+    const tap1 = await cdp.eval(`window.__planet.getSpin()`);
+    check('轻点星球 → 前向轻推（≈0.15–0.5 rad / 0.34s）', (tap1 - tap0) > 0.12 && (tap1 - tap0) < 0.6, `Δ=${(tap1 - tap0).toFixed(4)} rad`);
+    results.runs.tapNudge = +(tap1 - tap0).toFixed(4);
     await mouseMove(cdp, 180, 520);
     await sleep(80);
+    // 清掉轻推残留下来的惯性，再测“行星外拖动不响应”；自动自转保留。
+    await cdp.eval(`window.__planet.setSpin(window.__planet.getSpin())`);
+    await sleep(50);
 
     // 在行星外拖动：不应改变自转（只允许自动自转的微小增量）
     const spinBeforeOut = await cdp.eval(`window.__planet.getSpin()`);
@@ -354,6 +373,7 @@ async function main() {
     const spinSettled = await cdp.eval(`window.__planet.getSpin()`);
     const dragDelta = spinRelease - spin0;
     check('拖动行星 → 自转明显变化（Δ≈0.5–1.1 rad）', dragDelta > 0.5 && dragDelta < 1.1, `Δ=${dragDelta.toFixed(4)} rad`);
+    check('向右拖 → spin 增加（地表向右跟手，不再反向）', dragDelta > 0, `Δ=${dragDelta.toFixed(4)} rad`);
     check('松手后有惯性（450ms 内继续转 > 0.08 rad）', spinInertia - spinRelease > 0.08, `Δ=${(spinInertia - spinRelease).toFixed(4)} rad`);
     check('惯性逐渐衰减（1.4s 后增量变小）', (spinSettled - spinInertia) >= 0 && (spinSettled - spinInertia) < (spinInertia - spinRelease) * 1.1, `后段 Δ=${(spinSettled - spinInertia).toFixed(4)}`);
     results.runs.drag = { spin0, spinRelease, spinInertia, spinSettled };

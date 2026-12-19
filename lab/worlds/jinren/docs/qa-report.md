@@ -1,6 +1,6 @@
 # 《金稔纪 · 万穗长明》验收报告
 
-> 验收日期：2026-12-19 ｜ 版本：1.0.0 ｜ 项目：`lab/worlds/jinren/`
+> 验收日期：2026-12-19 ｜ 版本：1.0.2 ｜ 项目：`lab/worlds/jinren/`
 > 环境：macOS arm64 ｜ Node v24.22.1 ｜ Google Chrome 159 headless（`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`）｜ 1440×900 @DPR1 / 390×844 @DPR2
 > 所有自动化入口都可复现；运行时只访问本机静态服务（`http://127.0.0.1:8799`），无任何外部网络资源。
 
@@ -19,7 +19,7 @@
 | 7 | 墟市专项（真实鼠标） | `node scripts/qa-market.mjs` | **22/22 通过**：卖粮、签 10 担青穗契、借 20/还 10、买新种、捐义仓、买豆青；逐项读存档校验 |
 | 8 | 图志切章回归（真实鼠标，v1.0.1） | `node scripts/qa-codex.mjs` | **32/32 通过**：DOM 不重建、无 running 入场动画、导航滚动保持、页脚翻章/焦点、连切 8 章 |
 | 9 | 截图巡游：pin/田块/播种/灯下/墟市/人物志/图志/手册 | `node scripts/qa-tour.mjs` | **14/14 通过**；0 error |
-| 10 | 标题星球自检 | `node tests/manual/planet-check.mjs` | **57/57**；0 error；拖动/惯性/reducedMotion/降级/context lost/390×844 |
+| 10 | 标题星球自检 | `node tests/manual/planet-check.mjs` | **63/63**；0 error；轴⟂星环 / b:a 对齐、向右跟手、轻点轻推、惯性、reducedMotion、降级/context lost/390×844 |
 | 11 | 主屏 3D 自检 | `node tests/manual/scene-check.mjs` | 见 `tests/manual/scene-report.json`；60.3fps、221 draw calls、234,718 三角、209 objects；0 errors |
 | 12 | 声景自检 | `tests/manual/audio.html`（CDP 真点） | **76/76**；OfflineAudioContext 电平无削波；0 errors；无外部请求 |
 | 13 | 语法 | `node --check` 全部 `src/**/*.js`、`scripts/*.mjs`、`tests/**/*.mjs` | 全通过 |
@@ -100,7 +100,7 @@ PASS  afterglow     → afterglow    余穗
 
 ### 2.7 标题星球（`tests/manual/planet-check.mjs`）
 
-- **57/57 检查全过**、0 console error；1440×900 / 390×844；拖动/惯性/慢自转/悬停 cursor/不抢滚轮/`reducedMotion`；`context lost → 兜底 → restored 恢复`；DPR 1.75；`?fail=1` 时 `available:false`、无未捕获异常、CSS 兜底。
+- **63/63 检查全过**、0 console error（强制 context lost 有 20 条 Three 的 WebGL delete 警告，非 error）；1440×900 / 390×844；**v1.0.2 新增**：自转轴投影左倾 15.50° ⟂ 星环长轴 15.5°、`sin(12.56°)=0.217` = 内环 b/a、外轨道与内环共长轴、北半球可见；向右拖 → spin 增加（地表向右跟手）、轻点轻推 Δ0.22 rad/0.34s、行星外拖动不响应（清惯性后 Δ0.0036）；另用 24px 向右拖动前后帧亮度的互相关峰值验证：画面位移 +43px（正=向右，与 spin 增加同向）；原有拖动/惯性/慢自转/悬停 cursor/不抢滚轮/`reducedMotion`；`context lost → 兜底 → restored 恢复`；DPR 1.75；`?fail=1` 时 `available:false`、无未捕获异常、CSS 兜底。
 - 实测水面 40.16%（目标 40.8% 的等面积量化误差 0.6pp）；初始朝向可见半球 43.3%；行星中心 (979.2, 463.5)，r=306；镰月 (1270.7, 156.9)；60.3fps；drawCalls=1、triangles=2（全屏解析 shader）。
 - 已知：强制 context loss 时 Three 有少量 WebGL delete 警告（非 error，恢复正常）。
 
@@ -206,7 +206,7 @@ node scripts/qa-extras.mjs         # 27/27
 node scripts/qa-market.mjs         # 22/22；真实鼠标墟市交易
 node scripts/qa-codex.mjs          # 32/32；图志切章无闪屏回归
 node scripts/qa-tour.mjs           # 14/14；重生成 07–08/10–18
-node tests/manual/planet-check.mjs # 57/57（自起停 8802/9343）
+node tests/manual/planet-check.mjs # 63/63（自起停 8802/9343）
 node tests/manual/scene-check.mjs  # 自起停 8801/9342；写入 tests/manual/scene-report.json
 # 声景：浏览器打开 http://127.0.0.1:8799/tests/manual/audio.html
 ```
