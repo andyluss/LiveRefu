@@ -1297,6 +1297,9 @@ a { color: inherit; }
   padding: 0;
   background: #f8f0dd;
 }
+/* 同一弹层内部状态更新（数量、声景开关等）不重播入场动画；整层首次打开仍保留纸页入场。 */
+.modal-root.is-modal-refresh .modal-backdrop,
+.modal-root.is-modal-refresh .modal-panel { animation: none; }
 .modal-paper { position: relative; }
 
 .modal-close {

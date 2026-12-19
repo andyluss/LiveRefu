@@ -368,6 +368,9 @@ function renderAll({ resetPanelScroll = false } = {}) {
   renderSoundUI();
 }
 
+// 同一个弹层再次渲染（切数量、开关声景等）时不重播整层入场动画，避免“闪一下”。
+let renderedModalType = null;
+
 function renderModal() {
   const root = $('#modal-root');
   if (!root) return;
@@ -376,9 +379,12 @@ function renderModal() {
     root.hidden = true;
     root.setAttribute('aria-hidden', 'true');
     root.innerHTML = '';
+    root.classList.remove('is-modal-refresh');
+    renderedModalType = null;
     document.body.classList.remove('modal-open');
     return;
   }
+  const sameModal = !root.hidden && renderedModalType === m.type;
   const state = app.state;
   let content = '';
   let wide = false;
@@ -405,8 +411,10 @@ function renderModal() {
   const cls = codex ? 'modal-panel modal-panel--codex' : `modal-panel modal-panel--paper ${wide ? 'modal-panel--wide' : ''}`;
   root.hidden = false;
   root.setAttribute('aria-hidden', 'false');
+  root.classList.toggle('is-modal-refresh', sameModal);
   document.body.classList.add('modal-open');
   root.innerHTML = `<div class="modal-backdrop" data-action="modal-backdrop" aria-hidden="true"></div><div class="${cls}" role="dialog" aria-modal="true" aria-label="${escapeAttr(label)}" tabindex="-1">${content}</div>`;
+  renderedModalType = m.type;
   const panel = root.querySelector('.modal-panel');
   requestAnimationFrame(() => {
     try { panel?.focus({ preventScroll: true }); } catch { /* ignore */ }
@@ -765,6 +773,41 @@ function openCodex(chapter = null) {
   openModal({ type: 'codex', dismissible: true });
 }
 
+// 图志切章只换 active 状态和正文，不重建整层（旧实现会重播 paper-in/veil-in，看起来像闪屏）。
+function showCodexChapter(chapterId) {
+  const ch = CODEX.find((c) => c.id === chapterId);
+  if (!ch) return;
+  app.codexChapter = ch.id;
+  if (app.modal?.type !== 'codex') {
+    app.modal = { type: 'codex', dismissible: true };
+    renderModal();
+    return;
+  }
+  const root = $('#modal-root');
+  const shell = root?.querySelector('.codex-shell');
+  const article = root?.querySelector('#codex-article');
+  if (!shell || !article) { renderModal(); return; }
+  const fromArticle = article.contains(document.activeElement);
+  const navButtons = [...shell.querySelectorAll('.codex-nav-btn')];
+  for (const btn of navButtons) {
+    const active = btn.dataset.chapter === ch.id;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-current', active ? 'page' : 'false');
+  }
+  article.innerHTML = modals.renderCodexArticle(ch.id);
+  // 立刻回到新章开头（CSS 的 smooth 会让它看起来像从旧位置滑走）。
+  article.style.scrollBehavior = 'auto';
+  article.scrollTop = 0;
+  article.style.scrollBehavior = '';
+  const activeBtn = navButtons.find((btn) => btn.dataset.chapter === ch.id);
+  if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  // 用页脚「上一章/下一章」切换时，原按钮随正文一起换掉了，把焦点交给正文。
+  if (fromArticle) {
+    try { article.focus({ preventScroll: true }); } catch { /* ignore */ }
+  }
+  playSound('page');
+}
+
 function openDossier(kind, id) {
   app.lastDossier = { kind, id };
   openModal({ type: 'dossier', kind, id, dismissible: true });
@@ -858,12 +901,7 @@ async function handleAction(el, ev) {
       openGallery();
       return;
     case 'codex-chapter': {
-      const ch = CODEX.find((c) => c.id === d.chapter);
-      if (ch) {
-        app.codexChapter = ch.id;
-        app.modal = { type: 'codex', dismissible: true };
-        renderModal();
-      }
+      showCodexChapter(d.chapter);
       return;
     }
     case 'open-dossier':

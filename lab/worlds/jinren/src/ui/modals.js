@@ -444,12 +444,29 @@ function renderCodexBlock(b) {
   }
 }
 
-export function renderCodexModal(chapterId = 'star') {
+/** 图志正文（章节头 + blocks + 页脚翻章）。单测/切章局部更新共用。 */
+export function renderCodexArticle(chapterId = 'star') {
   let idx = CODEX.findIndex((c) => c.id === chapterId);
   if (idx < 0) idx = 0;
   const ch = CODEX[idx];
   const prev = CODEX[(idx - 1 + CODEX.length) % CODEX.length];
   const next = CODEX[(idx + 1) % CODEX.length];
+  return `
+          <div class="codex-chapter-head">
+            <span class="codex-no">${esc(ch.no || String(idx + 1).padStart(2, '0'))}</span>
+            <div><p class="eyebrow">${esc(ch.en || '')}</p><h1>${esc(ch.title)}</h1>${ch.kicker ? `<p class="codex-kicker">${esc(ch.kicker)}</p>` : ''}</div>
+          </div>
+          <div class="codex-blocks">${(ch.blocks || []).map(renderCodexBlock).join('')}</div>
+          <div class="codex-pager">
+            <button type="button" class="codex-page-btn" data-action="codex-chapter" data-chapter="${prev.id}">${icon('arrowLeft')}<span><small>上一章</small><b>${esc(prev.title)}</b></span></button>
+            <button type="button" class="codex-page-btn codex-page-btn--next" data-action="codex-chapter" data-chapter="${next.id}"><span><small>下一章</small><b>${esc(next.title)}</b></span>${icon('arrowRight')}</button>
+          </div>`;
+}
+
+export function renderCodexModal(chapterId = 'star') {
+  let idx = CODEX.findIndex((c) => c.id === chapterId);
+  if (idx < 0) idx = 0;
+  const ch = CODEX[idx];
   return `
     <div class="codex-shell">
       <header class="codex-top">
@@ -459,19 +476,11 @@ export function renderCodexModal(chapterId = 'star') {
       <div class="codex-layout">
         <nav class="codex-nav" aria-label="图志章节">
           <p class="eyebrow">八章</p>
-          ${CODEX.map((c, i) => `<button class="codex-nav-btn ${c.id === ch.id ? 'is-active' : ''}" type="button" data-action="codex-chapter" data-chapter="${c.id}"><span class="codex-nav-no">${esc(c.no || String(i + 1).padStart(2, '0'))}</span><span><b>${esc(c.title)}</b><small>${esc(c.en || '')}</small></span></button>`).join('')}
+          ${CODEX.map((c, i) => `<button class="codex-nav-btn ${c.id === ch.id ? 'is-active' : ''}" type="button" data-action="codex-chapter" data-chapter="${c.id}" aria-current="${c.id === ch.id ? 'page' : 'false'}"><span class="codex-nav-no">${esc(c.no || String(i + 1).padStart(2, '0'))}</span><span><b>${esc(c.title)}</b><small>${esc(c.en || '')}</small></span></button>`).join('')}
           <div class="codex-nav-foot"><span>归禾历 312 年</span><span>九穗原 · 长明庄</span><button class="text-link" type="button" data-action="open-journal">${icon('scroll')} 翻看这一年的手记</button></div>
         </nav>
         <article class="codex-article" id="codex-article" tabindex="-1">
-          <div class="codex-chapter-head">
-            <span class="codex-no">${esc(ch.no || String(idx + 1).padStart(2, '0'))}</span>
-            <div><p class="eyebrow">${esc(ch.en || '')}</p><h1>${esc(ch.title)}</h1>${ch.kicker ? `<p class="codex-kicker">${esc(ch.kicker)}</p>` : ''}</div>
-          </div>
-          <div class="codex-blocks">${(ch.blocks || []).map(renderCodexBlock).join('')}</div>
-          <div class="codex-pager">
-            <button type="button" class="codex-page-btn" data-action="codex-chapter" data-chapter="${prev.id}">${icon('arrowLeft')}<span><small>上一章</small><b>${esc(prev.title)}</b></span></button>
-            <button type="button" class="codex-page-btn codex-page-btn--next" data-action="codex-chapter" data-chapter="${next.id}"><span><small>下一章</small><b>${esc(next.title)}</b></span>${icon('arrowRight')}</button>
-          </div>
+          ${renderCodexArticle(ch.id)}
         </article>
       </div>
     </div>`;

@@ -237,4 +237,5 @@ node scripts/qa-playthrough.mjs   # 需先 ./run.sh；真实鼠标 12 候 → �
 node scripts/qa-mobile.mjs        # 需先 ./run.sh；390×844 触屏
 node scripts/qa-extras.mjs        # 需先 ./run.sh；存续/声景/下载
 node scripts/qa-tour.mjs          # 需先 ./run.sh；截图巡游
+node scripts/qa-codex.mjs         # 需先 ./run.sh；图志切章回归（防闪屏）
 ```

@@ -17,14 +17,15 @@
 | 5 | 移动端触屏 390×844 | `node scripts/qa-mobile.mjs` | **39/39 通过**；0 横向溢出；0 error / 0 exception |
 | 6 | 补充 QA：标题页/声景/下载/续玩/菜单 | `node scripts/qa-extras.mjs` | **27/27 通过**；0 error |
 | 7 | 墟市专项（真实鼠标） | `node scripts/qa-market.mjs` | **22/22 通过**：卖粮、签 10 担青穗契、借 20/还 10、买新种、捐义仓、买豆青；逐项读存档校验 |
-| 8 | 截图巡游：pin/田块/播种/灯下/墟市/人物志/图志/手册 | `node scripts/qa-tour.mjs` | **14/14 通过**；0 error |
-| 9 | 标题星球自检 | `node tests/manual/planet-check.mjs` | **57/57**；0 error；拖动/惯性/reducedMotion/降级/context lost/390×844 |
-| 10 | 主屏 3D 自检 | `node tests/manual/scene-check.mjs` | 见 `tests/manual/scene-report.json`；60.3fps、221 draw calls、234,718 三角、209 objects；0 errors |
-| 11 | 声景自检 | `tests/manual/audio.html`（CDP 真点） | **76/76**；OfflineAudioContext 电平无削波；0 errors；无外部请求 |
-| 12 | 语法 | `node --check` 全部 `src/**/*.js`、`scripts/*.mjs`、`tests/**/*.mjs` | 全通过 |
-| 13 | 文档/截图 | 人工 + `check-content` | 见 §4–5；28 张最终截图已逐张目检 |
+| 8 | 图志切章回归（真实鼠标，v1.0.1） | `node scripts/qa-codex.mjs` | **32/32 通过**：DOM 不重建、无 running 入场动画、导航滚动保持、页脚翻章/焦点、连切 8 章 |
+| 9 | 截图巡游：pin/田块/播种/灯下/墟市/人物志/图志/手册 | `node scripts/qa-tour.mjs` | **14/14 通过**；0 error |
+| 10 | 标题星球自检 | `node tests/manual/planet-check.mjs` | **57/57**；0 error；拖动/惯性/reducedMotion/降级/context lost/390×844 |
+| 11 | 主屏 3D 自检 | `node tests/manual/scene-check.mjs` | 见 `tests/manual/scene-report.json`；60.3fps、221 draw calls、234,718 三角、209 objects；0 errors |
+| 12 | 声景自检 | `tests/manual/audio.html`（CDP 真点） | **76/76**；OfflineAudioContext 电平无削波；0 errors；无外部请求 |
+| 13 | 语法 | `node --check` 全部 `src/**/*.js`、`scripts/*.mjs`、`tests/**/*.mjs` | 全通过 |
+| 14 | 文档/截图 | 人工 + `check-content` | 见 §4–5；28 张最终截图已逐张目检 |
 
-> 注：`qa-playthrough` 的 77 项包括：标题/序章/12 候事件/每次田事/每次灯下/12 次夜账/结局页 4 项/390×844 结局溢出/图鉴/回标题/新一年确认/控制台。机器可读日志位于 `/tmp/jinren-qa-final.log` 等临时路径；本文记录最终计数。`qa-mobile` 39 项、`qa-extras` 27 项、`qa-market` 22 项、`qa-tour` 14 项为脚本 `checks` 数组最终计数。
+> 注：`qa-playthrough` 的 77 项包括：标题/序章/12 候事件/每次田事/每次灯下/12 次夜账/结局页 4 项/390×844 结局溢出/图鉴/回标题/新一年确认/控制台。机器可读日志位于 `/tmp/jinren-qa-final.log` 等临时路径；本文记录最终计数。`qa-mobile` 39 项、`qa-extras` 27 项、`qa-market` 22 项、`qa-codex` 32 项、`qa-tour` 14 项为脚本 `checks` 数组最终计数。
 
 ---
 
@@ -121,7 +122,13 @@ PASS  afterglow     → afterglow    余穗
 - 真实鼠标：卖 1 担金穗麦（仓 5→4、入账 6 券、toast 回执）；青穗契确认弹层（锁价 7.08、定金 14、签 10 担 → 风险 38→40、现金 84→98）；借 20/还 10（债 68→58、现金 118→108）；买 4 升金穗九号（−7.2 券）；捐 2 担入义仓（仓 2 担、义仓 10、乡望 52、灶议 53、乡暖 56、风险 40→38）；交易弹层切「买入」、买 2 担豆青（1.8→3.8 担，按 5.71 券/担扣 11 券）；每一步都从 `localStorage['jinren.save.v1']` 读回 state 断言；控制台 0 error。
 - **22/22 通过**。
 
-### 2.11 其他
+### 2.11 图志切章回归（`scripts/qa-codex.mjs`，v1.0.1 修复）
+
+- 复现：旧实现在 `case 'codex-chapter'` 里整层 `renderModal()`，重建 `modal-root`，`modal-backdrop` 的 `veil-in` 与 `modal-panel` 的 `paper-in` 重播；实测点击后 120ms 仍有 2 个 running 动画，panel/backdrop/nav 全部变新节点，导航滚动归零。
+- 修复：新增 `showCodexChapter()` 局部更新左侧 active、`aria-current` 与 `#codex-article` 正文（`modals.renderCodexArticle`），不重建弹层；切章瞬间置顶；页脚翻章后把焦点交给正文；同一弹层 refresh 不重播入场动画（`is-modal-refresh`）。
+- 回归：真实鼠标点 `02 禾裔与灶` 后，panel / backdrop / nav / shell 四节点均与点击前同一对象；running 入场动画 = 0；标题与 active 一致；`aria-current=page`；正文 scrollTop=0。把视口缩到 460 高让导航出现滚动（524/493），滚到底（31）后点 08，导航仍 31；页脚下一章→01、上一章→08；连续切 8 章无漏更新；0 console error。**32/32 通过**。
+
+### 2.12 其他
 
 - `check-content` 40 项：数据、事件、结局、图志、人物志、灯下、文档、HTML 容器、无外链、CSS 平衡、遮罩样式、数值口径、README/CHANGELOG 等；全通过。
 - 页面静态检查：`index.html` 无外链脚本/字体/样式；`src/content/*` 无 `http(s)://`；唯一第三方为 vendored Three.js r187（MIT，`vendor/THREE-LICENSE`）。
@@ -197,6 +204,7 @@ QA_SCREENSHOTS=1 node scripts/qa-playthrough.mjs   # 77/77；重生成 01–06/0
 node scripts/qa-mobile.mjs         # 39/39；重生成 23–27
 node scripts/qa-extras.mjs         # 27/27
 node scripts/qa-market.mjs         # 22/22；真实鼠标墟市交易
+node scripts/qa-codex.mjs          # 32/32；图志切章无闪屏回归
 node scripts/qa-tour.mjs           # 14/14；重生成 07–08/10–18
 node tests/manual/planet-check.mjs # 57/57（自起停 8802/9343）
 node tests/manual/scene-check.mjs  # 自起停 8801/9342；写入 tests/manual/scene-report.json
