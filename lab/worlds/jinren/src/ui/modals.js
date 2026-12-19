@@ -463,10 +463,13 @@ export function renderCodexArticle(chapterId = 'star') {
           </div>`;
 }
 
-export function renderCodexModal(chapterId = 'star') {
+export function renderCodexModal(chapterId = 'star', opts = {}) {
   let idx = CODEX.findIndex((c) => c.id === chapterId);
   if (idx < 0) idx = 0;
   const ch = CODEX[idx];
+  // 标题页还没有开犁 → 没有这一年的手记可翻。不要显示一个点了没用的按钮：
+  // 换成一句说明；只有游戏内有 app.state 时才出现可点的手记入口。
+  const hasJournal = opts.hasJournal !== false;
   return `
     <div class="codex-shell">
       <header class="codex-top">
@@ -477,7 +480,7 @@ export function renderCodexModal(chapterId = 'star') {
         <nav class="codex-nav" aria-label="图志章节">
           <p class="eyebrow">八章</p>
           ${CODEX.map((c, i) => `<button class="codex-nav-btn ${c.id === ch.id ? 'is-active' : ''}" type="button" data-action="codex-chapter" data-chapter="${c.id}" aria-current="${c.id === ch.id ? 'page' : 'false'}"><span class="codex-nav-no">${esc(c.no || String(i + 1).padStart(2, '0'))}</span><span><b>${esc(c.title)}</b><small>${esc(c.en || '')}</small></span></button>`).join('')}
-          <div class="codex-nav-foot"><span>归禾历 312 年</span><span>九穗原 · 长明庄</span><button class="text-link" type="button" data-action="open-journal">${icon('scroll')} 翻看这一年的手记</button></div>
+          <div class="codex-nav-foot"><span>归禾历 312 年</span><span>九穗原 · 长明庄</span>${hasJournal ? `<button class="text-link" type="button" data-action="open-journal">${icon('scroll')} 翻看这一年的手记</button>` : `<span class="codex-nav-foot-note">${icon('scroll')} 开犁之后，手记会写在这里</span>`}</div>
         </nav>
         <article class="codex-article" id="codex-article" tabindex="-1">
           ${renderCodexArticle(ch.id)}
@@ -557,6 +560,17 @@ export function renderDossierModal(state, kind, id) {
 const JOURNAL_KIND = { note: '起笔', event: '旬首', farm: '田事', heart: '灯下', market: '墟市', ledger: '夜账', border: '边务' };
 
 export function renderJournalModal(state) {
+  // 防御：万一从无存档的路径打开手记，也给出可读的一页，而不是抛错把图志留在原地。
+  if (!state) {
+    return `
+    <div class="modal-paper journal-modal">
+      ${closeBtn()}
+      ${modalTop('长明灶 · 手记', '岁记')}
+      <div class="journal-head"><div><h2 class="modal-title">这一年的手记</h2><p class="modal-lede">还没有起笔。</p></div></div>
+      <p class="muted">开犁之后，这一年的每一次落笔与夜账，都会写在这里。</p>
+      <div class="modal-actions"><button class="btn btn-ghost" type="button" data-action="close-modal">合上手记</button></div>
+    </div>`;
+  }
   const history = [...(state.history || [])].reverse();
   return `
     <div class="modal-paper journal-modal">

@@ -1,6 +1,6 @@
 # 《金稔纪 · 万穗长明》数值与平衡注记
 
-> 对应版本：1.0.2 ｜ 代码事实源：`src/sim/rules.js`、`src/sim/selectors.js`、`src/sim/engine.js`、`src/sim/market.js`、`src/sim/events.js`、`src/sim/ending.js`、`src/content/world.js`
+> 对应版本：1.0.3 ｜ 代码事实源：`src/sim/rules.js`、`src/sim/selectors.js`、`src/sim/engine.js`、`src/sim/market.js`、`src/sim/events.js`、`src/sim/ending.js`、`src/content/world.js`
 > 本文记录“为什么这样算”，以及九种年景的可复现路径。调数值时请同步本文与 `scripts/playtest.mjs`。
 
 ---
@@ -238,4 +238,5 @@ node scripts/qa-mobile.mjs        # 需先 ./run.sh；390×844 触屏
 node scripts/qa-extras.mjs        # 需先 ./run.sh；存续/声景/下载
 node scripts/qa-tour.mjs          # 需先 ./run.sh；截图巡游
 node scripts/qa-codex.mjs         # 需先 ./run.sh；图志切章回归（防闪屏）
+node scripts/qa-journal.mjs       # 需先 ./run.sh；图志→手记入口回归
 ```

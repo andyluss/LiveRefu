@@ -24,7 +24,7 @@ export const WORLD = {
   grainUnit: '担',
   saveKey: 'jinren.save.v1',
   metaKey: 'jinren.meta.v1',
-  version: '1.0.2',
+  version: '1.0.3',
   verdicts: {
     house: '六口人，五块田，一渠活水。',
     rule: '三工一灯，十二候。种什么、卖什么、护什么，都由你落笔。',

@@ -401,7 +401,7 @@ function renderModal() {
     case 'forward-confirm': content = modals.renderForwardConfirmModal(state, m.qty); label = '青穗契'; break;
     case 'end-turn-confirm': content = modals.renderEndTurnConfirmModal(state); label = '落灯入夜'; break;
     case 'new-year-confirm': content = modals.renderNewYearConfirmModal(app.confirmPeek); label = '重新开犁'; break;
-    case 'codex': content = modals.renderCodexModal(app.codexChapter); label = '金稔风土志'; codex = true; break;
+    case 'codex': content = modals.renderCodexModal(app.codexChapter, { hasJournal: !!app.state }); label = '金稔风土志'; codex = true; break;
     case 'dossier': content = modals.renderDossierModal(state, m.kind, m.id); label = '人物志'; break;
     case 'journal': content = modals.renderJournalModal(state); label = '手记'; break;
     case 'menu': content = modals.renderMenuModal(app); label = '案头'; break;
@@ -765,7 +765,13 @@ function unlockEndingIfNeeded(state) {
 
 function openHelp() { openModal({ type: 'help', dismissible: true }); }
 function openMenu() { openModal({ type: 'menu', dismissible: true }); }
-function openJournal() { openModal({ type: 'journal', dismissible: true }); }
+function openJournal() {
+  if (!app.state) {
+    toast('这一年的手记要开犁之后才落笔；先去田里落一笔吧。', 'info');
+    return;
+  }
+  openModal({ type: 'journal', dismissible: true });
+}
 function openGallery() { openModal({ type: 'ending-gallery', dismissible: true }); }
 function openCodex(chapter = null) {
   if (chapter && CODEX.some((c) => c.id === chapter)) app.codexChapter = chapter;

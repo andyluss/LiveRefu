@@ -290,6 +290,7 @@ async function main() {
       check('外轨道与内环共用长轴方向（不再各倾各的）', Math.abs(sA0.outer.tiltDeg - sA0.ring.tiltDeg) < 0.01 && Math.abs(sA0.outer.tiltDeg - sA0.ring.tiltDeg) < 1, `${sA0.outer.tiltDeg}° / ${sA0.ring.tiltDeg}°`);
       check('轴朝观察者（北半球可见）且左倾', sA0.axis.z > 0.2 && sA0.axis.x < -0.2 && sA0.axis.y > 0.8, JSON.stringify(sA0.axis));
     }
+    check('云层随自转（相对漂移 ≤ 自转的 15%，不再被漂移拖慢）', Math.abs(sA0.cloudDriftRate) <= Math.abs(sA0.spinRate) * 0.15, `cloudDrift ${sA0.cloudDriftRate} rad/s / spin ${sA0.spinRate} rad/s = ${(sA0.cloudDriftRate / sA0.spinRate * 100).toFixed(1)}%`);
 
     if (!SKIP_SHOTS) {
       await capture(cdp, 'planet-1440-a.png');

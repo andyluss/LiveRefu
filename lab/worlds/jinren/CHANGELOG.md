@@ -2,6 +2,18 @@
 
 本项目位于 `lab/worlds/jinren/`，按 `lab/` 实验区约定维护独立版本记录；不写入根 CHANGELOG。
 
+## [1.0.3] - 2026-12-19 18:05 · 云随星转 / 图志手记入口
+
+### 修复
+
+- 首页星球非交互时云层不跟自转：`CLOUD_DRIFT_RATE` 原为 0.0046 rad/s（自转 0.0082 的 56%），云层有效角速度只剩 44%，看起来像停在原地；改为 `SPIN_RATE × 0.10`（0.00082 rad/s），云层与地表共同转、只保留 10% 的慢漂移。8 秒跨帧相关性：云层位移 4px → 13px，与地表 11px 基本同步（修前云 4px / 地表 8px）；`planet-check` 新增「云层相对漂移 ≤ 自转 15%」检查。
+- 图志左下角「翻看这一年的手记」在标题页点击报错、图志弹层留在原地（看起来像又开了一个图志）：标题页还没有 `app.state`，`renderJournalModal(null)` 读取 `state.history` 抛 `TypeError`。现在标题页图志不渲染可点的手记按钮，改为说明「开犁之后，手记会写在这里」；`openJournal()` 无 state 时给 toast；`renderJournalModal(null)` 返回可读空页兜底。游戏内链接正常打开手记，关闭后回到原来的图志章节。
+
+### 新增
+
+- `scripts/qa-journal.mjs`（真实鼠标，19/19）：标题页无死按钮 / 显示说明；游戏内切到 03 长明庄后打开手记（不是又一个图志）；手记 2 条以上；关闭手记回到 03 长明庄；0 console error。
+- `tests/manual/planet-check.mjs` 扩到 **64 项**（云层随自转），并重跑 planet harness 截图。
+
 ## [1.0.2] - 2026-12-19 17:50 · 星轴对齐星环 / 旋转手感
 
 ### 修复
@@ -58,6 +70,7 @@
 - 补充 QA：27/27（`scripts/qa-extras.mjs`）
 - 墟市专项 QA：22/22（`scripts/qa-market.mjs`）
 - 图志切章回归 QA：32/32（`scripts/qa-codex.mjs`）
+- 图志→手记入口 QA：19/19（`scripts/qa-journal.mjs`）
 - 标题星球自检 57/57；主屏 3D 自检见 `tests/manual/scene-report.json`；声景自检 76/76
 
 ### 已知限制

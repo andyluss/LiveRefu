@@ -57,7 +57,10 @@ const SPIN_INERTIA_DAMP = 1.75;      // 1/s（松手后更顺滑地滑一会儿�
 const SPIN_TAP_NUDGE = 0.85;         // rad/s：轻点星球给一点前向推力（参考 xirang）
 const SPIN_INERTIA_EPS = 0.0015;     // 低于此值归零，避免永远转
 const PARALLAX = 0.007;              // 鼠标视差：星空相对行星的位移（非常轻）
-const CLOUD_DRIFT_RATE = 0.0046;     // 云层相对地表漂移 rad/s
+/* 云层相对地表的漂移。旧值 0.0046 rad/s 是自转速度的 56%，云层实际只以 44% 的角速度
+   前进，看上去像“不跟着星球转”。改成自转的 10%：云主体随星体一起转，只留很淡的
+   相对漂移（约 2.4°/分钟）。 */
+const CLOUD_DRIFT_RATE = SPIN_RATE * 0.10;
 const SHIP_RATE = 2.15;              // 穗舟沿外轨道 °/s
 const SHIP_PHASE = 290;              // t=0 时穗舟的角度（在行星右下方海面上）
 const PORT_DEG = [190, 208, 228, 249, 271, 293, 314, 334, 353];   // 环垣九港（内环）
@@ -1648,6 +1651,8 @@ class PlanetStage {
       hidden: typeof document !== 'undefined' ? !!document.hidden : false,
       contextLost: this.contextLost,
       spin: +this._spin.toFixed(4),
+      spinRate: SPIN_RATE,
+      cloudDriftRate: +CLOUD_DRIFT_RATE.toFixed(5),
       inertia: +this._inertia.toFixed(3),
       dragging: !!this._drag,
       time: +this._time.toFixed(3),

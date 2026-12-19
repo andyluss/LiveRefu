@@ -1,6 +1,6 @@
 # 《金稔纪 · 万穗长明》验收报告
 
-> 验收日期：2026-12-19 ｜ 版本：1.0.2 ｜ 项目：`lab/worlds/jinren/`
+> 验收日期：2026-12-19 ｜ 版本：1.0.3 ｜ 项目：`lab/worlds/jinren/`
 > 环境：macOS arm64 ｜ Node v24.22.1 ｜ Google Chrome 159 headless（`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`）｜ 1440×900 @DPR1 / 390×844 @DPR2
 > 所有自动化入口都可复现；运行时只访问本机静态服务（`http://127.0.0.1:8799`），无任何外部网络资源。
 
@@ -18,14 +18,15 @@
 | 6 | 补充 QA：标题页/声景/下载/续玩/菜单 | `node scripts/qa-extras.mjs` | **27/27 通过**；0 error |
 | 7 | 墟市专项（真实鼠标） | `node scripts/qa-market.mjs` | **22/22 通过**：卖粮、签 10 担青穗契、借 20/还 10、买新种、捐义仓、买豆青；逐项读存档校验 |
 | 8 | 图志切章回归（真实鼠标，v1.0.1） | `node scripts/qa-codex.mjs` | **32/32 通过**：DOM 不重建、无 running 入场动画、导航滚动保持、页脚翻章/焦点、连切 8 章 |
-| 9 | 截图巡游：pin/田块/播种/灯下/墟市/人物志/图志/手册 | `node scripts/qa-tour.mjs` | **14/14 通过**；0 error |
-| 10 | 标题星球自检 | `node tests/manual/planet-check.mjs` | **63/63**；0 error；轴⟂星环 / b:a 对齐、向右跟手、轻点轻推、惯性、reducedMotion、降级/context lost/390×844 |
-| 11 | 主屏 3D 自检 | `node tests/manual/scene-check.mjs` | 见 `tests/manual/scene-report.json`；60.3fps、221 draw calls、234,718 三角、209 objects；0 errors |
-| 12 | 声景自检 | `tests/manual/audio.html`（CDP 真点） | **76/76**；OfflineAudioContext 电平无削波；0 errors；无外部请求 |
-| 13 | 语法 | `node --check` 全部 `src/**/*.js`、`scripts/*.mjs`、`tests/**/*.mjs` | 全通过 |
-| 14 | 文档/截图 | 人工 + `check-content` | 见 §4–5；28 张最终截图已逐张目检 |
+| 9 | 图志→手记入口（真实鼠标，v1.0.3） | `node scripts/qa-journal.mjs` | **19/19 通过**：标题页无死按钮并给说明；游戏内真正打开手记；2 条以上条目；关闭回到原章节 03；0 error |
+| 10 | 截图巡游：pin/田块/播种/灯下/墟市/人物志/图志/手册 | `node scripts/qa-tour.mjs` | **14/14 通过**；0 error |
+| 11 | 标题星球自检 | `node tests/manual/planet-check.mjs` | **64/64**；0 error；轴⟂星环 / b:a 对齐、云层随自转、向右跟手、轻点轻推、惯性、reducedMotion、降级/context lost/390×844 |
+| 12 | 主屏 3D 自检 | `node tests/manual/scene-check.mjs` | 见 `tests/manual/scene-report.json`；60.3fps、221 draw calls、234,718 三角、209 objects；0 errors |
+| 13 | 声景自检 | `tests/manual/audio.html`（CDP 真点） | **76/76**；OfflineAudioContext 电平无削波；0 errors；无外部请求 |
+| 14 | 语法 | `node --check` 全部 `src/**/*.js`、`scripts/*.mjs`、`tests/**/*.mjs` | 全通过 |
+| 15 | 文档/截图 | 人工 + `check-content` | 见 §4–5；28 张最终截图已逐张目检 |
 
-> 注：`qa-playthrough` 的 77 项包括：标题/序章/12 候事件/每次田事/每次灯下/12 次夜账/结局页 4 项/390×844 结局溢出/图鉴/回标题/新一年确认/控制台。机器可读日志位于 `/tmp/jinren-qa-final.log` 等临时路径；本文记录最终计数。`qa-mobile` 39 项、`qa-extras` 27 项、`qa-market` 22 项、`qa-codex` 32 项、`qa-tour` 14 项为脚本 `checks` 数组最终计数。
+> 注：`qa-playthrough` 的 77 项包括：标题/序章/12 候事件/每次田事/每次灯下/12 次夜账/结局页 4 项/390×844 结局溢出/图鉴/回标题/新一年确认/控制台。机器可读日志位于 `/tmp/jinren-qa-final.log` 等临时路径；本文记录最终计数。`qa-mobile` 39 项、`qa-extras` 27 项、`qa-market` 22 项、`qa-codex` 32 项、`qa-journal` 19 项、`qa-tour` 14 项为脚本 `checks` 数组最终计数。
 
 ---
 
@@ -100,7 +101,7 @@ PASS  afterglow     → afterglow    余穗
 
 ### 2.7 标题星球（`tests/manual/planet-check.mjs`）
 
-- **63/63 检查全过**、0 console error（强制 context lost 有 20 条 Three 的 WebGL delete 警告，非 error）；1440×900 / 390×844；**v1.0.2 新增**：自转轴投影左倾 15.50° ⟂ 星环长轴 15.5°、`sin(12.56°)=0.217` = 内环 b/a、外轨道与内环共长轴、北半球可见；向右拖 → spin 增加（地表向右跟手）、轻点轻推 Δ0.22 rad/0.34s、行星外拖动不响应（清惯性后 Δ0.0036）；另用 24px 向右拖动前后帧亮度的互相关峰值验证：画面位移 +43px（正=向右，与 spin 增加同向）；原有拖动/惯性/慢自转/悬停 cursor/不抢滚轮/`reducedMotion`；`context lost → 兜底 → restored 恢复`；DPR 1.75；`?fail=1` 时 `available:false`、无未捕获异常、CSS 兜底。
+- **64/64 检查全过**、0 console error（强制 context lost 有 20 条 Three 的 WebGL delete 警告，非 error）；1440×900 / 390×844；**v1.0.2 新增**：自转轴投影左倾 15.50° ⟂ 星环长轴 15.5°、`sin(12.56°)=0.217` = 内环 b/a、外轨道与内环共长轴、北半球可见；向右拖 → spin 增加（地表向右跟手）、轻点轻推 Δ0.22 rad/0.34s、行星外拖动不响应（清惯性后 Δ0.0036）；另用 24px 向右拖动前后帧亮度的互相关峰值验证：画面位移 +43px（正=向右，与 spin 增加同向）；**v1.0.3 云层**：`cloudDriftRate 0.00082 / spinRate 0.0082 = 10.0%`（修前 56%）；8 秒跨帧亮度互相关：云层位移 4px → 13px、与地表 11px 基本同步（修前云 4px vs 地表 8px）；原有拖动/惯性/慢自转/悬停 cursor/不抢滚轮/`reducedMotion`；`context lost → 兜底 → restored 恢复`；DPR 1.75；`?fail=1` 时 `available:false`、无未捕获异常、CSS 兜底。
 - 实测水面 40.16%（目标 40.8% 的等面积量化误差 0.6pp）；初始朝向可见半球 43.3%；行星中心 (979.2, 463.5)，r=306；镰月 (1270.7, 156.9)；60.3fps；drawCalls=1、triangles=2（全屏解析 shader）。
 - 已知：强制 context loss 时 Three 有少量 WebGL delete 警告（非 error，恢复正常）。
 
@@ -128,7 +129,13 @@ PASS  afterglow     → afterglow    余穗
 - 修复：新增 `showCodexChapter()` 局部更新左侧 active、`aria-current` 与 `#codex-article` 正文（`modals.renderCodexArticle`），不重建弹层；切章瞬间置顶；页脚翻章后把焦点交给正文；同一弹层 refresh 不重播入场动画（`is-modal-refresh`）。
 - 回归：真实鼠标点 `02 禾裔与灶` 后，panel / backdrop / nav / shell 四节点均与点击前同一对象；running 入场动画 = 0；标题与 active 一致；`aria-current=page`；正文 scrollTop=0。把视口缩到 460 高让导航出现滚动（524/493），滚到底（31）后点 08，导航仍 31；页脚下一章→01、上一章→08；连续切 8 章无漏更新；0 console error。**32/32 通过**。
 
-### 2.12 其他
+### 2.12 图志→手记入口（`scripts/qa-journal.mjs`，v1.0.3 修复）
+
+- 复现：标题页打开图志，点左下「翻看这一年的手记」→ `[金稔纪] 操作出错：TypeError: Cannot read properties of null (reading 'history') at renderJournalModal`；`openModal` 已设成 `journal` 但渲染抛错，旧图志留在屏幕上，看起来像“又开了一个图志”。游戏内有 `app.state` 时该链接原本可正常打开手记。
+- 修复：`renderCodexModal(chapterId, { hasJournal: !!app.state })`：标题页隐藏可点按钮，换成说明「开犁之后，手记会写在这里」；`openJournal()` 无 state 时 toast 提示；`renderJournalModal(null)` 返回可读空页兜底（不再抛错）。游戏内保留链接与原有 modal stack（关闭手记回到原图志章节）。
+- 回归（真实鼠标）：标题页图志无 `open-journal` 按钮、有 `.codex-nav-foot-note`；关闭 → 开年 → 序章 → 事件 → 游戏内图志切 03 长明庄 → 点左下链接 → `.journal-modal` 且 `.codex-shell` 消失（不是又一个图志）、标题「这一年的手记」、2 条条目 → 合上手记 → 回到图志 03 长明庄 → 关闭回主屏；全程 0 console error。**19/19 通过**。
+
+### 2.13 其他
 
 - `check-content` 40 项：数据、事件、结局、图志、人物志、灯下、文档、HTML 容器、无外链、CSS 平衡、遮罩样式、数值口径、README/CHANGELOG 等；全通过。
 - 页面静态检查：`index.html` 无外链脚本/字体/样式；`src/content/*` 无 `http(s)://`；唯一第三方为 vendored Three.js r187（MIT，`vendor/THREE-LICENSE`）。
@@ -205,8 +212,9 @@ node scripts/qa-mobile.mjs         # 39/39；重生成 23–27
 node scripts/qa-extras.mjs         # 27/27
 node scripts/qa-market.mjs         # 22/22；真实鼠标墟市交易
 node scripts/qa-codex.mjs          # 32/32；图志切章无闪屏回归
+node scripts/qa-journal.mjs        # 19/19；图志→手记入口回归
 node scripts/qa-tour.mjs           # 14/14；重生成 07–08/10–18
-node tests/manual/planet-check.mjs # 63/63（自起停 8802/9343）
+node tests/manual/planet-check.mjs # 64/64（自起停 8802/9343）
 node tests/manual/scene-check.mjs  # 自起停 8801/9342；写入 tests/manual/scene-report.json
 # 声景：浏览器打开 http://127.0.0.1:8799/tests/manual/audio.html
 ```
