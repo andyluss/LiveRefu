@@ -13,13 +13,37 @@ const MOODS = {
   fire: { tint: [1.12, 0.72, 0.63], glow: '#ff6548', speed: 1.05, star: 1.1 },
 };
 
+// ——— 天文基准：赤蕤 R=5180 km、M=0.52 M⊕、自转 23.7 h；蜕月半径 240 km ———
+const PLANET_DAY_H = 23.7;
+const PLANET_TILT = 17.8 * Math.PI / 180; // 赤蕤轴倾 17.8°（场景中自转轴向左倾）
+const MOON_RADIUS_KM = 240;
+const MOON_ORBIT_RP = 1.75;               // 轨道半长轴 = 1.75 个赤蕤半径（约 9,065 km）
+const MOON_RADIUS = 2.05 * (MOON_RADIUS_KM / 5180) * 1.7; // 月面细节可读：屏幕显示取真实半径比的 1.7 倍（约 22.8px）
+const MOON_ORBIT_R = 2.05 * MOON_ORBIT_RP;         // 场景单位（赤蕤球半径 2.05）
+// 轨道面：过赤蕤球心，近圆、顺行；升交点/倾角由下面两个基向量给出（相对赤道面约 27°）。
+const MOON_NODE = -40 * Math.PI / 180;
+const MOON_OPEN = 16 * Math.PI / 180;
+const MOON_E1 = new THREE.Vector3(Math.cos(MOON_NODE), Math.sin(MOON_NODE), 0);
+const MOON_E2 = new THREE.Vector3(-Math.sin(MOON_OPEN) * Math.sin(MOON_NODE), Math.sin(MOON_OPEN) * Math.cos(MOON_NODE), -Math.cos(MOON_OPEN));
+const MOON_FACE = new THREE.Vector3(0, 0, 1); // 月面“正面”（潮汐锁定朝向赤蕤）
+const MOON_PHASE0 = Math.PI / 2;
+const MOON_TRAIL = 28;
+const MOON_TRAIL_SPAN = 0.62; // 拖尾角长（rad）
+// 开普勒第三定律：T = 2π√(a³/GM)。场景把 23.7h 自转压缩为约 209s；公转共用同一时间压缩，
+// 因此 23.7h : 3.31h 的周期比（及角速度比 7.16）在画面上严格保持。
+const _G = 6.6743e-11;
+const _M = 0.52 * 5.9722e24;
+const MOON_A_M = MOON_ORBIT_RP * 5180e3;
+const MOON_PERIOD_S = 2 * Math.PI * Math.sqrt(MOON_A_M ** 3 / (_G * _M));
+const MOON_PERIOD_H = MOON_PERIOD_S / 3600;
+const SPIN_AUTO = 0.03; // rad/s（自转；与公转共用时间压缩）
+
 // 首页互动：按住星球左右拖动 → 改自转相位；松手带一点惯性。
-const SPIN_AUTO = 0.075;       // rad/s（原自动自转）
 const SPIN_DRAG_GAIN = 2.3;    // 拖动一个星球半径，约转 2.3 rad
 const SPIN_INERTIA_MAX = 4.8;  // rad/s
 const SPIN_INERTIA_DAMP = 1.75; // 1/s
 const SPIN_TAP_NUDGE = 0.85;   // 轻点给一点前向推力
-const MOON_POS = { x: 2.35, y: 1.35, z: 0.95 };
+const MOON_ORBIT_RATE = SPIN_AUTO * (PLANET_DAY_H * 3600 / MOON_PERIOD_S); // rad/s：开普勒周期比 × 自转时间压缩
 
 const VERT = `
   varying vec3 vObj;
@@ -127,6 +151,85 @@ const FRAG = `
   }
 `;
 
+
+// ——— 蜕月：自定义月面 shader（月海 / 高地 / 多尺度环形山脊 / 晨昏线 / 地球反照）———
+const MOON_VERT = `
+  varying vec3 vObj;
+  varying vec3 vWNormal;
+  varying vec3 vWPos;
+  void main() {
+    vObj = position;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWPos = wp.xyz;
+    vWNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+const MOON_FRAG = `
+  precision highp float;
+  varying vec3 vObj;
+  varying vec3 vWNormal;
+  varying vec3 vWPos;
+  uniform vec3 uSunDir;
+
+  float hash31(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
+  float vnoise(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash31(i), b = hash31(i + vec3(1.0, 0.0, 0.0)), c = hash31(i + vec3(0.0, 1.0, 0.0)), d = hash31(i + vec3(1.0, 1.0, 0.0));
+    float e = hash31(i + vec3(0.0, 0.0, 1.0)), g = hash31(i + vec3(1.0, 0.0, 1.0)), h = hash31(i + vec3(0.0, 1.0, 1.0)), k = hash31(i + vec3(1.0, 1.0, 1.0));
+    return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(mix(e, g, f.x), mix(h, k, f.x), f.y), f.z);
+  }
+  float fbm(vec3 p) {
+    float a = 0.5, s = 0.0;
+    for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + vec3(11.7, 4.3, 7.9); a *= 0.5; }
+    return s;
+  }
+  float ridge(vec3 p) { return 1.0 - abs(vnoise(p) * 2.0 - 1.0); }
+
+  void main() {
+    vec3 p = normalize(vObj);
+    // 月海（低反照玄武岩）与高地；高脊线 = 环形山的亮环 / 溅射纹
+    float mareN = fbm(p * 1.5 + vec3(1.3, 4.1, 2.2));
+    float mare = smoothstep(0.50, 0.67, mareN);
+    float high = fbm(p * 4.8 + vec3(5.7, 2.1, 8.3));
+    float grain = fbm(p * 13.0 + vec3(2.0));
+    float r1 = pow(smoothstep(0.72, 0.985, ridge(p * 7.7 + 1.3)), 2.0);
+    float r2 = pow(smoothstep(0.80, 0.99, ridge(p * 17.0 + 4.7)), 2.0);
+    float r3 = pow(smoothstep(0.86, 0.995, ridge(p * 32.0 + 9.1)), 2.0);
+
+    vec3 highland = mix(vec3(0.49, 0.565, 0.55), vec3(0.69, 0.74, 0.70), smoothstep(0.30, 0.68, high));
+    vec3 basalt = mix(vec3(0.155, 0.215, 0.225), vec3(0.255, 0.315, 0.325), high);
+    vec3 albedo = mix(highland, basalt, mare * 0.92);
+    albedo *= 0.80 + 0.30 * grain;
+    albedo += vec3(0.25, 0.275, 0.255) * (r1 * 0.55 + r2 * 0.30 + r3 * 0.16) * (1.0 - 0.5 * mare);
+    albedo = mix(albedo, vec3(0.44, 0.52, 0.51), 0.10); // 灰青基调
+
+    vec3 n = normalize(vWNormal);
+    vec3 sun = normalize(uSunDir);
+    float ndl = dot(n, sun);
+    float day = smoothstep(-0.10, 0.46, ndl);
+    float diff = clamp(ndl, 0.0, 1.0);
+    // 暖白日光；夜面借赤蕤反照的青光（earthshine）
+    vec3 col = albedo * (0.035 + 1.02 * pow(diff, 0.92) * day);
+    col *= vec3(1.02, 0.95, 0.86);
+    col += albedo * vec3(0.055, 0.13, 0.15) * (1.0 - day) * 0.9;
+    // 边缘薄辉 + 临边昏暗
+    vec3 V = normalize(cameraPosition - vWPos);
+    float ndv = max(dot(n, V), 0.0);
+    float fres = pow(1.0 - ndv, 3.2);
+    col *= 0.82 + 0.18 * ndv;
+    col += vec3(0.30, 0.42, 0.45) * fres * (0.10 + 0.55 * day);
+    gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
 export class TitlePlanet {
   constructor(canvas) {
     this.canvas = canvas;
@@ -139,6 +242,7 @@ export class TitlePlanet {
     this.spinAngle = 0;
     this.spinInertia = 0;
     this.spinDrag = null;
+    this.moonAngle = MOON_PHASE0;
     this.layout = { cx: 0, cy: 0, r: 0 };
     this.reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false;
     this.ready = false;
@@ -195,8 +299,11 @@ export class TitlePlanet {
     this.uniforms = uniforms;
     this.planetMat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG });
     this.planet = new THREE.Mesh(new THREE.SphereGeometry(2.05, 96, 64), this.planetMat);
-    this.planet.rotation.z = -0.24; // 轴线倾斜 17.8°
-    this.planetGroup.add(this.planet);
+    // 赤蕤自转轴：相对黄道 17.8°。tilt 组只负责轴倾，planet.rotation.y 才是沿轴自转。
+    this.planetTilt = new THREE.Group();
+    this.planetTilt.rotation.z = -PLANET_TILT;
+    this.planetGroup.add(this.planetTilt);
+    this.planetTilt.add(this.planet);
 
     // 大气辉光（在星球背后）
     const glowTex = glowTexture();
@@ -206,36 +313,34 @@ export class TitlePlanet {
     this.glow.position.set(0.08, 0.04, -0.35);
     this.planetGroup.add(this.glow);
 
-    // 蜕月
-    this.moonGroup = new THREE.Group();
-    this.planetGroup.add(this.moonGroup);
-    const moonMat = new THREE.MeshBasicMaterial({ color: '#e9d2c5', fog: false });
-    this.moon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), moonMat);
-    this.moon.position.set(MOON_POS.x, MOON_POS.y, MOON_POS.z);
-    this.moonGroup.add(this.moon);
-    const craterMat = new THREE.MeshBasicMaterial({ color: '#c5b1b2', transparent: true, opacity: 0.55, depthWrite: false });
-    for (const [dx, dy, s] of [[-0.09, 0.06, 0.09], [0.06, -0.04, 0.06], [0.03, 0.13, 0.045], [-0.14, -0.08, 0.04]]) {
-      const cr = new THREE.Mesh(new THREE.CircleGeometry(s, 10), craterMat);
-      cr.position.set(MOON_POS.x + dx, MOON_POS.y + dy, MOON_POS.z + 0.28);
-      this.moonGroup.add(cr);
-    }
-    const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#f3d7c8', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-    moonGlow.position.copy(this.moon.position); moonGlow.scale.setScalar(1.35);
-    this.moonGroup.add(moonGlow);
+    // ——— 蜕月：与赤蕤同比例（240 / 5180）的灰青小卫星；月面 shader、月海、环形山、潮汐锁定 ———
+    this.moon = new THREE.Mesh(
+      new THREE.SphereGeometry(MOON_RADIUS, 48, 32),
+      new THREE.ShaderMaterial({ uniforms: { uSunDir: uniforms.uSunDir }, vertexShader: MOON_VERT, fragmentShader: MOON_FRAG }),
+    );
+    this.moonPivot = new THREE.Group();
+    this.planetGroup.add(this.moonPivot);
+    this.moonPivot.add(this.moon);
+    const moonGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: '#d3e0db', transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    this.moonGlow = new THREE.Sprite(moonGlowMat);
+    this.moonGlow.scale.setScalar(0.62);
+    this.moonPivot.add(this.moonGlow);
 
-    // 一条很淡的“信路”轨道弧
-    const arcPts = [];
-    for (let i = 0; i <= 80; i++) {
-      const t = -0.35 + (i / 80) * 4.2;
-      arcPts.push(new THREE.Vector3(Math.cos(t) * 3.35, Math.sin(t) * 0.9 + 0.14, Math.sin(t) * 1.2 - 0.55));
+    // 蜕月轨道：过赤蕤球心、近圆、顺行、相对赤道面约 27°；拖尾显示公转方向
+    const orbitPts = [];
+    for (let i = 0; i < 192; i++) {
+      const u = (i / 192) * Math.PI * 2;
+      orbitPts.push(new THREE.Vector3().copy(MOON_E1).multiplyScalar(Math.cos(u) * MOON_ORBIT_R).addScaledVector(MOON_E2, Math.sin(u) * MOON_ORBIT_R));
     }
-    const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPts);
-    this.arc = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ color: '#ffd08b', transparent: true, opacity: 0.24, depthWrite: false, fog: false }));
-    this.planetGroup.add(this.arc);
-    // 轨道上的小信标
-    this.beacon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffe2a8', transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-    this.beacon.scale.setScalar(0.45);
-    this.planetGroup.add(this.beacon);
+    this.moonOrbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(orbitPts), new THREE.LineBasicMaterial({ color: '#e8d3ad', transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    this.planetGroup.add(this.moonOrbit);
+    this.moonTrailGeo = new THREE.BufferGeometry();
+    this.moonTrailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MOON_TRAIL * 3), 3));
+    this.moonTrailGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MOON_TRAIL * 3), 3));
+    this.moonTrail = new THREE.Line(this.moonTrailGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    this.planetGroup.add(this.moonTrail);
+    this.moonAngle = MOON_PHASE0;
+    this._updateMoon(0);
 
     this._onResize = () => this.resize();
     this._onMove = (e) => {
@@ -345,6 +450,96 @@ export class TitlePlanet {
     this.canvas.classList.remove('is-dragging', 'is-grabbable');
   }
 
+  // 蜕月：圆轨道 p(u)=a·(e1 cos u + e2 sin u)，u 递增 = 顺行；月面 +Z 永远朝向赤蕤（潮汐锁定）。
+  _updateMoon(dt) {
+    this.moonAngle += MOON_ORBIT_RATE * this.moodNow.speed * dt;
+    const u = this.moonAngle;
+    const ca = Math.cos(u), sa = Math.sin(u);
+    const p = this._moonPos || (this._moonPos = new THREE.Vector3());
+    p.copy(MOON_E1).multiplyScalar(ca * MOON_ORBIT_R).addScaledVector(MOON_E2, sa * MOON_ORBIT_R);
+    this.moonPivot.position.copy(p);
+    const inward = this._moonInward || (this._moonInward = new THREE.Vector3());
+    inward.copy(p).negate().normalize();
+    this.moon.quaternion.setFromUnitVectors(MOON_FACE, inward);
+    // 沿轨道向后拖一小段光尘，让公转方向可见
+    const pa = this.moonTrailGeo.attributes.position.array;
+    const ca2 = this.moonTrailGeo.attributes.color.array;
+    for (let i = 0; i < MOON_TRAIL; i++) {
+      const k = i / (MOON_TRAIL - 1);
+      const a = u - MOON_TRAIL_SPAN * (1 - k);
+      const cc = Math.cos(a), ss = Math.sin(a);
+      pa[i * 3] = (MOON_E1.x * cc + MOON_E2.x * ss) * MOON_ORBIT_R;
+      pa[i * 3 + 1] = (MOON_E1.y * cc + MOON_E2.y * ss) * MOON_ORBIT_R;
+      pa[i * 3 + 2] = (MOON_E1.z * cc + MOON_E2.z * ss) * MOON_ORBIT_R;
+      const f = Math.pow(k, 2.2) * 0.55;
+      ca2[i * 3] = f; ca2[i * 3 + 1] = 0.77 * f; ca2[i * 3 + 2] = 0.48 * f;
+    }
+    this.moonTrailGeo.attributes.position.needsUpdate = true;
+    this.moonTrailGeo.attributes.color.needsUpdate = true;
+    this.moonTrailGeo.computeBoundingSphere();
+  }
+
+  // 供 QA / 天文自检：轨道不是装饰数字，而是可核对的几何量（中心、圆度、倾角、顺行、潮汐锁定、周期）
+  getMoonMetrics() {
+    const DEG = 180 / Math.PI;
+    const n = new THREE.Vector3().crossVectors(MOON_E1, MOON_E2);
+    const spinAxis = new THREE.Vector3(Math.sin(PLANET_TILT), Math.cos(PLANET_TILT), 0);
+    const incl = Math.acos(Math.max(-1, Math.min(1, n.dot(spinAxis)))) * DEG;
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    const tmp = new THREE.Vector3();
+    this.camera.updateMatrixWorld();
+    this.planetGroup.updateMatrixWorld(true);
+    const project = (v) => { tmp.copy(v).project(this.camera); return { x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h }; };
+    const centerW = new THREE.Vector3();
+    this.planetGroup.getWorldPosition(centerW);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, minR = Infinity, maxR = -Infinity;
+    for (let i = 0; i < 180; i++) {
+      const u = (i / 180) * Math.PI * 2;
+      tmp.copy(MOON_E1).multiplyScalar(Math.cos(u) * MOON_ORBIT_R).addScaledVector(MOON_E2, Math.sin(u) * MOON_ORBIT_R);
+      const rr = tmp.length(); minR = Math.min(minR, rr); maxR = Math.max(maxR, rr);
+      const wp = this.planetGroup.localToWorld(tmp.clone());
+      const s = project(wp);
+      minX = Math.min(minX, s.x); maxX = Math.max(maxX, s.x); minY = Math.min(minY, s.y); maxY = Math.max(maxY, s.y);
+    }
+    const moonW = this.moon.getWorldPosition(new THREE.Vector3());
+    const ms = project(moonW);
+    const q = new THREE.Quaternion(); this.moon.getWorldQuaternion(q);
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    const inward = new THREE.Vector3().subVectors(centerW, moonW).normalize();
+    const lockErr = Math.acos(Math.max(-1, Math.min(1, face.dot(inward)))) * DEG;
+    return {
+      moonRadiusKm: MOON_RADIUS_KM,
+      moonRadiusRatio: +(MOON_RADIUS_KM / 5180).toFixed(4),
+      moonScreenRatio: +(MOON_RADIUS / 2.05).toFixed(4),
+      displayExaggeration: +(MOON_RADIUS / (2.05 * MOON_RADIUS_KM / 5180)).toFixed(2),
+      moonScreen: { x: +ms.x.toFixed(1), y: +ms.y.toFixed(1), r: +(this.layout.r * (MOON_RADIUS / 2.05)).toFixed(2) },
+      moonGeometry: this.moon.geometry?.type || null,
+      moonVertices: this.moon.geometry?.attributes?.position?.count || 0,
+      moonShader: this.moon.material?.type === 'ShaderMaterial',
+      orbitRing: !!this.moonOrbit,
+      trail: !!this.moonTrail,
+      orbitRadiusRp: MOON_ORBIT_RP,
+      orbitRadiusKm: Math.round(MOON_ORBIT_RP * 5180),
+      orbitRadiusLocal: +MOON_ORBIT_R.toFixed(4),
+      moonDistanceLocal: +this.moonPivot.position.length().toFixed(4),
+      orbitMinMaxLocal: { min: +minR.toFixed(4), max: +maxR.toFixed(4) },
+      orbitCenter: { x: +this.layout.cx.toFixed(1), y: +this.layout.cy.toFixed(1) },
+      orbitScreen: { minX: +minX.toFixed(1), minY: +minY.toFixed(1), maxX: +maxX.toFixed(1), maxY: +maxY.toFixed(1) },
+      inclinationDeg: +incl.toFixed(1),
+      prograde: n.dot(spinAxis) > 0,
+      tidallyLocked: lockErr < 0.5,
+      tidalLockErrorDeg: +lockErr.toFixed(2),
+      eccentricity: 0,
+      planetDayHours: PLANET_DAY_H,
+      periodHours: +MOON_PERIOD_H.toFixed(3),
+      angularRatio: +(PLANET_DAY_H / MOON_PERIOD_H).toFixed(2),
+      orbitRate: +MOON_ORBIT_RATE.toFixed(4),
+      spinRate: +SPIN_AUTO.toFixed(3),
+      moonAngleRad: +this.moonAngle.toFixed(4),
+    };
+  }
+
   getViewMetrics() {
     const L = this.layout || { cx: 0, cy: 0, r: 0 };
     return {
@@ -432,13 +627,10 @@ export class TitlePlanet {
       if (Math.abs(this.spinInertia) < 0.0015) this.spinInertia = 0;
     }
     this.planet.rotation.y = this.spinAngle;
-    this.moonGroup.rotation.y += dt * 0.028 * this.moodNow.speed;
+    this._updateMoon(dt);
+    this.moonGlow.material.opacity = 0.22 + 0.06 * this.moodNow.star + 0.03 * Math.sin(this.time * 0.9 + 1.3);
     this.stars.rotation.y += dt * 0.0022;
     this.stars.material.opacity = 0.55 + 0.35 * this.moodNow.star;
-    this.arc.rotation.y += dt * 0.012;
-    const t = this.time * 0.14 * Math.max(0.4, this.moodNow.speed) + 0.7;
-    this.beacon.position.set(Math.cos(t) * 3.35, Math.sin(t) * 0.9 + 0.14, Math.sin(t) * 1.2 - 0.55);
-    this.beacon.material.opacity = 0.55 + 0.35 * Math.sin(this.time * 2.1);
     // 视差
     this.parallax.x += (this.parallax.tx - this.parallax.x) * Math.min(1, dt * 3.2);
     this.parallax.y += (this.parallax.ty - this.parallax.y) * Math.min(1, dt * 3.2);

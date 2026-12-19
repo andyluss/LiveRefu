@@ -13,7 +13,7 @@
 | 三条潮路可跑性（纯控制器） | `npm run routes` | **3 / 3 主路线可达、零落水**；不借藤兜底可达 |
 | 内容 / 文档 / 接线 | `npm run check` | **32 / 32 通过** |
 | 真实浏览器全流程 | `QA_SHOTS=1 npm run qa` | **58 / 58 通过**；0 console error / 0 运行时异常 |
-| 首页星球互动 + 图志原地换页（2026-12-19 增补） | `QA_SHOTS=1 npm run qa:title` | **44 / 44 通过**；0 console error / 0 运行时异常 |
+| 首页星球互动 + 图志原地换页 + 蜕月天文（2026-12-19 增补） | `QA_SHOTS=1 npm run qa:title` | **56 / 56 通过**（v1.0.2 起含蜕月 12 项）；0 console error / 0 运行时异常 |
 | 移动端布局（390×844） | `qa:title` + 手动 + `shot.mjs` | 无横向溢出；星球 194px 视半径可触摸拖转；图志纸页 / 潮讯 / 终幕 / 触屏提示可读可用 |
 | 语法 | `node --check`（全部 src / scripts / tests） | 全部通过 |
 
@@ -108,6 +108,9 @@ QA 中用于缩短耗时的跳点：`game.debugTeleport(...)` 把角色放到「
 | 15 | 想让画布可拖时，`.title-ui` 整屏拦截 pointer；文本区挡住星球左缘 | `.title-ui` 全屏 z3 默认 pointer-events:auto | `.title-ui{pointer-events:none}`；`.title-top`、`.title-hero button, a` 恢复 auto；`elementFromPoint(995,444)===canvas`、按钮中心可命中通过 |
 | 16 | 图志每点一次左侧卷章 / 人物 / 标签 / 翻页就整层 `render()`；弹层闪一下、入场动画重播、左侧列表滚回顶部 | `_onClick` 所有分支都 `this.render()`（`container.innerHTML = ...`） | 重构为 `_refresh()`：只更新 tab active / `#codex-list` / `#codex-side-count` / `#codex-content`；`#codex-list` 同栏保留 scrollTop、切栏回 0；focus 交给新 active 项；补 `aria-current` |
 | 17 | 词典搜索输入第一个字后输入框失焦，后续打字无效 | `_onInput` → `_renderContentOnly()` 重建整个正文，替换了 `<input>` | 搜索只刷新 `#glossary-count` 与 `#glossary-results`；输入框节点与焦点保持在 DOM 里（QA 覆盖连续输入 / 无结果） |
+| 18 | 蜕月是一个平白无阴影的纯色球 + 四枚 `CircleGeometry` 圆饼浮在球前（不随月面转、像贴纸），而且过亮 | 旧 `MeshBasicMaterial('#e9d2c5')` + 手贴 crater 贴片，贴着 +Z 朝向镜头；无光照 / 无月海 / 无晨昏线 | 48×32 球体 + 自定义月面 shader：月海、高地、3 档环形山脊、晨昏线、地球反照、临边辉光；光向与赤蕤共用 `uSunDir` |
+| 19 | 蜕月轨道不是绕赤蕤球心：`moonGroup.rotation.y` 让月亮在 y=1.35 的水平圆上转（悬在球心上方），且与赤蕤 17.8° 轴倾、自转方向无关；另有一条不闭合、非圆的「信路弧」和一颗沿线信标，让人误以为那是月轨 | 旧 `MOON_POS=(2.35,1.35,.95)` 是常数偏移；`arcPts` 是任意 sin/cos 曲线；`beacon` 沿 t 的 0.14×0.62 参数游走 | 轨道改为 `p(u)=a(e1·cos u+e2·sin u)`，过球心、e≈0、顺行（n·自转轴>0）、i=27.1°、a=1.75 R⊕；按开普勒 T=3.31h 与 23.7h 自转共时间压缩（ω比 7.16）；删除旧 `arc`/`beacon`，改为真轨道线环 + 顺行拖尾；月亮每帧 `quaternion=+Z→球心` 实现潮汐锁定 |
+| 20 | 蜕月尺寸与赤蕤比例失真（240 km / 5,180 km 应约 4.6%，旧屏幕半径约 39px ≈ 13%）；自转 / 公转相对速度没有物理对应 | 旧 `SphereGeometry(0.28)` 占星球半径 2.05 的 13.7% | 半径按 240/5180 严格比（物理 0.0463；月面 detail 取 1.7× 显示 → 22.8px）；地球时 23.7h : 3.31h 的角速度比 7.16 在画面统一时间压缩下保持；`getViewMetrics` / `getMoonMetrics` 供独立 QA 复算 |
 
 ## 6. 方法与边界
 
@@ -133,7 +136,7 @@ npm run playtest
 npm run routes
 npm run check
 QA_SHOTS=1 npm run qa            # 需先启动服务；会写 screenshots/qa-*.png
-QA_SHOTS=1 npm run qa:title      # 首页星球互动 / 图志原地换页专项（44 项）
+QA_SHOTS=1 npm run qa:title      # 首页星球互动 / 图志原地换页 / 蜕月天文专项（56 项）
 ```
 
 （QA 会清空浏览器测试 profile 的 localStorage 回到首访态；不影响你日常浏览器里的存档。）
@@ -151,3 +154,20 @@ QA_SHOTS=1 npm run qa:title      # 首页星球互动 / 图志原地换页专项
 - 手机 390×844：视半径 **194px（23.0% 屏高）**；无横向溢出；星球中心命中画布；页脚「按住左右拖动…」可见；触摸拖 56px → +0.66 rad；打开图志切栏 / 潮图 → 节点同一、正文 `main 388/390` 不撑破；手机标题新构图已归档为 `19-mobile-title.png`；`qa-codex-mobile.png` 为专项过程证据，不另占正式 23 张截图编号。
 
 视觉复核：`screenshots/01-title.png`（新构图，蜕月可见、标题字与星球有净空）、`19-mobile-title.png`（新手机构图）、`15-ending-confluence.png`、`16-ending-lower.png`、`17-ending-gallery.png`（终幕背景的星球也同步缩小）。
+
+
+## 10. 增补验收：蜕月模型 / 轨道天文（2026-12-19 19:41 · v1.0.2）
+
+改动：`src/ui/planet.js`（月面 shader、潮汐锁定、开普勒轨道、轨道线环 + 拖尾、`getMoonMetrics`、自转 / 公转统一时间压缩、`planetTilt` 17.8°）；`src/content/codex.js`、`docs/world-bible.md`、`docs/canon-brief.md` 补轨道事实；`scripts/qa-title.mjs` 加 12 项（44 → 56）。旧版 `moonGroup` / `MOON_POS` / crater `CircleGeometry` / `arc` / `beacon` 全部删除。
+
+**`npm run qa:title`：56 / 56 通过；0 console error / 0 运行时异常。** 蜕月相关断言与实测：
+
+- 半径：`moonRadiusKm=240`，物理半径比 240/5180 = **0.0463**；屏幕视半径 **22.85px**（旧 39px 的 59%；月面可读性 1.7× 显示放大，`displayExaggeration=1.7`）。
+- 模型：`SphereGeometry` 48×32、1617 顶点、`ShaderMaterial`（月海 / 高地 / 环形山脊 / 晨昏线 / 地球反照）；有 `orbitRing` 与 `trail`。
+- 轨道几何：`orbitCenter = (995, 443.9)` = 赤蕤球心；`moonDistanceLocal = 3.5875 = orbitRadiusLocal`（全程不变）；`orbitMinMaxLocal min=max=3.5875`（圆，e=0）；`a = 1.75 R⊕ = 9,065 km`。
+- 方向与倾角：`prograde=true`（n·自转轴 >0）；相对赤道面 **27.1°**；赤蕤轴倾 17.8°（`planetTilt.rotation.z=-17.8°`），`planet.rotation.y` 不再带 z 轴倾角。
+- 开普勒：QA 用 G、M=0.52 M⊕、a=9,065 km 独立算 **3.309h**，页面 `periodHours=3.309`；`angularRatio=7.16`（23.7h/3.31h）；`orbitRate=0.2149 rad/s`、`spinRate=0.03 rad/s`（同一时间压缩）。0.9s 实测相位 Δu=0.193 rad，月面屏幕坐标确实在轨道上移动。
+- 潮汐锁定：月面 +Z 与“指向赤蕤球心”夹角误差 **0.00°**（已转为 quaternion，不再有独立朝向）。
+- 构图：整条轨道屏幕范围 `x 592.1–1403.1 / y 124.5–843.7`，在 1440×900 内、不压顶栏（顶栏底约 64）；初始相位 π/2，月面在右上 / 左上区域；会自然经过星球前方与后方（深度遮挡）。
+- 视觉复核：月面 crop（800×600 局部）可见灰青月海、亮环形山与晨昏线；`01-title.png`、`19-mobile-title.png`、`15–17` 终幕已按新模型重拍。
+- 文档口径：世界志 / 图志 / canon brief 已写入同一组数字（240km、9,065km、1.75 R⊕、3.31h、27°、潮汐锁定）。

@@ -88,6 +88,25 @@ async function main() {
   ok(geo.textRight < m0.cx - m0.r - 8, '标题字与星球不再重叠', `logo text right ${geo.textRight} < planet left ${(m0.cx - m0.r).toFixed(1)}`);
   ok(geo.hit === 'title-canvas', '星球圆盘中心可命中画布（UI 不再挡住拖拽）');
   ok(geo.btnHit, '「启程」按钮仍可命中（按钮区 pointer-events:auto）');
+
+
+  console.log('\n[一·蜕月] 模型 / 半径 / 轨道天文 / 潮汐锁定');
+  const mo0 = await ev('window.__CHIRUI__.app.planet.getMoonMetrics()');
+  ok(mo0.moonRadiusKm === 240 && Math.abs(mo0.moonRadiusRatio - 240 / 5180) < 0.0003, '半径 240 km 对赤蕤 5,180 km 的真实比例', `${mo0.moonRadiusRatio} (物理)`);
+  ok(mo0.moonScreen.r >= 20 && mo0.moonScreen.r <= 26 && mo0.displayExaggeration === 1.7, '屏幕半径 22.8px（旧 39px 的 59%），月面细节取 1.7× 可读放大', `r=${mo0.moonScreen.r}, ×${mo0.displayExaggeration}`);
+  ok(mo0.moonShader && mo0.moonGeometry === 'SphereGeometry' && mo0.moonVertices > 1000, '月面：48×32 球体 + 自定义 shader（月海 / 高地 / 环形山 / 晨昏线）', `${mo0.moonGeometry} · ${mo0.moonVertices} verts`);
+  ok(mo0.orbitRing && mo0.trail, '蜕月有轨道线环与公转拖尾');
+  ok(Math.abs(mo0.orbitCenter.x - m0.cx) < 0.2 && Math.abs(mo0.orbitCenter.y - m0.cy) < 0.2, '轨道中心 = 赤蕤球心（不再悬空偏移）', JSON.stringify(mo0.orbitCenter));
+  ok(Math.abs(mo0.moonDistanceLocal - mo0.orbitRadiusLocal) < 0.001 && Math.abs(mo0.orbitMinMaxLocal.max - mo0.orbitMinMaxLocal.min) < 0.001, '近圆轨道：全程距球心恒为 1.75 R⊕（e≈0）', `r=${mo0.orbitRadiusLocal}`);
+  ok(mo0.prograde && mo0.inclinationDeg >= 26 && mo0.inclinationDeg <= 28.5, '顺行 + 相对赤道面倾角约 27°（斜倾近圆）', `i=${mo0.inclinationDeg}°, prograde=${mo0.prograde}`);
+  const kepH = 2 * Math.PI * Math.sqrt((mo0.orbitRadiusKm * 1000) ** 3 / (6.6743e-11 * 0.52 * 5.9722e24)) / 3600;
+  ok(Math.abs(kepH - mo0.periodHours) < 0.01 && mo0.periodHours >= 3.25 && mo0.periodHours <= 3.4, '开普勒第三定律：a=9,065 km → T≈3.31 h', `QA 独立算 ${kepH.toFixed(3)}h / 页面 ${mo0.periodHours}h`);
+  ok(Math.abs(mo0.angularRatio - 7.16) < 0.05 && Math.abs(mo0.orbitRate - 0.2149) < 0.02, '公转:自转角速度比 7.16 与 23.7h:3.31h 一致（统一时间压缩）', `ratio ${mo0.angularRatio}, ω=${mo0.orbitRate}`);
+  ok(mo0.tidallyLocked && mo0.tidalLockErrorDeg < 0.5, '潮汐锁定：月面正面始终朝向赤蕤（误差 0°）', `err ${mo0.tidalLockErrorDeg}°`);
+  ok(mo0.orbitScreen.minX > 580 && mo0.orbitScreen.maxX < 1420 && mo0.orbitScreen.minY > 70 && mo0.orbitScreen.maxY < 860, '整条轨道留在画面内（不压顶栏、不出屏）', JSON.stringify(mo0.orbitScreen));
+  await shot('qa-title-desktop.png');
+  const mmv = await ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)); const p=window.__CHIRUI__.app.planet; const a=p.getMoonMetrics(); await w(900); const b=p.getMoonMetrics(); return {a:a.moonAngleRad,b:b.moonAngleRad, ax:a.moonScreen.x,ay:a.moonScreen.y,bx:b.moonScreen.x,by:b.moonScreen.y};})()`);
+  ok(mmv.b > mmv.a + 0.15 && mmv.b < mmv.a + 0.26 && (Math.abs(mmv.bx - mmv.ax) + Math.abs(mmv.by - mmv.ay)) > 5, '0.9s 内公转相位前进 ≈0.19 rad，月亮在轨道上移动', `Δu ${(mmv.b - mmv.a).toFixed(3)} rad · (${mmv.ax},${mmv.ay}) → (${mmv.bx},${mmv.by})`);
   const hover = await ev(`(async()=>{window.dispatchEvent(new PointerEvent('pointermove',{clientX:${m0.cx},clientY:${m0.cy},pointerType:'mouse',bubbles:true})); await new Promise(r=>setTimeout(r,60)); const c=document.querySelector('#title-canvas'); return {grab:c.classList.contains('is-grabbable'), cursor:getComputedStyle(c).cursor};})()`);
   ok(hover.grab && hover.cursor === 'grab', '悬停星球 → grab 光标', hover.cursor);
   const drag = await ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)); const p=window.__CHIRUI__.app.planet; const c=document.querySelector('#title-canvas'); const ev=(t,x,y,ex={})=>c.dispatchEvent(new PointerEvent(t,Object.assign({clientX:x,clientY:y,pointerId:17,pointerType:'mouse',button:0,buttons:1,bubbles:true,cancelable:true},ex))); const a=p.getViewMetrics(); ev('pointerdown',${m0.cx},${m0.cy}); const down=p.getViewMetrics(); const downCls=c.className; for(let i=1;i<=5;i++){ev('pointermove',${m0.cx}+i*24,${m0.cy}); await w(16);} const mid=p.getViewMetrics(); ev('pointerup',${m0.cx}+120,${m0.cy},{buttons:0}); const up=p.getViewMetrics(); await w(600); const after=p.getViewMetrics(); return {a:a.spin,down:{spin:down.spin,dragging:down.dragging,cls:downCls}, mid:{spin:mid.spin,dragging:mid.dragging}, up:{spin:up.spin,dragging:up.dragging,inertia:up.inertia}, after:{spin:after.spin,inertia:after.inertia}, focus:document.activeElement===c};})()`);
@@ -96,7 +115,6 @@ async function main() {
   ok(!drag.up.dragging && drag.up.inertia > 0.4, '松手 → 拖动结束并留下惯性', `inertia ${drag.up.inertia}`);
   ok(drag.after.spin > drag.up.spin + 0.15, '松手后仍顺势转动（惯性）', `+${(drag.after.spin - drag.up.spin).toFixed(2)} rad / 0.6s`);
   ok(drag.focus, '拖动后画布获得焦点（方向键可继续转）');
-  await shot('qa-title-desktop.png');
   await sleep(1800);
   const settled = await ev('window.__CHIRUI__.app.planet.getViewMetrics()');
   ok(Math.abs(settled.inertia) < 0.8 && settled.spin > drag.after.spin, '惯性衰减、自动自转继续', `inertia ${settled.inertia}, spin ${settled.spin}`);

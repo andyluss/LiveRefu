@@ -2,6 +2,24 @@
 
 本项目位于 `lab/worlds/chirui/`，按 `lab/` 实验区约定维护独立版本记录；不写入根 CHANGELOG。
 
+## [1.0.2] - 2026-12-19 19:43 · 蜕月：月面重做 / 顺行斜倾圆轨道
+
+### 新增
+
+- **蜕月月面重做**：48×32 球体（1617 顶点）+ 自定义 `ShaderMaterial`：月海（低反照玄武岩）、高地、三档 `ridge()` 环形山脊、与赤蕤同向的 `uSunDir` 暖白日光、晨昏线、青绿地球反照（earthshine）、临边辉光。旧版 `MeshBasicMaterial` 白球 + 4 枚 `CircleGeometry` 贴片全部删除；月晕缩至 0.62 / 0.26。
+- **半径 / display scale**：物理半径 240 km : 赤蕤 5,180 km = **0.0463**（`MOON_RADIUS=2.05×240/5180`）；为月面细节可读，屏幕显示 ×1.7 → 视半径 **22.85px**（旧 39px 的 59%）。`getMoonMetrics()` 分开记 `moonRadiusRatio` 与 `displayExaggeration`。
+- **轨道纠正**：`p(u)=a(e1·cos u+e2·sin u)`，中心为赤蕤球心、`e≈0`、顺行（轨道法线与自转轴同向）、相对赤道面倾角 **27.1°**、半长轴 **1.75 R⊕ = 9,065 km**；由开普勒第三定律得 **T=3.309h**。赤蕤轴倾改用独立 `planetTilt` 组，真实 17.8°，`planet.rotation.y` 只负责沿轴自转；删除旧 `moonGroup` 偏心 Y 轴转动、任意 `arc`「信路弧」与 `beacon` 信标。
+- **时间比例**：自转 `SPIN_AUTO` 0.075 → 0.03 rad/s；公转 `MOON_ORBIT_RATE = SPIN_AUTO × 23.7h / 3.309h = 0.2149 rad/s`，两者共用时间压缩（角速度比 7.16；画面约 29s 一周），不改变交互拖拽 / 惯性速率。
+- **潮汐锁定**：`moon.quaternion` 每帧把月面 +Z 指向赤蕤球心（`tidalLockErrorDeg=0.00°`），同一面永远朝内。
+- **轨道显示**：与真实轨道共面的 192 段线环（opacity 0.20，depth-test，会被星球遮挡）+ 28 点 / 0.62 rad 的顺行渐隐拖尾；月亮会自然经过星球前方与后方。整条轨道留在 1440×900 画面内（x 592–1403 / y 125–844），不压顶栏。
+- **`getMoonMetrics()` + QA**：`qa-title.mjs` 新增 12 项（44 → **56**）：物理半径比、显示尺寸、shader/顶点数、线环与拖尾、轨道中心=球心、圆度、顺行与 27.1° 倾角、QA 独立用 G/M 复算开普勒周期 3.309h、角速度比 7.16、潮汐锁定 0°、轨道包围盒、0.9s 相位 Δ0.193 rad。
+- **设定同步**：世界志 / 图志 / canon brief 写入同组数字：240 km、9,065 km、1.75 R⊕、3.31 h、倾角约 27°、潮汐锁定。
+
+### 验证
+
+- `npm run qa:title` **56 / 56**（0 console error / 0 异常）；`npm run qa` 58 / 58；`npm test` 10 / 10；`npm run playtest` 7 / 7；`npm run routes` 3 / 3；`npm run check` 32 / 32。
+- 重拍 `01-title.png`、`19-mobile-title.png`、`15-ending-confluence.png`、`16-ending-lower.png`、`17-ending-gallery.png`（月面 / 轨道进入标题与终幕背景）。
+
 ## [1.0.1] - 2026-12-19 19:31 · 可拖动的首页星球 / 图志原地换页
 
 ### 新增
