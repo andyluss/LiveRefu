@@ -200,6 +200,7 @@ node scripts/playtest.mjs   # 自动试玩：7 结局可达性 + 7 支策略分�
 ### 3D：不止是背景板
 
 - **标题页：轨道视角的晞壤**。程序化着色器星球：约 30% 深青盐海、70% 赭橙/赤陶/奶油盐地，薄云涡旋、大气辉光、晨昏线、盐月与小铃月、轨道弧与星点；左侧为标题留出暗区。真 WebGL2；不支持时自动降级为 2D 橙色星球海报。
+- **首页不闪**：HTML 内联暗底 + `meta color-scheme` 先压住白闪；`assets/planet-poster.webp`（由本作 `planet.js` 的 bare 首帧渲染导出的 84KB 海报）按同一套 `computeLayout` 参数对齐作预渲染；`planet.js` 首帧 ready 后真实星球 **0.9s 淡入**盖住海报；`resize()` / 自适应降质后立即补渲染一帧，不留空画布；2D fallback 同样等首帧再淡入。刷新时「旧画面 → 海报 → 真实星球」亮度连续、无跳变（CDP 逐帧采样 199 帧 0 次亮度跳变）。
 - **首页星球可互动**（2026-12-19 新增）：鼠标或手指按住星球**左右拖动**，地表跟着手转，松手带惯性、慢慢回到原来的缓缓自转；**轻点一下**会得到一个很小的前向推力。悬停显示 `grab` 光标，桌面右栏与移动端各有一行「按住星球 · 轻轻转一转」提示。**自转倾角保持不变**：只改 `uSpin` / 云层相位，`planetFrame()` 的 `rotZ(-0.32)` / `rotX(0.10)` 与相机、网格姿态一律不动；也没有为此加缩放或倾斜交互。`prefers-reduced-motion` 下仍可手动拖、但不会自动转或惯性；WebGL fallback 时提示自动隐藏。
 - **主屏：盐垭城**。一座程序化低多边形橙色小城：滴井院与听风檐、晒场盐池/盐仓/风车、铃栈市集与灯所、北哨岩台/望风塔/界碑、心塔与共感席、栖沙小院；以及灯绒树、晾晒架、经幡、夜灯串、猫耳绒裔居民、驮砂兽、烟、微光与尘。可**拖拽环绕、滚轮缩放**；六个地点各有运镜；全景有六枚可点击地标。点击人物或街坊页可看人物志。
 - **十二旬有各自的天气与光影**：初霜暮色 → 金霞灯市 → 北风盐尘 → 长昼白热 → **双月同辉的长夜节** → **盐尘暴** → 盐雨 → 熄灯夜 → 潮生祭鱼白。大气平滑过渡，有真实的星、双月、雾、尘、雨和灯；结局还会按情绪气质切换天光（共潮→晨光，相拥过冬→双月，盐风裂境→沙暴……）。
@@ -280,7 +281,9 @@ lab/worlds/xirang/
 │   │   ├── planet.js          # 标题页轨道星球（可拖动互动；独立 stage；WebGL + 2D fallback）
 │   │   └── town/              # 盐垭城：util / world(天时·地形·天空) / city / figures / index
 │   └── audio/soundscape.js    # 程序化 WebAudio 声景（7 方法 API）
-├── assets/favicon.svg
+├── assets/
+│   ├── favicon.svg
+│   └── planet-poster.webp   # 自渲染的首帧海报（84KB，仅首屏占位）
 ├── tests/
 │   ├── index.js               # node --test tests/ 的入口
 │   ├── sim.test.mjs           # 63 tests：引擎、安全性、平衡阈值、七结局、内容一致性
@@ -314,7 +317,7 @@ content/* (纯数据)  ──►  sim/engine + sim/ending  ──►  state (纯
 - **内容与逻辑解耦**：改文案、加事件、加人物、改城市标签不需改引擎；改阈值只需动 `ending.js` + 同步文档与测试期望。
 - **单向可重放**：`state` 纯 JSON、无 `Math.random`、无 `Date.now`；`hydrateRun` 可拒绝损坏/版本不符/不变量破坏的存档；`tests/sim.test.mjs` 有确定性、深冻结、损坏存档、夜账守恒等断言。
 - **UI 安全**：所有用户可见内容经过 `esc()`；无 `innerHTML` 注入路径来自用户输入；无外部链接/脚本/追踪。
-- **资源全部本地**：唯一第三方代码是 vendored Three.js r187（MIT）；无图片、无字体、无音频文件、无 CDN。
+- **资源全部本地**：唯一第三方代码是 vendored Three.js r187（MIT）；无外部图片/字体/音频文件、无 CDN。唯一自产位图 `assets/planet-poster.webp` 由本作 `planet.js` 的 bare 首帧渲染导出（84KB，只做首屏占位）。
 
 ### 想改什么，去哪里改
 
@@ -343,9 +346,10 @@ content/* (纯数据)  ──►  sim/engine + sim/ending  ──►  state (纯
 | --- | --- | --- |
 | 模拟/内容单元测试 | `npm test`（`node --test tests/`） | **63 pass / 0 fail**，11 suites，~0.7s |
 | 自动试玩 | `node scripts/playtest.mjs` | **7/7 结局可达**；7 支主题策略 + random 160 seeds；seed 确定性可复现 |
-| 内容健康检查 | `npm run check` | 15 项全过（12 旬事 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互、图志原地切章、首页星球倾角守卫） |
+| 内容健康检查 | `npm run check` | 16 项全过（12 旬事 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互、图志原地切章、首页星球倾角、首屏淡入守卫） |
 | 弹层真实点击回归 | `node tests/manual/interaction-smoke.mjs`（需先启动服务） | **PASS**：用 CDP 派发真实鼠标事件走标题→序章→旬事→余波→行动→人物志→图志→玩法→声音/主题→地标 Pin；全部命中并断言通过，0 errors（另有 390×844 真实触摸验收） |
 | 图志切章无闪屏 | 同上脚本 + CDP 动画采样 | **PASS**：切章时 `.codex-shell` / `.codex-backdrop` 不重建、`animationstart` = 0、shell opacity 45 帧恒为 1；标题 / active / aria-current / 焦点 / scrollTop 正确；pager 上一章下一章同样原地更新 |
+| 首屏 / 刷新无闪动 | CDP screencast 逐帧亮度采样（1440×900） | **PASS**：刷新 199 帧内 0 次亮度跳变（行星区域连续 86–87，无黑/白帧）；初始加载仅浏览器 about:blank 白帧 → 直接进入海报（无黑底、无 pop）；海报与真实星球构图逐项对齐（1440 尺寸 / 移动端 `-404.3,127.5` 位置）；`resize()` 立即补帧；2D fallback 首帧后同样淡入、提示隐藏；0 errors |
 | 首页星球互动 | 同上脚本 + CDP 鼠标/触摸采样 | **PASS**：向右拖 110–120px → 自转相位约 −0.9~−1.0 rad；向左拖 90px → +0.80 rad；松手惯性衰减后回到 **0.0105 rad/s** 缓缓自转；轻点 → 约 +0.85 rad/s 小推力；悬停 `grab`；390×844 触摸拖 70px → −0.90 rad、scrollY=0；只改 `uSpin`/`cloudSpin`，`planetFrame` 倾角 −0.32 / 0.10 不变；0 errors |
 | 完整浏览器流程（桌面 1440×900） | Headless Chrome CDP 驱动真实点击 | 标题→序章→12 旬×（事件→选项→余波→双行动→回音/书信→夜账）→共潮结局；**0 console errors / 0 page errors** |
 | 存档恢复 | 刷新 → 继续上回 | 旬首/行旅中/结局三种状态均可恢复；`hydrateRun` 拒绝损坏与不变量破坏 |

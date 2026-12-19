@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#110d0c">
+  <meta name="color-scheme" content="dark">
   <meta name="description" content="《晞壤 · 心潮》—— 余温星系第二行星上，一座橙色小城与十二旬的心潮。一个可玩的 3D 互动社会模拟。">
   <title>晞壤 · 心潮 — 余温星系 · 第二行星</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
@@ -16,13 +17,21 @@
       } catch (e) {}
     })();
   </script>
+  <style>
+    /* 关键首屏底色：等 CSS 到达前先铺暗场，避免刷新时白屏闪一下（标题页始终是电影暗场）。 */
+    html, body { background: #0b0c18; }
+  </style>
   <link rel="stylesheet" href="./src/styles.css">
+  <link rel="modulepreload" href="./src/main.js">
+  <link rel="modulepreload" href="./src/three/planet.js">
+  <link rel="preload" as="image" href="./assets/planet-poster.webp">
 </head>
 <body data-screen="title">
   <a class="skip-link" href="#app">跳到主要内容</a>
 
   <div id="app">
-    <!-- 标题：轨道星球 -->
+    <!-- 标题：轨道星球。第一层是 CSS 预渲染占位（首帧前不闪黑），WebGL 首帧就绪后由真实星球淡入覆盖。 -->
+    <div id="planet-poster" class="planet-poster" aria-hidden="true"></div>
     <canvas id="planet-canvas" class="stage-canvas planet-canvas" role="img" aria-label="橙色行星晞壤的轨道视图：赭橙大陆、深青盐海、薄云与两颗小卫星。按住并左右拖动可以转动星球，松手后它带一点惯性，再回到缓缓自转。"></canvas>
 
     <!-- 游戏 / 结局：盐垭城 -->
@@ -181,6 +190,30 @@
   <noscript>
     <div class="noscript">《晞壤 · 心潮》需要启用 JavaScript 才能进入盐垭。请在你的浏览器中允许本页脚本后刷新。</div>
   </noscript>
+  <script>
+    // 首屏星球预渲染：用与 planet.js computeLayout 相同的构图公式定位 CSS 占位星球。
+    // 它在 WebGL 首帧到达前就承担「暖橙星球」的亮度与轮廓；真实星球随后淡入盖住它，
+    // 避免刷新时出现「旧画面 → 黑底 → 星球」的两次闪动。
+    (function () {
+      var el = document.getElementById('planet-poster');
+      if (!el) return;
+      function place() {
+        var w = window.innerWidth || 1, h = window.innerHeight || 1;
+        var t = Math.min(1, Math.max(0, (w / h - 0.72) / (1.4 - 0.72)));
+        t = t * t * (3 - 2 * t);
+        var cx = (0.52 + (0.67 - 0.52) * t) * w;
+        var cy = (0.50 + (0.52 - 0.50) * t) * h;
+        var rH = 0.255 + (0.38 - 0.255) * t;
+        // 海报原图 1440×900：星球中心 (964.8, 468)、半径 342。按 rH 比例缩放后，
+        // 用 background-position 把海报星球中心对齐到 computeLayout 的 (cx, cy)。
+        var s = (rH * h) / 342;
+        el.style.backgroundSize = (1440 * s) + 'px ' + (900 * s) + 'px';
+        el.style.backgroundPosition = (cx - 964.8 * s) + 'px ' + (cy - 468 * s) + 'px';
+      }
+      place();
+      window.addEventListener('resize', place);
+    })();
+  </script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

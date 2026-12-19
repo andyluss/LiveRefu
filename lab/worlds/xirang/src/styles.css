@@ -97,10 +97,30 @@ i { font-style: normal; }
 
 /* ---------- 3D 层 ---------- */
 .stage-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-.planet-canvas { z-index: 0; opacity: 1; transition: opacity .85s var(--ease); background: #0b0c18; }
+/* 首屏：暖色暗场 + 本作自己渲染的首帧海报（assets/planet-poster.webp，1440×900）。
+   poster 与真实 planet stage 使用同一套构图参数对齐；首帧 ready 后真实星球淡入盖住它，
+   避免刷新时出现「旧画面 → 黑底 → 星球」的两次闪动。 */
+.planet-poster {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: url("../assets/planet-poster.webp");
+  background-repeat: no-repeat; background-size: 1440px 900px; background-position: 0 0;
+  opacity: 1; transition: opacity .5s var(--ease);
+}
+body:not([data-screen="title"]) .planet-poster {
+  opacity: 0; visibility: hidden; transition: opacity .3s var(--ease), visibility 0s .3s;
+}
+body[data-screen="title"] {
+  background:
+    radial-gradient(ellipse 44% 50% at 67% 52%, rgba(255, 182, 112, .30) 0%, rgba(201, 116, 63, .20) 28%, rgba(112, 65, 46, .14) 50%, rgba(11, 12, 24, 0) 72%),
+    radial-gradient(ellipse 80% 90% at 50% 38%, #1a1730 0%, #0b0c18 68%);
+}
+.planet-canvas { z-index: 0; opacity: 0; transition: opacity .9s var(--ease); background: transparent; }
+.planet-canvas.xirang-planet--ready { opacity: 1; }
 body.planet-interactive .planet-canvas { touch-action: none; }
 .planet-canvas.xirang-planet--grabbable { cursor: grab; }
 .planet-canvas.xirang-planet--dragging { cursor: grabbing; }
+.xirang-planet-fallback { opacity: 0; transition: opacity .9s var(--ease); }
+.xirang-planet-fallback.xirang-planet--ready { opacity: 1; }
 body:not([data-screen="title"]) .planet-canvas { opacity: 0; pointer-events: none; }
 .town-layer {
   position: fixed; inset: 0; z-index: 1; opacity: 0; pointer-events: none;

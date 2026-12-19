@@ -47,6 +47,15 @@ const planetSource = readFileSync(new URL('../src/three/planet.js', import.meta.
 const planetTiltHeld = /vec3 planetFrame\(vec3 n, float spin\) \{[\s\S]{0,160}?rotZ\(q, -0\.32\)[\s\S]{0,80}?rotX\(q, 0\.10\)/.test(planetSource);
 const planetDrag = /_beginSpinDrag\s*\(/.test(planetSource) && /pointerdown/.test(planetSource) && /SPIN_DRAG_GAIN/.test(planetSource);
 check(planetTiltHeld && planetDrag, '首页星球互动：拖动只改自转相位，planetFrame 倾角 -0.32 / 0.10 保持不变');
+// 交互回归守卫 4：首屏淡入契约（预渲染海报 + ready 淡入 + 尺寸变化立即补帧；防「刷新闪两下」）。
+const htmlSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const startupReveal = /\.planet-canvas\s*\{[^}]*opacity:\s*0;[^}]*transition:\s*opacity/s.test(css)
+  && /\.planet-canvas\.xirang-planet--ready\s*\{[^}]*opacity:\s*1/s.test(css)
+  && /\.planet-poster\s*\{[^}]*background-image:\s*url\("\.\.\/assets\/planet-poster\.webp"\)/s.test(css)
+  && htmlSource.includes('id="planet-poster"') && htmlSource.includes('assets/planet-poster.webp')
+  && /this\._updateMoons\(\);\s*\n\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*this\._renderNow\(\);\s*\n\s*\}/.test(planetSource)
+  && /this\._el\.classList\.add\('xirang-planet--ready'\)/.test(planetSource);
+check(startupReveal, '首屏淡入契约：预渲染海报 + planet ready 后淡入 + 尺寸变化立即补帧（防首屏闪动）');
 
 if (failed) { console.error(`\n${failed} 项检查未通过`); process.exit(1); }
 console.log('\n全部内容检查通过。先听，再答。');

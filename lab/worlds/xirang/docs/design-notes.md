@@ -132,6 +132,7 @@ actionsLeft:0 → settleTurn(state)
 - 行星：3D fbm + ridged noise + 域扭曲 + 屏幕空间 bump；海平面阈值让水占约 29.6%；深青墨绿盐海；赭橙/赤陶/奶油盐地；3 涡旋 + 纬向薄云；大气壳 + 暖边辉光；双月（盐月浅杏、铃月青灰）+ 轨道弧 + 尘埃；冷靛星云背景。左侧压暗留给标题。
 - 性能实测：1440×900 60fps、7 draw calls / 71,620 tris；DPR1.75 仍 60fps；移动端自动降采样；`WEBGL_lose_context` → 2D fallback 叠层；`?forceFallback=1` 可测；无 console 告警。
 - 2D fallback：重画软边盐海 + 盐壳 + 奶油盐地 + 云絮 + 亮月（不是空黑屏）。
+- **首屏（2026-12-19 修）**：`<head>` 先内联 `html,body{background:#0b0c18}` + `meta color-scheme=dark` 压住 CSS 到达前的白底；`#planet-poster` 铺一张由本作 `planet-bare-1440.png` 压出的 84KB WebP 首帧海报（与真实 stage 同一套 `computeLayout`：`cx/cy/rH` → 背景图 scale + position 精确对齐，1440×900 时 1:1，390×844 时 `backgroundSize 906×566`、`position -404.3,127.5`）；`planet.js` 往 canvas 加 `.xirang-planet--ready` 后，CSS 让 canvas `opacity 0 → 1` 用 0.9s 淡入，盖住海报。海报层在 `body:not([data-screen="title"])` 时隐藏；2D fallback 也在首帧后加 ready 并淡入。另有 `modulepreload` 缩短暗场时间、`resize()` 重建 buffer 后立即 `_renderNow()` 补帧。
 - **互动（2026-12-19 新增）**：按住星球左右拖动 → 只改 `uSpin`（自转相位）；拖动一个星球半径约 2.3 rad（`SPIN_DRAG_GAIN`），松手按最后速度给惯性并指数衰减（`SPIN_INERTIA_DAMP`），再回到 `SPIN_RATE = 0.0105 rad/s` 的缓缓自转；轻点 450ms 内、位移 <6px → +0.85 rad/s 轻推；云层相位 = `spinAngle + cloudDrift`，随星球一起转、仍保留轻微相对漂移。**倾角不变**：`planetFrame()` 的 `rotZ(-0.32)` → `rotX(0.10)` 一字未动；没有 mesh.rotation、没有缩放/倾斜交互。悬停只在星球圆盘内显示 `grab`/`grabbing`；桌面右栏 + 移动端各有「按住星球 · 轻轻转一转」提示（`body.planet-interactive` 时才显示）。`prefers-reduced-motion` 下不自动转/无惯性，但拖动仍逐帧 `_renderNow()` 可手动转；WebGL fallback 不提供拖动，提示自动隐藏。
 
 **城镇： `src/three/town/`**
@@ -167,7 +168,7 @@ $ npm test
 ℹ tests 63  ℹ suites 11  ℹ pass 63  ℹ fail 0  ℹ duration_ms 693.46
 
 $ node scripts/check-content.mjs
-15 项内容检查全部通过（12 事件 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互、图志原地切章与首页星球倾角守卫）
+16 项内容检查全部通过（12 事件 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互、图志原地切章、首页星球倾角与首屏淡入守卫）
 
 $ node scripts/playtest.mjs
 ENDING_PATHS 7/7 ok（真实 12 旬序列）
@@ -270,7 +271,7 @@ $ # tests/manual/audio.html?selftest=1（Chrome headless + autoplay flag）
   - 重复点击当前章节直接忽略；正文底部的「上一章 / 下一章」pager 也走同一原地路径，并把焦点交回当前章节按钮（键盘/读屏不丢位）；全量 `renderModal()` 只作为找不到 shell 时的回退。
 - **验证**（真实鼠标 + `requestAnimationFrame` 采样）：
   - 打开图志 → 点「盐垭六处」→ 点「边界」→ 再点当前「边界」→ 点底部「下一章」：`.codex-shell` / `.codex-backdrop` 引用始终不变；`animationstart` 监听计数 = **0**；shell 的 `opacity` 连续 45 帧恒为 **1**；标题 / active / aria-current / 焦点 / `scrollTop=0` 全部正确；0 console errors。
-  - `tests/manual/interaction-smoke.mjs` 已加入 `sameShell` / `sameBackdrop` / `anims.length===0` / active / focus 断言；`scripts/check-content.mjs` 加入「图志切章原地更新」静态守卫；`npm run check` 15 项全过。
+  - `tests/manual/interaction-smoke.mjs` 已加入 `sameShell` / `sameBackdrop` / `anims.length===0` / active / focus 断言；`scripts/check-content.mjs` 加入「图志切章原地更新」静态守卫；`npm run check` 16 项全过。
 - **教训**：验证「切页」不能只看内容最终是否出现，要断言容器是否被重建、动画是否重播；真实动画/闪烁类回归用 `animationstart` + RAF 采样最可靠。
 
 ### 5.6 首页星球改为互动式（2026-12-19 新增）
@@ -286,10 +287,30 @@ $ # tests/manual/audio.html?selftest=1（Chrome headless + autoplay flag）
   - 1440×900（真实鼠标 + CDP）：中心 `[965,468]`、半径 `342px`；初始 spin 4.9385；自动旋转 Δ **0.0105 rad/s**；右拖 120px 后 3.9666（Δ−0.990，含惯性），inertia −1.41；松手 6s 后 inertia=0、恢复 Δ **0.0105 rad/s**；左拖 90px Δ +0.796；轻点 inertia 0.673 → 0.6s 内 +0.26 rad；在圆盘外拖（120,820→260,820）只增加 0.0056（自动漂移量）；悬停 cursor `grab`，移出 class 复原；拖动后「进入盐垭」仍可点；0 console errors / 0 warnings。
   - 390×844 真实触摸：中心 `[203,422]`、半径 `215px`；触摸拖 70px → Δ−0.90，inertia −0.893；`window.scrollY=0`；提示在标题内、无横向溢出（scrollWidth=390）；拖动后触摸「进入盐垭」→ 序章正常；0 errors。截图：`.tmp/planet-mobile-before/after`（验收用，未入库）。
   - `node tests/manual/planet-shoot.mjs`（full：desktop / dpr175 / bare / mobile / mobile@2x / fallback / reduced / lifecycle / contextlost）：全部通过，60fps、7 draw calls、0 errors/warnings；`planet-check` ALL PASS（水 29.6%、可见 26.6%、互动 token、倾角守卫）。
-  - `tests/manual/interaction-smoke.mjs` 已内置星球拖动/惯性/轻点断言；`npm run check` 15 项全过；`npm test` 63 pass。
+  - `tests/manual/interaction-smoke.mjs` 已内置星球拖动/惯性/轻点断言；`npm run check` 16 项全过；`npm test` 63 pass。
 - **已知取舍**：不做滚轮缩放/多点手势/点击地标；拖出后松手会让初始大陆相位改变（可再拖回或等自转）；这是「可玩的小互动」，不抢标题页主 CTA。
 
-### 5.7 审过的视觉与文案问题（已修）
+### 5.7 用户反馈回归：刷新首页星球「闪两下」（2026-12-19 已修）
+
+- **现象**：用户反馈刚进首页或刷新首页后，星球大概闪动两次。
+- **定位**：用 Chrome Headless + CDP `Page.startScreencast` 逐帧录制首屏 / 刷新（960×600 JPEG，逐帧算行星区域平均亮度 + 帧间差），复现到两段硬切：
+  1. **加载**：`white(255) → 暗底(15–30) → 星球弹出(86)`，中间暗底约 90–150ms；首次加载还会先被 about:blank 白帧闪一下。
+  2. **刷新**：旧星球(86) → 新文档暗底(32) → 0.1s 后星球突然出现(86)；若在真实设备上发生自适应降质，每次 `resize()` 重建 drawing buffer 后要等下一帧才重绘，可能出现空画布帧（最多两次降质 → 「大概两次闪动」）。
+  3. 也检查并排除：`frameMs` 30s 均值未触发降质（60fps、down=0）；`resize()` / DPR 变化后重画无空白；`ResizeObserver` 初始回调无二次改尺寸；`spinAngle` 首帧无跳变；hover / pointer 监听不触发重绘。
+- **修复**：
+  - **预渲染海报**：把本作 `planet-bare-1440.png`（干净的首帧渲染）压成 `assets/planet-poster.webp`（84KB）；`#planet-poster` 放在 canvas 下层，内联脚本按 `computeLayout` 同一公式（`t → cx,cy,rH`）设置 `backgroundSize/Position` 精确对齐；`planet.js` 首帧 ready 加 `.xirang-planet--ready`，canvas CSS `opacity:0` → `1`、`transition: opacity .9s` 淡入盖住海报；`modulepreload` main.js / planet.js、`preload` 海报图，缩短暗场。海报只在 `[data-screen="title"]` 显示，进游戏后 `visibility:hidden`。
+  - **无白闪**：`<head>` 内联 `html, body { background: #0b0c18 }` + `<meta name="color-scheme" content="dark">`，CSS 到达前不再白屏；`body[data-screen="title"]` 保留暖色暗场 + 径向柔光（海报未加载时的兜底）。
+  - **不留空 buffer**：`resize()` 末尾无论是否 running 都 `_renderNow()`（原先只在 reduced / 非 running 时渲染；降质 / 缩放重建 buffer 后要等下一 RAF，可能露黑）；2D fallback 也在首帧后加 ready 并淡入；`xirang-planet-fallback` 叠层同样有 0.9s opacity 过渡。
+  - **不改变画面本身**：构图 `computeLayout`、倾角常量、水陆比、尺寸、相机、自转相位均未动；海报是同一渲染的真实首帧，淡入后完全被 canvas 盖住。
+- **验证**（CDP screencast，1440×900）：
+  - **刷新**：199 帧内行星区域亮度恒定 86–87，**0 次 >8 的亮度跳变**；旧星球 → 海报 → 真实星球连续（之前 86→32→86，两次跳变）。
+  - **初始加载**：白帧（浏览器 about:blank，不可控）后直接海报（86）；0 次后续跳变；无暗底。
+  - **海报对齐**：1440×900 `backgroundSize 1440×900 / pos ~0,0`；390×844 `906.19×566.37 / -404.35,127.49`，与 `computeLayout` 的 (202.8, 422, r215.2) 一致。
+  - **2D fallback**（注入 webgl getContext → null）：canvas 有 `ready + fallback`、opacity 1；`body.planet-fallback`、`planet-interactive` 不出现、提示隐藏、aria-label 回退；0 errors。
+  - 其他：`planet-shoot` 全套、`planet-check`、`interaction-smoke`、`npm test`（63）、`npm run check`（16）全过；`node --check` 通过。
+- **守卫**：`scripts/check-content.mjs` 第 16 项检查「首屏淡入契约」：canvas 默认 opacity 0 / ready 后 1、`planet-poster` 引用 `assets/planet-poster.webp`、`resize()` 后立即 `_renderNow()`、fallback 加 ready；任一项删掉会被 `npm run check` 拦下。
+
+### 5.8 审过的视觉与文案问题（已修）
 
 - 标题页星球初版偏青绿/像地球 → 回到 29.6% 水、压暗盐海、去熔岩边、软云、深空；当前一眼橙色。
 - 主屏初版过橙单色、无天空 → 降相机俯角、加天空渐变、冷补光、双月、青绿屋顶/经幡；后把双月降低到可见天区，并在第 7 旬验证双月同辉。

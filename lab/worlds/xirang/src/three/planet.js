@@ -1325,7 +1325,9 @@ class PlanetGLStage {
     U.grad.value = Math.max(1, h * dpr);
     U.bump.value = 0.105;
     this._updateMoons();
-    if (this.reducedMotion || !this._running) this._renderNow();
+    // 尺寸 / DPR 变化会重建 drawing buffer（内容被清空）；立刻补一帧，避免等下一个 RAF
+    // 期间露出空画布（防缩放 / 自适应降质时的单帧空白）。
+    this._renderNow();
   }
 
   _updateMoons() {
@@ -2009,6 +2011,8 @@ class Planet2DStage {
     try {
       canvas.dataset.planetState = 'fallback';
       canvas.classList.add('xirang-planet--fallback');
+      // fallback 也遵守「首帧就绪后再淡入」的契约；若是叠层 canvas 同样加 class。
+      if (this._el) this._el.classList.add('xirang-planet--ready');
     } catch (e) {}
     if (typeof opts.onFallback === 'function') {
       try { opts.onFallback(error || new Error('fallback')); } catch (e) {}
@@ -2034,7 +2038,7 @@ class Planet2DStage {
     const ctx = this._ctx;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     paintFallback(ctx, w, h);
-    try { this._el.dataset.planetReady = '1'; } catch (e) {}
+    try { this._el.dataset.planetReady = '1'; this._el.classList.add('xirang-planet--ready'); } catch (e) {}
   }
 
   setActive(active) { this.active = !!active; }
