@@ -1634,6 +1634,7 @@ a { color: inherit; }
 .journal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .journal-head .modal-title { margin-bottom: 3px; }
 .journal-head .modal-lede { margin-bottom: 10px; }
+.journal-actions { justify-content: space-between; }
 .journal-list { max-height: 49vh; overflow-y: auto; padding-right: 5px; display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
 .journal-entry { padding: 9px 11px; border-radius: 10px; background: rgba(255, 252, 244, 0.55); border: 1px solid rgba(107, 82, 43, 0.12); border-left: 3px solid rgba(152, 127, 82, 0.36); }
 .journal-entry--event { border-left-color: #c4934d; }

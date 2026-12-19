@@ -1,6 +1,6 @@
 # 《金稔纪 · 万穗长明》数值与平衡注记
 
-> 对应版本：1.0.3 ｜ 代码事实源：`src/sim/rules.js`、`src/sim/selectors.js`、`src/sim/engine.js`、`src/sim/market.js`、`src/sim/events.js`、`src/sim/ending.js`、`src/content/world.js`
+> 对应版本：1.0.4 ｜ 代码事实源：`src/sim/rules.js`、`src/sim/selectors.js`、`src/sim/engine.js`、`src/sim/market.js`、`src/sim/events.js`、`src/sim/ending.js`、`src/content/world.js`
 > 本文记录“为什么这样算”，以及九种年景的可复现路径。调数值时请同步本文与 `scripts/playtest.mjs`。
 
 ---

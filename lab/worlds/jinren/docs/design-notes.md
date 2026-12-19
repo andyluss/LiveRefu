@@ -1,6 +1,6 @@
 # 《金稔纪 · 万穗长明》设计注记与维护指南
 
-> 版本：1.0.3 ｜ 更新：2026-12-19 ｜ 位置：`lab/worlds/jinren/`（按 `lab/README.md` 实验区约定，不接入根 HUB / 根 CHANGELOG / 根 TODO）
+> 版本：1.0.4 ｜ 更新：2026-12-19 ｜ 位置：`lab/worlds/jinren/`（按 `lab/README.md` 实验区约定，不接入根 HUB / 根 CHANGELOG / 根 TODO）
 > 先读：[`README.md`](../README.md)、[`world-bible.md`](world-bible.md)、[`balance-notes.md`](balance-notes.md)。
 
 ---
@@ -175,7 +175,7 @@ lab/worlds/jinren/
 │   ├── qa-extras.mjs          # 标题图志/手册、声景、手记下载、刷新续玩、菜单
 │   ├── qa-tour.mjs            # 界面截图巡游
 │   ├── qa-codex.mjs           # 图志切章回归（v1.0.1）
-│   ├── qa-journal.mjs         # 图志→手记入口回归（v1.0.3）
+│   ├── qa-journal.mjs         # 图志→手记入口回归（v1.0.3/1.0.4）
 │   └── shot.mjs               # 通用单页截图
 ├── docs/                      # canon-brief / world-bible / balance-notes / design-notes / qa-report / build-contract
 ├── screenshots/               # 最终验收截图（01–28）
@@ -229,6 +229,7 @@ selectors（派生） ──►  main.js（控制器 / 事件委托 / 模态栈 
 - **v1.0.1**：图志左侧导航/页脚切章原先整层 `renderModal()` 重绘，`veil-in`/`paper-in` 重播，看起来闪屏且导航滚动归零；改为 `showCodexChapter()` 局部更新正文与 active / `aria-current`，保留弹层节点与导航滚动；页脚翻章后焦点交正文；并在 `renderModal` 用 `is-modal-refresh` 抑制同弹层内部更新重播入场动画（交易数量、菜单声景开关等）。`scripts/qa-codex.mjs` 32 项回归。
 - **v1.0.2**：首页星球旧 `Q_TILT = Rz(-0.30)·Rx(0.22)` 把北极右倾，与仰角 16° 的星环长轴同向 → 改为 `Rz(+15.5°)·Rx(asin(0.30/1.38))` 并与外轨道共用长轴；按 xirang 手感重做拖动方向/惯性/轻点轻推/失焦取消/星野视差；`planet-check` 63 项。
 - **v1.0.3**：云层漂移从 56% 降到 10%（修「非交互时云不跟星球转」）；标题页图志的手记入口原先无 `app.state` 时抛 TypeError 把图志留在原地 → 无 state 改说明、`openJournal` 守卫、`renderJournalModal(null)` 兜底；游戏内入口正常且关闭回原章节；`qa-journal` 19 项。
+- **v1.0.4**：手记弹层 `.journal-head` 右上「抄下这一年」与绝对定位 `.modal-close` 重叠 → 下载按钮移到底部 `.journal-actions`（与「合上手记」同一行，桌面两端 / 手机等宽）；`qa-journal` 增 1440/390 矩形不相交断言至 24 项。
 
 ### 4.4 探索与未采用的方向（备忘）
 
@@ -253,7 +254,7 @@ selectors（派生） ──►  main.js（控制器 / 事件委托 / 模态栈 
 | 手机触屏 | `node scripts/qa-mobile.mjs` | 390×844：标题→开犁信→事件→主屏→田块/播种→墟市/交易→图志/舆图；0 横向溢出、0 error |
 | 补充 QA | `node scripts/qa-extras.mjs` | 图志/手册、遮罩关闭、声景开关、手记下载、刷新续玩、菜单回标题；27/27，0 error |
 | 墟市专项 | `node scripts/qa-market.mjs` | 真实鼠标：卖粮、签青穗契、借还、买新种、捐义仓、买豆青；22/22，0 error |
-| 图志→手记入口 | `node scripts/qa-journal.mjs` | 标题页无死按钮并说明；游戏内真正打开手记、关闭回原章节；19/19，0 error |
+| 图志→手记入口 | `node scripts/qa-journal.mjs` | 标题页无死按钮并说明；游戏内真正打开手记、关闭回原章节；1440/390 关闭与下载按钮不重叠；24/24，0 error |
 | 图志切章回归 | `node scripts/qa-codex.mjs` | 局部更新不重建整层、不重播入场动画、导航滚动保持、页脚焦点；32/32，0 error |
 | 截图巡游 | `node scripts/qa-tour.mjs` | pin 切地点、田块选中、播种、灯下、交易、青契、乡情、人物志、图志、舆图、手册 |
 | 标题星球自检 | `node tests/manual/planet-check.mjs` | 64/64 检查；0 errors；1440/390；轴⟂环几何、云层随自转、向右跟手、轻点轻推、WebGL 降级/恢复/拖动惯性/reducedMotion |

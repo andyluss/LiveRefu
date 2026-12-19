@@ -578,12 +578,14 @@ export function renderJournalModal(state) {
       ${modalTop('长明灶 · 手记', '岁记')}
       <div class="journal-head">
         <div><h2 class="modal-title">这一年的手记</h2><p class="modal-lede">归禾历 312 年 · 金潮之年 · 第 ${state.turn} 候${state.ended ? ' · 已收尾' : ''}</p></div>
-        <button class="btn btn-ghost btn-sm" type="button" data-action="download-journal">${icon('download')} 抄下这一年</button>
       </div>
       <div class="journal-list">
         ${history.length ? history.map((h) => `<article class="journal-entry journal-entry--${esc(h.kind)}"><div class="journal-meta"><span>第 ${h.turn} 候</span><span class="journal-kind">${JOURNAL_KIND[h.kind] || '手记'}</span></div><h4>${esc(h.title)}</h4><p>${nl2br(h.text)}</p></article>`).join('') : '<p class="muted">手记还是空的。</p>'}
       </div>
-      <div class="modal-actions"><button class="btn btn-ghost" type="button" data-action="close-modal">合上手记</button></div>
+      <div class="modal-actions journal-actions">
+        <button class="btn btn-ghost" type="button" data-action="download-journal">${icon('download')} 抄下这一年</button>
+        <button class="btn btn-ghost" type="button" data-action="close-modal">合上手记</button>
+      </div>
     </div>`;
 }
 

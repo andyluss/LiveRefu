@@ -189,7 +189,7 @@ node scripts/qa-journal.mjs       # 图志→手记入口回归：标题页不�
 | 补充 QA（存续/声景/下载/遮罩） | `node scripts/qa-extras.mjs` | **27/27**：刷新续玩到第 2 候、声景开关、手记 Markdown 下载、菜单回标题、遮罩关闭 |
 | 墟市专项 | `node scripts/qa-market.mjs` | **22/22**：真实鼠标卖粮、签青穗契、借还青苗贷、买新种、捐义仓、买豆青；存档逐项校验 |
 | 图志切章回归 | `node scripts/qa-codex.mjs` | **32/32**：左侧导航/页脚翻章只换正文，不重建弹层、不重播入场动画、不丢导航滚动 |
-| 图志→手记入口 | `node scripts/qa-journal.mjs` | **19/19**：标题页无「点了没用」的手记按钮并给出说明；游戏内真正打开手记，关闭回到原图志章节 |
+| 图志→手记入口 | `node scripts/qa-journal.mjs` | **24/24**：标题页无「点了没用」的手记按钮并给出说明；游戏内真正打开手记，关闭回到原图志章节；1440 与 390 下关闭/下载按钮不重叠 |
 | 标题星球自检 | `node tests/manual/planet-check.mjs` | **64/64**：水体 40.16%、轴⟂环几何 / b:a 对齐、云层随自转、向右跟手、轻推、惯性、reducedMotion、context lost 恢复、390×844；0 errors |
 | 主屏 3D 自检 | `node tests/manual/scene-check.mjs` | 见 `tests/manual/scene-report.json`：60.3fps、~23.5 万三角、221 draw calls、选中/相机/天气/季节/战争/锚点/降级 |
 | 声景自检 | `tests/manual/audio.html` | **76/76**；OfflineAudio 电平无削波；0 console errors；无外部请求 |
