@@ -165,7 +165,7 @@ $ npm test
 ℹ tests 63  ℹ suites 11  ℹ pass 63  ℹ fail 0  ℹ duration_ms 693.46
 
 $ node scripts/check-content.mjs
-12 项内容检查全部通过（12 事件 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局）
+13 项内容检查全部通过（12 事件 / 36 选项 / 6 行动 / 8 章图志 / 45 blocks / 5 人物志 / 7 结局 / 弹层可交互守卫）
 
 $ node scripts/playtest.mjs
 ENDING_PATHS 7/7 ok（真实 12 旬序列）
@@ -243,9 +243,21 @@ $ # tests/manual/audio.html?selftest=1（Chrome headless + autoplay flag）
 | `30-mobile-ending.png` | 移动端 · 共潮结局 | 390×844 |
 | `31-menu.png` | 季中菜单 | 1440×900 |
 
-> 手动验收页与额外证据（planet/audio 截图、脚本）在 `tests/manual/`；PNG 通过 `.gitignore` 不入库，报告/脚本入库。audio 自检与 planet 报告记录在各自文件中。
+> 手动验收页与额外证据（planet/audio 截图、脚本）在 `tests/manual/`；PNG 通过 `.gitignore` 不入库，报告/脚本入库。audio 自检与 planet 报告记录在各自文件中。真实鼠标回归：`node tests/manual/interaction-smoke.mjs`（先 `./run.sh`）。
 
-### 5.4 审过的视觉与文案问题（已修）
+### 5.4 用户反馈回归：弹出框不能交互（2026-12-19 已修）
+
+- **现象**：用户反馈「弹出框不能交互」——弹层里的按钮看似可点，但真实鼠标点下去没有反应。
+- **根因**：`#modal-root` 为 `pointer-events: none`（避免无弹层时挡 3D 拖拽）；`.modal-backdrop` 未在弹层打开时恢复 `pointer-events: auto`，所以真实指针事件穿透到下层。旧 QA 用 JS `element.click()` 直接触发 DOM 事件，绕过了 hit-testing，因此没有暴露该问题。
+- **修复**：`body.modal-open #modal-root { pointer-events: auto; }` + `.modal-backdrop { pointer-events: auto; }`（仅加两处，不改结构与逻辑）。
+- **回归**：
+  - `tests/manual/interaction-smoke.mjs`：Chrome Headless + CDP **真实鼠标事件**（带 `elementFromPoint` 遮挡断言）完整走标题→序章→旬事选项→余波→行旅→行动→回执→人物志→图志换章→玩法→声音→主题→全景→地标 Pin；PASS、0 errors。
+  - 390×844 真实触摸（CDP touchStart/touchEnd）另测：序章→旬事→余波→行旅→行动→回执全部可点、0 errors。
+  - 结局页真实鼠标另测：手记弹层/图志/再走一季确认/回标题全部可点、0 errors（回信选人→写信→回执也走真实鼠标通过）。
+  - `scripts/check-content.mjs` 加静态守卫：modal 打开时必须存在 `pointer-events:auto` 规则，`npm run check` 会拦截回归。
+- **教训**：真实输入的 hit-testing 必须单独验；`element.click()` 只能验逻辑，不能验「能不能点到」。后续 UI 改动请运行 `interaction-smoke.mjs` + 至少一条移动端触摸路径。
+
+### 5.5 审过的视觉与文案问题（已修）
 
 - 标题页星球初版偏青绿/像地球 → 回到 29.6% 水、压暗盐海、去熔岩边、软云、深空；当前一眼橙色。
 - 主屏初版过橙单色、无天空 → 降相机俯角、加天空渐变、冷补光、双月、青绿屋顶/经幡；后把双月降低到可见天区，并在第 7 旬验证双月同辉。

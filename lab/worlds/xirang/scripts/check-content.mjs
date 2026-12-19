@@ -8,6 +8,7 @@ import { CODEX } from '../src/content/codex.js';
 import { DOSSIERS } from '../src/content/dossiers.js';
 import { ENDING_IDS } from '../src/sim/rules.js';
 import { buildEndingPage } from '../src/content/endings.js';
+import { readFileSync } from 'node:fs';
 
 let failed = 0;
 function check(ok, msg) { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) failed++; }
@@ -29,5 +30,12 @@ check(Object.values(DOSSIERS).every((d) => d.name && d.quote && d.body?.length >
 const baseState = createRun();
 const endingPages = ENDING_IDS.map((id) => { const st = structuredClone(baseState); st.endingId = id; return buildEndingPage(st); });
 check(ENDING_IDS.length === 7 && endingPages.every((p) => p.name && p.body?.length >= 2 && p.verdicts?.length === 3 && p.epilogues?.length === 5), '七结局内容完整（正文 / 三评 / 五段后来）');
+// 交互回归守卫：弹层必须真正接收指针事件（用户反馈：弹出框不能交互）。
+// 背景：#modal-root 为 pointer-events:none；若打开时不在 root/backdrop 恢复 auto，真实鼠标点击会穿透到下层。
+const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+const modalRootInteractive = /body\.modal-open\s+#modal-root\s*\{[^}]*pointer-events:\s*auto/s.test(css);
+const backdropInteractive = /\.modal-backdrop\s*\{[^}]*pointer-events:\s*auto/s.test(css);
+check(modalRootInteractive && backdropInteractive, '弹层可交互：modal 打开时 #modal-root 与 .modal-backdrop 恢复 pointer-events:auto');
+
 if (failed) { console.error(`\n${failed} 项检查未通过`); process.exit(1); }
 console.log('\n全部内容检查通过。先听，再答。');
