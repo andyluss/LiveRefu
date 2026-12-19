@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#110d0c">
+  <meta name="description" content="《晞壤 · 心潮》—— 余温星系第二行星上，一座橙色小城与十二旬的心潮。一个可玩的 3D 互动社会模拟。">
+  <title>晞壤 · 心潮 — 余温星系 · 第二行星</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <script>
+    // 主题：暮色（默认）/ 晨光。先于 CSS 设置，避免闪烁。
+    (function () {
+      try {
+        var t = localStorage.getItem('xirang-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body data-screen="title">
+  <a class="skip-link" href="#app">跳到主要内容</a>
+
+  <div id="app">
+    <!-- 标题：轨道星球 -->
+    <canvas id="planet-canvas" class="stage-canvas planet-canvas" aria-label="橙色行星晞壤的轨道视图：赭橙大陆、深青盐海、薄云与两颗小卫星"></canvas>
+
+    <!-- 游戏 / 结局：盐垭城 -->
+    <div id="town-layer" class="town-layer" aria-hidden="true">
+      <canvas id="town-canvas" class="stage-canvas town-canvas" aria-label="盐垭城三维场景。拖拽可环绕，滚轮可缩放。"></canvas>
+      <div class="town-vignette" aria-hidden="true"></div>
+      <div id="pins-layer" class="pins-layer" aria-label="盐垭城地标"></div>
+    </div>
+
+    <!-- ============ 标题页 ============ -->
+    <section id="screen-title" class="screen title-screen" aria-label="《晞壤 · 心潮》标题页">
+      <header class="title-top">
+        <div class="title-brandline">
+          <span class="brand-seal small">晞</span>
+          <span>余温星系志 <i>·</i> 卷 02</span>
+          <span class="tiny-coord">XR-02 / 213</span>
+        </div>
+        <div class="title-top-actions">
+          <button class="top-btn" type="button" data-action="open-codex" data-from="title">
+            <span class="ico" data-icon="book" data-icon-size="17"></span><span>图志</span>
+          </button>
+          <button class="top-btn" type="button" data-action="open-howto">
+            <span class="ico" data-icon="help" data-icon-size="17"></span><span>玩法</span>
+          </button>
+          <button class="top-btn icon-only" type="button" data-action="toggle-sound" id="title-sound-btn" aria-label="打开声音" aria-pressed="false" title="声音">
+            <span class="ico" data-icon="soundOff" data-icon-size="18"></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="title-copy">
+        <div class="title-kicker">
+          <span class="kicker-rule"></span>
+          归历 213 年 <i>·</i> 枯橙季 <i>·</i> 盐垭
+        </div>
+        <h1 class="title-lockup" aria-label="晞壤 · 心潮">
+          <span class="title-main">晞壤</span>
+          <span class="title-dot">·</span>
+          <span class="title-sub">心潮</span>
+        </h1>
+        <div class="title-en">XIRANG <i>—</i> TIDES OF THE HEART</div>
+        <p class="title-tagline">这里没有海啸，只有心潮。</p>
+        <p class="title-lede">
+          两百一十三年前，三艘方舟载着最后一批远行者，降落在余温星系的第二颗行星。这里的天很亮，水很少，土是橙色的。留下来的人把身体交给新的风土，长出了会转动的耳朵、会说话的尾巴，还有一层替别人发烫的心绒。
+        </p>
+        <p class="title-lede second">
+          现在，你是共感议会派来的「听汐使」。一季，十二旬。盐垭城把它的井、它的账、它的北风，都交到了你手里。
+        </p>
+
+        <div class="title-actions" id="title-actions">
+          <button class="btn btn-primary btn-large" type="button" data-action="start-new" id="btn-start">
+            <span id="btn-start-label">进入盐垭</span>
+            <span class="ico" data-icon="arrowRight" data-icon-size="18"></span>
+          </button>
+          <button class="btn btn-outline btn-large" type="button" data-action="continue-save" id="btn-continue" hidden>
+            <span class="ico" data-icon="book" data-icon-size="16"></span>
+            <span id="btn-continue-label">继续上回</span>
+          </button>
+          <button class="btn btn-text btn-large" type="button" data-action="open-codex" data-from="title">
+            先读图志
+            <span class="ico" data-icon="chevronRight" data-icon-size="14"></span>
+          </button>
+        </div>
+        <div class="title-save-note" id="title-save-note">
+          <span class="tiny-lamp"></span>
+          一季十二旬 <i>·</i> 约 20 分钟 <i>·</i> 七种结局 <i>·</i> 自动存于本机
+        </div>
+      </div>
+
+      <aside class="title-aside" aria-label="行星档案">
+        <div class="planet-tag">
+          <span class="planet-tag-dot"></span>
+          <span class="planet-tag-name">晞壤</span>
+          <span class="planet-tag-sub">余温星系 · 第二行星</span>
+        </div>
+        <div class="planet-facts">
+          <div><b>0.94<small>R⊕</small></b><span>半径</span></div>
+          <div><b>0.88<small>g</small></b><span>重力</span></div>
+          <div><b>29.6<small>h</small></b><span>一昼夜</span></div>
+          <div><b>30<small>%</small></b><span>水域</span></div>
+          <div><b>02</b><span>盐月 · 铃月</span></div>
+        </div>
+      </aside>
+
+      <div class="title-whisper" aria-live="polite">
+        <span class="whisper-mark">余温手记</span>
+        <span id="whisper-text">这里没有海啸，只有心潮。</span>
+      </div>
+      <div class="title-bottom-note">
+        <span>一颗更干、更暖的行星</span>
+        <i></i>
+        <span>一群更心软的人</span>
+        <i></i>
+        <span>一季并不容易的和平</span>
+      </div>
+    </section>
+
+    <!-- ============ 游戏主屏 ============ -->
+    <section id="screen-game" class="screen game-screen" aria-label="盐垭 · 季中" hidden>
+      <header class="topbar" id="topbar">
+        <button class="brand" type="button" data-action="to-title" title="回到标题页（进度会自动保存）" aria-label="晞壤 · 心潮：回到标题页">
+          <span class="brand-seal">晞</span>
+          <span class="brand-name">晞壤 <em>心潮</em></span>
+        </button>
+        <div class="top-date">
+          <div class="top-date-small">归历 213 年 <i>·</i> 枯橙季</div>
+          <div class="top-date-main" id="top-date">初霜旬 <span>第 1 旬 / 12</span></div>
+          <span class="save-dot" id="save-indicator" title="进度自动保存在这台设备上">已存</span>
+        </div>
+        <div class="top-actions">
+          <button class="top-btn" type="button" data-action="open-codex" data-from="game">
+            <span class="ico" data-icon="book" data-icon-size="17"></span><span>图志</span>
+          </button>
+          <button class="top-btn icon-only" type="button" data-action="toggle-sound" id="game-sound-btn" aria-label="打开声音" aria-pressed="false" title="声音">
+            <span class="ico" data-icon="soundOff" data-icon-size="18"></span>
+          </button>
+          <button class="top-btn icon-only" type="button" data-action="cycle-theme" id="theme-btn" aria-label="切换晨光 / 暮色" title="切换晨光 / 暮色">
+            <span class="ico" data-icon="moonMode" data-icon-size="18"></span>
+          </button>
+          <button class="top-btn icon-only" type="button" data-action="open-menu" aria-label="季中菜单" title="菜单">
+            <span class="ico" data-icon="menu" data-icon-size="19"></span>
+          </button>
+        </div>
+      </header>
+
+      <aside class="panel left-rail" id="left-rail" aria-label="本旬概况"></aside>
+
+      <aside class="panel right-panel" id="right-panel" aria-label="心潮与街坊"></aside>
+
+      <div class="scene-bar" id="scene-bar"></div>
+
+      <div class="bottom-area" id="bottom-area">
+        <div id="action-tray" class="action-tray panel" hidden></div>
+        <div id="action-dock" class="action-dock panel"></div>
+      </div>
+
+      <nav class="mobile-nav" id="mobile-nav" aria-label="移动端面板"></nav>
+      <div class="mobile-sheet" id="mobile-sheet" hidden></div>
+    </section>
+
+    <!-- ============ 结局 ============ -->
+    <section id="screen-ending" class="screen ending-screen" aria-label="季末评议会" hidden></section>
+
+    <!-- 弹层 / 通知 / 转场 -->
+    <div id="modal-root"></div>
+    <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+    <div id="fade-layer" class="fade-layer" aria-hidden="true"></div>
+  </div>
+
+  <noscript>
+    <div class="noscript">《晞壤 · 心潮》需要启用 JavaScript 才能进入盐垭。请在你的浏览器中允许本页脚本后刷新。</div>
+  </noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

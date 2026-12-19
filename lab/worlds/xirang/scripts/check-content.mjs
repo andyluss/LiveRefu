@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+// 内容健康检查：事件/行动/结局/图志/人物志的基本结构 + 引擎数据校验。
+// 运行：npm run check（或 node scripts/check-content.mjs）
+import { validateGameData, createRun } from '../src/sim/engine.js';
+import { EVENTS } from '../src/content/events.js';
+import { ACTIONS } from '../src/content/actions.js';
+import { CODEX } from '../src/content/codex.js';
+import { DOSSIERS } from '../src/content/dossiers.js';
+import { ENDING_IDS } from '../src/sim/rules.js';
+import { buildEndingPage } from '../src/content/endings.js';
+
+let failed = 0;
+function check(ok, msg) { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) failed++; }
+
+console.log('《晞壤 · 心潮》内容检查');
+const data = validateGameData({ events: EVENTS, actions: ACTIONS });
+check(data.ok, `事件 / 行动契约校验（${EVENTS.length} 事件 / ${ACTIONS.length} 行动）`);
+if (!data.ok) for (const e of data.errors.slice(0, 20)) console.log('   -', e);
+check(EVENTS.length === 12, '旬事数量 = 12');
+check(EVENTS.every((e, i) => e.turn === i + 1 && e.options.length === 3), '旬事 turn 1..12 连续，且每件恰好 3 个选项');
+check(new Set(EVENTS.flatMap((e) => e.options.map((o) => `${e.id}:${o.id}`))).size === 36, '36 个选项 id 唯一');
+check(ACTIONS.length === 6 && ACTIONS.every((a) => a.receipts?.length >= 3), '6 个行动，每个至少 3 段回执文案');
+check(CODEX.sections.length === 8, `图志 8 章（${CODEX.sections.reduce((n, s) => n + s.blocks.length, 0)} blocks）`);
+check(CODEX.sections.every((s) => s.id && s.title && Array.isArray(s.blocks) && s.blocks.length >= 3), '图志章节结构完整');
+const allowed = new Set(['paragraphs', 'facts', 'timeline', 'cards', 'quote', 'note']);
+check(CODEX.sections.every((s) => s.blocks.every((b) => allowed.has(b.type))), '图志只使用约定的 6 种 block');
+check(Object.keys(DOSSIERS).length === 5, '人物志 5 篇');
+check(Object.values(DOSSIERS).every((d) => d.name && d.quote && d.body?.length >= 3 && d.tells?.length === 3 && d.bondLines?.length === 4), '人物志字段完整');
+const baseState = createRun();
+const endingPages = ENDING_IDS.map((id) => { const st = structuredClone(baseState); st.endingId = id; return buildEndingPage(st); });
+check(ENDING_IDS.length === 7 && endingPages.every((p) => p.name && p.body?.length >= 2 && p.verdicts?.length === 3 && p.epilogues?.length === 5), '七结局内容完整（正文 / 三评 / 五段后来）');
+if (failed) { console.error(`\n${failed} 项检查未通过`); process.exit(1); }
+console.log('\n全部内容检查通过。先听，再答。');

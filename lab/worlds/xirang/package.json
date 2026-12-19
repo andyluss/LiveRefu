@@ -1,0 +1,17 @@
+{
+  "name": "xirang-tides-of-the-heart",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《晞壤 · 心潮》—— 一颗橙色行星上的 3D 互动社会模拟",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test tests/",
+    "check": "node scripts/check-content.mjs",
+    "playtest": "node scripts/playtest.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}

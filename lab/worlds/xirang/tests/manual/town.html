@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>town stage test</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; }
+  #hud { position: fixed; left: 28px; top: 28px; color: #fff2da; font-family: "Songti SC", serif; pointer-events: none; text-shadow: 0 2px 12px #000; }
+  #hud h1 { margin: 0; font-size: 44px; letter-spacing: .1em; }
+  #hud p { margin: 4px 0; font: 12px/1.6 sans-serif; opacity: .7; }
+  #views { position: fixed; left: 28px; bottom: 28px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 60vw; }
+  button { background: rgba(30,20,16,.7); color: #ffe9c8; border: 1px solid #cc9a6b66; padding: 7px 11px; border-radius: 20px; font: 12px sans-serif; cursor: pointer; }
+  button.on { background: #e0a25d; color: #24160e; }
+  #err { position: fixed; bottom: 8px; left: 8px; color: #f77; font: 11px monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="hud"><h1>晞壤 · 心潮</h1><p>TOWN STAGE — 盐垭城（测试）</p><p>拖拽环绕 · 滚轮缩放</p></div>
+<div id="views"></div>
+<div id="err"></div>
+<script type="module">
+import { createTownStage } from '../../src/three/town/index.js';
+const q = new URLSearchParams(location.search);
+const canvas = document.getElementById('stage');
+const stage = createTownStage(canvas, { drift: false });
+window.__stage = stage;
+window.__ready = true;
+const views = ['overview','well','sunyard','market','north','heart','home'];
+const viewsEl = document.getElementById('views');
+for (const v of views) {
+  const b = document.createElement('button');
+  b.textContent = v; b.dataset.v = v;
+  if (v === (q.get('view') || 'overview')) b.classList.add('on');
+  b.onclick = () => { stage.setView(v); document.querySelectorAll('#views button').forEach(x => x.classList.toggle('on', x === b)); };
+  viewsEl.append(b);
+}
+if (q.get('view')) stage.setView(q.get('view'), true);
+if (q.get('turn')) stage.setTurn(Number(q.get('turn')), true);
+window.addEventListener('error', (e) => { document.getElementById('err').textContent += e.message + '\n'; });
+window.addEventListener('unhandledrejection', (e) => { document.getElementById('err').textContent += String(e.reason) + '\n'; });
+</script>
+</body>
+</html>

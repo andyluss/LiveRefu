@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="《晞壤 · 心潮》程序化 WebAudio 声景的手动试听与自动自检台。">
+  <title>声景试听台 · 晞壤 · 心潮</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='15' r='7' fill='%23e9a45b'/%3E%3Cpath d='M3 22c4-2.5 8-2.5 12 0s8 2.5 12 0' fill='none' stroke='%232f6863' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <!-- R-016 预绘制：必须在任何样式之前设置 data-theme / data-theme-choice，避免首屏闪烁。 -->
+  <script>
+    (function () {
+      var KEY = 'lrds-theme';
+      var mql = window.matchMedia('(prefers-color-scheme: dark)');
+      var choice = 'system';
+      try {
+        var saved = localStorage.getItem(KEY);
+        if (saved === 'system' || saved === 'light' || saved === 'dark') choice = saved;
+      } catch (e) {}
+      function apply() {
+        var mode = choice === 'system' ? (mql.matches ? 'dark' : 'light') : choice;
+        document.documentElement.dataset.theme = mode;
+        document.documentElement.dataset.themeChoice = choice;
+      }
+      apply();
+      window.__lrdsTheme = {
+        getChoice: function () { return choice; },
+        setChoice: function (next) {
+          if (next !== 'system' && next !== 'light' && next !== 'dark') return;
+          choice = next;
+          apply();
+        },
+        mql: mql,
+        apply: apply,
+      };
+      try {
+        mql.addEventListener('change', function () { if (choice === 'system') apply(); });
+      } catch (e) {}
+    })();
+  </script>
+  <!-- 尽早收集未捕获错误，自动自检与 CDP 都会读它。 -->
+  <script>
+    window.__audioPageErrors = [];
+    window.addEventListener('error', function (e) {
+      window.__audioPageErrors.push('error: ' + (e && (e.message || e.error) || 'unknown'));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e && e.reason;
+      window.__audioPageErrors.push('unhandledrejection: ' + (r && (r.stack || r.message) || r || 'unknown'));
+    });
+  </script>
+  <style>
+    :root {
+      --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", serif;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+      --bg: #f2e8d7;
+      --bg-2: #eaddc8;
+      --ink: #2b2018;
+      --muted: #665649;
+      --faint: #877663;
+      --line: rgba(92, 62, 32, 0.18);
+      --line-strong: rgba(92, 62, 32, 0.32);
+      --panel: rgba(255, 250, 240, 0.66);
+      --panel-strong: rgba(255, 252, 246, 0.88);
+      --accent: #a9551f;
+      --accent-soft: rgba(180, 95, 40, 0.12);
+      --on-accent: #fff8ec;
+      --teal: #2c665f;
+      --teal-soft: rgba(47, 104, 99, 0.13);
+      --coral: #b8513c;
+      --shadow: 0 22px 60px -36px rgba(74, 44, 14, 0.45);
+      --glow: rgba(240, 161, 82, 0.45);
+      --orbit: rgba(150, 90, 40, 0.22);
+      --focus: #2c665f;
+      --theme-active-bg: #2b2018;
+      --theme-active-ink: #f5ebda;
+      color-scheme: light dark;
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #120e0c;
+      --bg-2: #1b1411;
+      --ink: #f3e7d5;
+      --muted: #c3b19b;
+      --faint: #917d68;
+      --line: rgba(255, 222, 186, 0.14);
+      --line-strong: rgba(255, 222, 186, 0.28);
+      --panel: rgba(33, 24, 19, 0.62);
+      --panel-strong: rgba(44, 33, 26, 0.82);
+      --accent: #e9a45b;
+      --accent-soft: rgba(233, 164, 91, 0.14);
+      --on-accent: #20140b;
+      --teal: #8fc5ba;
+      --teal-soft: rgba(91, 154, 145, 0.18);
+      --coral: #e18a70;
+      --shadow: 0 30px 70px -34px rgba(0, 0, 0, 0.72);
+      --glow: rgba(236, 130, 58, 0.3);
+      --orbit: rgba(255, 203, 145, 0.16);
+      --focus: #e9a45b;
+      --theme-active-bg: #f3e7d5;
+      --theme-active-ink: #1a1210;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) {
+        color-scheme: dark;
+        --bg: #120e0c;
+        --bg-2: #1b1411;
+        --ink: #f3e7d5;
+        --muted: #c3b19b;
+        --faint: #917d68;
+        --line: rgba(255, 222, 186, 0.14);
+        --line-strong: rgba(255, 222, 186, 0.28);
+        --panel: rgba(33, 24, 19, 0.62);
+        --panel-strong: rgba(44, 33, 26, 0.82);
+        --accent: #e9a45b;
+        --accent-soft: rgba(233, 164, 91, 0.14);
+        --on-accent: #20140b;
+        --teal: #8fc5ba;
+        --teal-soft: rgba(91, 154, 145, 0.18);
+        --coral: #e18a70;
+        --shadow: 0 30px 70px -34px rgba(0, 0, 0, 0.72);
+        --glow: rgba(236, 130, 58, 0.3);
+        --orbit: rgba(255, 203, 145, 0.16);
+        --focus: #e9a45b;
+        --theme-active-bg: #f3e7d5;
+        --theme-active-ink: #1a1210;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.7;
+      background:
+        radial-gradient(1000px 560px at 90% -12%, var(--glow), transparent 68%),
+        radial-gradient(820px 480px at -8% 104%, var(--teal-soft), transparent 62%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    [hidden] { display: none !important; }
+    button { font: inherit; color: inherit; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+    ::selection { background: var(--accent-soft); }
+
+    .orb {
+      position: fixed; z-index: 0; pointer-events: none;
+      right: -190px; top: -280px; width: min(760px, 74vw); aspect-ratio: 1; border-radius: 50%;
+      background: radial-gradient(circle at 38% 36%, rgba(255, 215, 160, 0.92), rgba(233, 164, 91, 0.56) 34%, rgba(185, 102, 54, 0.26) 62%, transparent 72%);
+      filter: blur(26px); opacity: 0.5;
+    }
+    :root[data-theme="dark"] .orb { opacity: 0.26; }
+    .sky-ring {
+      position: fixed; z-index: 0; pointer-events: none;
+      right: -300px; top: -370px; width: min(980px, 92vw); aspect-ratio: 1; border-radius: 50%;
+      border: 1px solid var(--orbit);
+    }
+    .sky-ring::after {
+      content: ""; position: absolute; inset: 44px; border-radius: 50%; border: 1px dashed var(--orbit);
+    }
+
+    .site-head {
+      position: relative; z-index: 3; max-width: 1180px; margin: 0 auto;
+      padding: 22px 32px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+    .brand-mark { width: 36px; height: 36px; flex: none; }
+    .brand-name { font-family: var(--font-serif); font-size: 19px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.15; }
+    .brand-sub { font-size: 9.5px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+    .theme-switch {
+      display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line);
+      border-radius: 999px; background: var(--panel); backdrop-filter: blur(10px);
+    }
+    .theme-switch button {
+      border: 0; background: transparent; padding: 6px 13px; border-radius: 999px;
+      font-size: 12px; letter-spacing: 0.08em; color: var(--muted); cursor: pointer;
+    }
+    .theme-switch button[aria-pressed="true"] { background: var(--theme-active-bg); color: var(--theme-active-ink); }
+    .theme-switch button:hover:not([aria-pressed="true"]) { color: var(--ink); }
+
+    .wrap { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 0 32px 56px; }
+
+    .hero { padding: 30px 0 22px; max-width: 860px; }
+    .kicker { margin: 0; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accent); display: flex; align-items: center; gap: 12px; }
+    .kicker::before { content: ""; width: 28px; height: 1px; background: currentColor; opacity: 0.7; }
+    h1 {
+      font-family: var(--font-serif); font-weight: 600; font-size: clamp(38px, 4.6vw, 58px);
+      line-height: 1.12; letter-spacing: 0.015em; margin: 12px 0 12px;
+    }
+    h1 .accent { color: var(--accent); }
+    .intro { margin: 0; max-width: 660px; font-size: 14.5px; line-height: 1.95; color: var(--muted); }
+    .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; }
+    .chips li {
+      font-size: 11.5px; letter-spacing: 0.05em; color: var(--muted);
+      border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; background: var(--panel);
+    }
+
+    .panel {
+      border: 1px solid var(--line); border-radius: 18px; background: var(--panel);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
+      padding: 22px 24px;
+    }
+    .panel h2 {
+      font-family: var(--font-serif); font-size: 20px; font-weight: 600; letter-spacing: 0.03em;
+      margin: 0 0 12px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    }
+    .panel h2 .num { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent); letter-spacing: 0.14em; }
+    .panel h2 code { font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--faint); letter-spacing: 0; }
+    .sub-note { font-size: 12px; color: var(--faint); margin: 8px 0 0; line-height: 1.7; }
+
+    /* —— 状态面板 —— */
+    .status-panel {
+      display: grid; grid-template-columns: minmax(230px, 1fr) minmax(300px, 1.3fr) minmax(220px, 0.9fr);
+      gap: 26px; align-items: center; padding: 20px 26px;
+    }
+    .status-head { display: flex; align-items: center; gap: 10px; }
+    .sdot {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--faint); flex: none;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    body[data-audio="on"] .sdot { background: var(--teal); box-shadow: 0 0 0 5px var(--teal-soft); animation: breathe 3.4s ease-in-out infinite; }
+    body[data-audio="off"] .sdot { background: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft); }
+    @keyframes breathe { 0%, 100% { box-shadow: 0 0 0 4px var(--teal-soft); } 50% { box-shadow: 0 0 0 8px transparent; } }
+    .status-text { font-family: var(--font-serif); font-size: 22px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.3; }
+    .status-sub { margin: 5px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 0; }
+    .facts dt { font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); margin-bottom: 2px; }
+    .facts dd { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--ink); overflow-wrap: anywhere; }
+    .meter-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+    .meter-top span:first-child { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
+    .meter-top span:last-child { font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
+    .meter-track { position: relative; height: 10px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+    .meter-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; border-radius: 99px; background: linear-gradient(90deg, var(--teal) 0%, var(--accent) 62%, var(--coral) 100%); transition: width 0.12s linear; }
+    .meter-peak { position: absolute; top: -2px; width: 2px; height: 14px; left: 0%; background: var(--ink); opacity: 0.5; transition: left 0.12s linear; }
+    .meter-num { margin: 8px 0 0; font-family: var(--font-mono); font-size: 11px; color: var(--muted); min-height: 1.6em; }
+
+    /* —— 控制台与日志 —— */
+    .workbench { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 0.78fr); gap: 18px; align-items: start; margin-top: 18px; }
+    .section + .section { margin-top: 24px; padding-top: 20px; border-top: 1px dashed var(--line); }
+    .transport { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      appearance: none; border: 1px solid var(--line); background: var(--panel-strong); color: var(--ink);
+      border-radius: 12px; padding: 9px 13px; font-size: 13px; line-height: 1.25; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; text-align: left;
+      transition: background 0.18s, border-color 0.18s, transform 0.12s, opacity 0.18s;
+    }
+    .btn .btn-label { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+    .btn .btn-name { font-weight: 550; }
+    .btn code { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); letter-spacing: 0; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); font-weight: 600; padding: 11px 16px; }
+    .btn.primary code { color: inherit; opacity: 0.8; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.06); }
+    .btn.ghost { background: transparent; }
+    .btn.ghost:hover:not(:disabled) { background: var(--accent-soft); }
+    .btn.danger:hover:not(:disabled) { border-color: var(--coral); background: rgba(216, 117, 94, 0.12); }
+
+    .mood-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mood-btn {
+      appearance: none; text-align: left; cursor: pointer; color: var(--ink);
+      border: 1px solid var(--line); border-radius: 13px; background: var(--panel-strong);
+      padding: 11px 13px; display: flex; flex-direction: column; gap: 3px;
+      transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+    }
+    .mood-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .mood-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+    .mood-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .mood-top { display: flex; align-items: baseline; gap: 8px; }
+    .mood-cn { font-family: var(--font-serif); font-size: 18px; font-weight: 600; letter-spacing: 0.06em; }
+    .mood-top code { font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
+    .mood-desc { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+
+    .sfx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
+    .sfx-btn { align-items: baseline; justify-content: space-between; padding: 9px 11px; }
+    .sfx-btn .sfx-cn { font-family: var(--font-serif); font-size: 15px; font-weight: 600; letter-spacing: 0.04em; }
+    .sfx-btn code { font-size: 9.5px; color: var(--faint); }
+
+    .log-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .log-head h2 { margin: 0; }
+    .log-clear { appearance: none; background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 11px; color: var(--muted); cursor: pointer; }
+    .log-clear:hover { border-color: var(--accent); color: var(--ink); }
+    #log { list-style: none; margin: 0; padding: 0; max-height: 388px; overflow-y: auto; display: flex; flex-direction: column; gap: 0; }
+    #log li { display: flex; gap: 9px; align-items: baseline; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 12px; line-height: 1.55; }
+    #log li:last-child { border-bottom: 0; }
+    #log time { flex: none; width: 42px; font-family: var(--font-mono); font-size: 10px; color: var(--faint); }
+    #log .msg { color: var(--muted); overflow-wrap: anywhere; }
+    #log .log-ok .msg { color: var(--teal); }
+    #log .log-warn .msg { color: var(--coral); }
+    #log .log-key .msg { color: var(--accent); }
+    #log .log-bad .msg { color: var(--coral); }
+    .log-empty { color: var(--faint); font-size: 12px; padding: 10px 0; }
+
+    /* —— 自检面板 —— */
+    .selftest { margin-top: 18px; }
+    .selftest-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .selftest-head h2 { margin: 0; }
+    #selftest-progress { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin: 6px 0 0; min-height: 1.7em; }
+    .check-grid { list-style: none; padding: 0; margin: 14px 0 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 22px; }
+    .check { display: flex; gap: 7px; align-items: baseline; font-size: 12.5px; line-height: 1.55; }
+    .check .mark { flex: none; width: 13px; font-family: var(--font-mono); font-size: 12px; color: var(--teal); }
+    .check.fail { color: var(--coral); }
+    .check.fail .mark { color: var(--coral); }
+    .check code { display: block; font-family: var(--font-mono); font-size: 10px; color: var(--faint); white-space: pre-wrap; }
+    .measure-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin: 12px 0 4px; }
+    .measure { border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; background: var(--panel-strong); }
+    .measure-name { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); margin-bottom: 2px; }
+    .measure-val { font-family: var(--font-mono); font-size: 15px; color: var(--ink); }
+    .measure-val small { font-size: 9.5px; color: var(--faint); margin-left: 2px; }
+    .measure-sub { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .selftest details { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .selftest details summary { cursor: pointer; }
+    #selftest-json { max-height: 260px; overflow: auto; background: var(--panel-strong); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-family: var(--font-mono); font-size: 10.5px; line-height: 1.55; }
+
+    .foot { margin-top: 22px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px 32px; font-size: 12px; line-height: 1.85; color: var(--muted); }
+    .foot p { margin: 0; }
+    .foot .links { display: flex; flex-wrap: wrap; gap: 6px 18px; align-content: start; }
+    .foot .fine { color: var(--faint); font-size: 11px; margin-top: 5px; }
+    .nojs { margin: 16px 0 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 12.5px; color: var(--muted); background: var(--panel); }
+
+    @media (max-width: 980px) {
+      .site-head { padding: 18px 20px 0; }
+      .wrap { padding: 0 20px 44px; }
+      .hero { padding: 30px 0 22px; }
+      .status-panel { grid-template-columns: 1fr; gap: 18px; }
+      .workbench { grid-template-columns: 1fr; }
+      .foot { grid-template-columns: 1fr; }
+      #log { max-height: 300px; }
+    }
+    @media (max-width: 560px) {
+      .brand-sub { display: none; }
+      .theme-switch button { padding: 6px 9px; font-size: 11px; }
+      .panel { padding: 18px 16px; border-radius: 15px; }
+      .mood-grid { grid-template-columns: 1fr 1fr; }
+      .mood-cn { font-size: 16px; }
+      .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .check-grid { grid-template-columns: 1fr; }
+      .hero { padding-top: 24px; }
+      .intro { font-size: 13.5px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+    }
+    @media print {
+      :root, :root[data-theme], :root[data-theme="dark"] {
+        color-scheme: light;
+        --bg: #fff; --bg-2: #fff; --ink: #1b140f; --muted: #4b4037; --faint: #6d5f51;
+        --line: #ccc3b7; --line-strong: #a99e8f; --panel: #fff; --panel-strong: #fff;
+        --accent: #854414; --accent-soft: #f3e9db; --on-accent: #fff; --teal: #24544f; --teal-soft: #e8f0ee;
+        --coral: #8a3a2b; --shadow: none; --glow: transparent; --orbit: transparent; --focus: #24544f;
+      }
+      body { background: #fff !important; color: #1b140f !important; }
+      .orb, .sky-ring, .theme-switch, .transport, .mood-grid, .sfx-grid, #log, .log-head, .foot .links, .js-only { display: none !important; }
+      .panel { box-shadow: none; background: #fff; border-color: #ccc; backdrop-filter: none; }
+      .status-panel { display: block; }
+    }
+  </style>
+</head>
+<body data-audio="idle">
+  <div class="orb" aria-hidden="true"></div>
+  <div class="sky-ring" aria-hidden="true"></div>
+
+  <noscript>
+    <style> .js-only { display: none !important; } </style>
+  </noscript>
+
+  <header class="site-head">
+    <a class="brand" href="./audio.html" aria-label="晞壤 · 心潮 声景试听台">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <circle cx="20" cy="20" r="18.5" stroke="currentColor" stroke-opacity=".28"/>
+        <circle cx="20" cy="18" r="7" fill="var(--accent)" fill-opacity=".9"/>
+        <path d="M5 25.5c4.2-2.8 8.4-2.8 12.6 0s8.4 2.8 12.6 0 5.5-2.1 6.8-1.2" stroke="var(--teal)" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M8 30.2c3.6-1.9 7.2-1.9 10.8 0s7.2 1.9 10.8 0" stroke="var(--teal)" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".6"/>
+        <circle cx="30.5" cy="10.5" r="2.1" fill="var(--ink)" fill-opacity=".55"/>
+      </svg>
+      <span>
+        <span class="brand-name">晞壤 · 心潮</span>
+        <span class="brand-sub">Soundscape Bench · 声景试听台</span>
+      </span>
+    </a>
+
+    <div class="theme-switch js-only" role="group" aria-label="主题">
+      <button type="button" data-theme-choice="system" aria-pressed="true">系统</button>
+      <button type="button" data-theme-choice="light" aria-pressed="false">浅色</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">深色</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Xirang · Tides of the Heart / 归历 213 年 · 枯橙季</p>
+      <h1>听一听，<span class="accent">这片橙色的风。</span></h1>
+      <p class="intro">
+        风从盐田上来，带着一点盐尘；远处有风铃，窗里有灯。这里没有一段声音是录好的——暖色长音、风、低鸣与五声风铃，都在你点下「启用」之后，由原生 WebAudio 现场合成。
+      </p>
+      <ul class="chips" aria-label="声音设计要点">
+        <li>零素材 · 零依赖</li>
+        <li>原生 WebAudio</li>
+        <li>D 大调五声</li>
+        <li>master 0.19 · 很轻</li>
+        <li>建议音量 30–50%</li>
+      </ul>
+    </section>
+
+    <noscript>
+      <p class="nojs">这是一个交互式声景试听台：需要启用 JavaScript 才能创建 AudioContext、播放声音和使用按钮。上面的说明文字仍然可读；你也可以直接查看 <a href="../../src/audio/soundscape.js">src/audio/soundscape.js</a>。</p>
+    </noscript>
+
+    <section class="panel status-panel" aria-label="声景状态">
+      <div>
+        <div class="status-head">
+          <span class="sdot js-only" aria-hidden="true"></span>
+          <span class="status-text" id="status-text">声景尚未启用</span>
+        </div>
+        <p class="status-sub" id="status-sub">等待一次点击 · AudioContext 尚未创建</p>
+      </div>
+      <dl class="facts">
+        <div><dt>isEnabled()</dt><dd id="fact-enabled">false</dd></div>
+        <div><dt>AudioContext</dt><dd id="fact-ctx">未创建</dd></div>
+        <div><dt>当前 mood</dt><dd id="fact-mood">title</dd></div>
+        <div><dt>输出</dt><dd id="fact-out">— · master 0.19</dd></div>
+      </dl>
+      <div>
+        <div class="meter-top"><span>输出电平</span><span>−70 → −10 dBFS</span></div>
+        <div class="meter-track" id="meter-track" role="meter" aria-label="输出电平（RMS）" aria-valuemin="-70" aria-valuemax="-10" aria-valuenow="-70">
+          <div class="meter-fill" id="meter-fill"></div>
+          <div class="meter-peak" id="meter-peak"></div>
+        </div>
+        <p class="meter-num" id="meter-num">— dBFS RMS · 峰值 —</p>
+      </div>
+    </section>
+
+    <div class="workbench">
+      <section class="panel controls js-only" aria-label="声景控制">
+        <div class="section">
+          <h2><span class="num">01</span> 主控 <code>enable / disable / toggle / dispose</code></h2>
+          <div class="transport">
+            <button type="button" class="btn primary" id="btn-enable" title="用户手势后创建 / 恢复 AudioContext">
+              <span class="btn-label"><span class="btn-name">启用声景</span><code>enable()</code></span>
+            </button>
+            <button type="button" class="btn" id="btn-disable" title="淡出并挂起 AudioContext，之后可恢复" disabled>
+              <span class="btn-label"><span class="btn-name">停用</span><code>disable()</code></span>
+            </button>
+            <button type="button" class="btn" id="btn-toggle" title="切换；返回 boolean enabled">
+              <span class="btn-label"><span class="btn-name">切换</span><code>toggle()</code></span>
+            </button>
+            <button type="button" class="btn ghost danger" id="btn-dispose" title="停节点 / 断开连接 / 关闭 AudioContext（不可恢复）">
+              <span class="btn-label"><span class="btn-name">释放</span><code>dispose()</code></span>
+            </button>
+          </div>
+          <p class="sub-note">首次点击「启用声景」才会创建 AudioContext（浏览器自动播放策略要求）。未启用时，下面所有 mood / sfx 都安全地静默 no-op。</p>
+        </div>
+
+        <div class="section">
+          <h2><span class="num">02</span> 环境情绪 <code>setMood(mood)</code></h2>
+          <div class="mood-grid" role="group" aria-label="环境情绪">
+            <button type="button" class="mood-btn" data-mood="title" aria-pressed="true">
+              <span class="mood-top"><span class="mood-cn">标题</span><code>title</code></span>
+              <span class="mood-desc">空灵 · 辽阔 · 少量风铃 · 慢呼吸</span>
+            </button>
+            <button type="button" class="mood-btn" data-mood="town" aria-pressed="false">
+              <span class="mood-top"><span class="mood-cn">城镇</span><code>town</code></span>
+              <span class="mood-desc">暖 · 大三度 · 低鸣 · 盐田风</span>
+            </button>
+            <button type="button" class="mood-btn" data-mood="event" aria-pressed="false">
+              <span class="mood-top"><span class="mood-cn">旬事</span><code>event</code></span>
+              <span class="mood-desc">安静 · pad 收拢 · 双拍心跳 · 疏铃</span>
+            </button>
+            <button type="button" class="mood-btn" data-mood="ending" aria-pressed="false">
+              <span class="mood-top"><span class="mood-cn">终章</span><code>ending</code></span>
+              <span class="mood-desc">开阔 · 六秒渐强 · 风铃短句 · 回落</span>
+            </button>
+          </div>
+          <p class="sub-note">四档之间用约 1s 时间常数的 setTargetAtTime 交叉渐变；ending 自带约 22 秒的弧线：渐强到峰值，再落回安静。</p>
+        </div>
+
+        <div class="section">
+          <h2><span class="num">03</span> 短音效 <code>sfx(name)</code></h2>
+          <div class="sfx-grid" role="group" aria-label="短音效">
+            <button type="button" class="btn sfx-btn" data-sfx="click"><span class="sfx-cn">点击</span><code>click</code></button>
+            <button type="button" class="btn sfx-btn" data-sfx="choice"><span class="sfx-cn">选择</span><code>choice</code></button>
+            <button type="button" class="btn sfx-btn" data-sfx="chime"><span class="sfx-cn">风铃</span><code>chime</code></button>
+            <button type="button" class="btn sfx-btn" data-sfx="turn"><span class="sfx-cn">换旬</span><code>turn</code></button>
+            <button type="button" class="btn sfx-btn" data-sfx="open"><span class="sfx-cn">展开</span><code>open</code></button>
+            <button type="button" class="btn sfx-btn" data-sfx="close"><span class="sfx-cn">收起</span><code>close</code></button>
+            <button type="button" class="btn sfx-btn" data-sfx="ending"><span class="sfx-cn">终章</span><code>ending</code></button>
+          </div>
+          <p class="sub-note">都很短、很轻：click 是一颗小木点，choice 是上行的两下拨弦，turn 是低沉小磬，ending 是六声钟铃 + 一层低音缓起。</p>
+        </div>
+      </section>
+
+      <section class="panel log-panel js-only" aria-label="事件日志">
+        <div class="log-head">
+          <h2>事件日志 <code>live</code></h2>
+          <button type="button" class="log-clear" id="log-clear">清空</button>
+        </div>
+        <ol id="log" aria-live="polite" aria-label="操作日志"></ol>
+        <p class="sub-note" id="log-hint">尚未操作。点「启用声景」开始；或走一遍：启用 → 城镇 → 风铃 → 停用 → 启用 → 释放。</p>
+      </section>
+    </div>
+
+    <section class="panel selftest js-only" id="selftest-panel" hidden aria-label="自动自检结果">
+      <div class="selftest-head">
+        <h2><span class="num">AUTO</span> 自动自检 <code>?selftest=1</code></h2>
+      </div>
+      <p id="selftest-progress" role="status">准备运行…</p>
+      <ul class="check-grid" id="selftest-checks"></ul>
+      <div class="measure-grid" id="selftest-measures"></div>
+      <details>
+        <summary>原始 JSON 报告（window.__audioTestReport）</summary>
+        <pre id="selftest-json"></pre>
+      </details>
+    </section>
+
+    <footer class="foot">
+      <div>
+        <p>验证提示：进入页面时不会自动出声。首次点击「启用声景」后才创建 AudioContext；未启用时 sfx() 静默返回 false、不抛错。页面切到后台会自动淡出并 suspend，回来时恢复。</p>
+        <p class="fine">真实听感（是否悦耳、音量是否合适）仍需戴耳机或音箱用人耳判断；这个页面能客观验证的是：管线无异常、四档 mood 有声音且电平很轻、切换 / 停用 / 恢复 / dispose 的状态正确。</p>
+      </div>
+      <div class="links js-only">
+        <a href="?selftest=1" id="btn-selftest-link">运行自动自检（约 50 秒，含电平测量）</a>
+        <a href="../../src/audio/soundscape.js">阅读 soundscape.js 源码</a>
+      </div>
+    </footer>
+  </main>
+
+  <script type="module">
+    import { createSoundscape } from '../../src/audio/soundscape.js';
+
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    /* ------------------------------------------------------------------ */
+    /* 0. 主题三态（R-016）：读取预绘制阶段留下的 choice，写回统一 key。        */
+    /* ------------------------------------------------------------------ */
+    const themeButtons = $$('button[data-theme-choice]');
+    function syncThemeButtons() {
+      const choice = (window.__lrdsTheme && window.__lrdsTheme.getChoice()) || 'system';
+      for (const b of themeButtons) b.setAttribute('aria-pressed', String(b.dataset.themeChoice === choice));
+    }
+    for (const b of themeButtons) {
+      b.addEventListener('click', () => {
+        const next = b.dataset.themeChoice;
+        try { localStorage.setItem('lrds-theme', next); } catch (e) {}
+        if (window.__lrdsTheme) window.__lrdsTheme.setChoice(next);
+        syncThemeButtons();
+      });
+    }
+    syncThemeButtons();
+
+    /* ------------------------------------------------------------------ */
+    /* 1. 观测用 Tap：把最终输出额外接到 AnalyserNode，只为测量电平。         */
+    /*    不改 soundscape.js，也不影响其信号链。                              */
+    /* ------------------------------------------------------------------ */
+    const tapState = { ctx: null, tap: null };
+    (function installTap() {
+      const Real = window.AudioContext || window.webkitAudioContext;
+      if (!Real) return;
+      function TappedAudioContext(...args) {
+        const c = new Real(...args);
+        try {
+          const a = c.createAnalyser();
+          a.fftSize = 2048;
+          a.smoothingTimeConstant = 0.2;
+          try { a.minDecibels = -120; a.maxDecibels = 0; } catch (e) {}
+          tapState.ctx = c;
+          tapState.tap = a;
+          window.__xirangAudioCtx = c;
+        } catch (e) { /* 量不到电平不影响声音本身 */ }
+        return c;
+      }
+      TappedAudioContext.prototype = Real.prototype;
+      window.AudioContext = TappedAudioContext;
+      try { if (window.webkitAudioContext) window.webkitAudioContext = TappedAudioContext; } catch (e) {}
+      try {
+        const nativeConnect = AudioNode.prototype.connect;
+        AudioNode.prototype.connect = function (dest, ...rest) {
+          const out = nativeConnect.call(this, dest, ...rest);
+          try {
+            if (tapState.tap && dest === this.context.destination && this !== tapState.tap) {
+              nativeConnect.call(this, tapState.tap);
+            }
+          } catch (e) {}
+          return out;
+        };
+      } catch (e) {}
+    })();
+
+    /* ------------------------------------------------------------------ */
+    /* 2. 页面状态与日志                                                     */
+    /* ------------------------------------------------------------------ */
+    const sound = createSoundscape();
+    window.__xirangSound = sound; // 仅测试页：给 CDP / DevTools 留一个句柄
+    const startedMs = performance.now();
+    let currentMood = 'title';
+    let disposedFlag = false;
+    let logCount = 0;
+
+    const logEl = $('#log');
+    function log(text, tone = '') {
+      logCount++;
+      if (logCount === 1) logEl.innerHTML = '';
+      const li = document.createElement('li');
+      if (tone) li.className = 'log-' + tone;
+      const time = document.createElement('time');
+      time.textContent = ((performance.now() - startedMs) / 1000).toFixed(1).padStart(5, '0') + 's';
+      const msg = document.createElement('span');
+      msg.className = 'msg';
+      msg.textContent = text;
+      li.append(time, msg);
+      logEl.append(li);
+      while (logEl.children.length > 80) logEl.removeChild(logEl.firstElementChild);
+      logEl.scrollTop = logEl.scrollHeight;
+      $('#log-hint').textContent = '最近一条：' + text;
+    }
+
+    $('#log-clear').addEventListener('click', () => {
+      logEl.innerHTML = '';
+      logCount = 0;
+      $('#log-hint').textContent = '日志已清空。';
+    });
+
+    /* ------------------------------------------------------------------ */
+    /* 3. 状态渲染                                                           */
+    /* ------------------------------------------------------------------ */
+    const els = {
+      body: document.body,
+      statusText: $('#status-text'),
+      statusSub: $('#status-sub'),
+      enabled: $('#fact-enabled'),
+      ctx: $('#fact-ctx'),
+      mood: $('#fact-mood'),
+      out: $('#fact-out'),
+      meterFill: $('#meter-fill'),
+      meterPeak: $('#meter-peak'),
+      meterNum: $('#meter-num'),
+      meterTrack: $('#meter-track'),
+      btnEnable: $('#btn-enable'),
+      btnDisable: $('#btn-disable'),
+      btnToggle: $('#btn-toggle'),
+      btnDispose: $('#btn-dispose'),
+    };
+
+    function stateInfo() {
+      const c = tapState.ctx;
+      if (disposedFlag) return { mode: 'disposed', text: '声景已释放', sub: 'dispose() · 节点已停、上下文已关 · 刷新页面可重来' };
+      if (sound.isEnabled()) {
+        const st = c ? c.state : 'pending';
+        return { mode: 'on', text: '声景已启用', sub: 'mood · ' + currentMood + ' · AudioContext ' + st };
+      }
+      if (c && c.state !== 'closed') return { mode: 'off', text: '已停用 · 可恢复', sub: 'AudioContext suspended · 再点「启用声景」继续' };
+      return { mode: 'idle', text: '声景尚未启用', sub: '等待一次点击 · AudioContext 尚未创建' };
+    }
+
+    function updateUI() {
+      const info = stateInfo();
+      els.body.dataset.audio = info.mode;
+      els.statusText.textContent = info.text;
+      els.statusSub.textContent = info.sub;
+      els.enabled.textContent = String(sound.isEnabled());
+      els.ctx.textContent = tapState.ctx ? tapState.ctx.state : '未创建';
+      els.mood.textContent = currentMood;
+      els.out.textContent = (tapState.ctx ? tapState.ctx.sampleRate + ' Hz' : '—') + ' · master 0.19';
+      els.btnEnable.disabled = disposedFlag || sound.isEnabled();
+      els.btnDisable.disabled = disposedFlag || !sound.isEnabled();
+      els.btnToggle.disabled = disposedFlag;
+      els.btnDispose.disabled = disposedFlag;
+      for (const b of $$('.mood-btn')) b.setAttribute('aria-pressed', String(b.dataset.mood === currentMood));
+      for (const b of $$('.mood-btn, .sfx-btn')) b.disabled = disposedFlag;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 4. 电平表                                                             */
+    /* ------------------------------------------------------------------ */
+    const meterBuf = new Float32Array(2048);
+    let smoothedRms = 0;
+    let smoothedPeak = 0;
+
+    function dbOf(x) { return x > 0 ? 20 * Math.log10(x) : -Infinity; }
+    function pctOfDb(db) { return Math.max(0, Math.min(100, ((db + 70) / 60) * 100)); }
+
+    function tickMeter() {
+      const c = tapState.ctx;
+      const tap = tapState.tap;
+      const active = !!(c && c.state === 'running' && sound.isEnabled() && tap);
+      if (active) {
+        try { tap.getFloatTimeDomainData(meterBuf); } catch (e) {}
+        let s = 0, p = 0;
+        for (let i = 0; i < meterBuf.length; i++) {
+          const v = meterBuf[i];
+          s += v * v;
+          if (Math.abs(v) > p) p = Math.abs(v);
+        }
+        const rms = Math.sqrt(s / meterBuf.length);
+        smoothedRms = smoothedRms === 0 ? rms : smoothedRms * 0.72 + rms * 0.28;
+        smoothedPeak = Math.max(p, smoothedPeak * 0.94);
+        const db = dbOf(Math.max(smoothedRms, 1e-7));
+        const pdb = dbOf(Math.max(smoothedPeak, 1e-7));
+        els.meterFill.style.width = pctOfDb(db).toFixed(1) + '%';
+        els.meterPeak.style.left = pctOfDb(pdb).toFixed(1) + '%';
+        els.meterNum.textContent = 'RMS ' + db.toFixed(1) + ' dBFS · 峰值 ' + pdb.toFixed(1) + ' dBFS';
+        els.meterTrack.setAttribute('aria-valuenow', db.toFixed(1));
+        els.meterTrack.setAttribute('aria-valuetext', 'RMS ' + db.toFixed(1) + ' dBFS');
+      } else {
+        smoothedRms *= 0.8;
+        smoothedPeak *= 0.86;
+        if (smoothedRms < 1e-5) { smoothedRms = 0; smoothedPeak = 0; }
+        els.meterFill.style.width = '0%';
+        els.meterPeak.style.left = '0%';
+        els.meterNum.textContent = '— dBFS RMS · 峰值 —';
+        els.meterTrack.setAttribute('aria-valuenow', '-70');
+        els.meterTrack.setAttribute('aria-valuetext', '暂无输出');
+      }
+    }
+    setInterval(tickMeter, 90);
+    setInterval(updateUI, 400);
+
+    /* ------------------------------------------------------------------ */
+    /* 5. 手动控制                                                           */
+    /* ------------------------------------------------------------------ */
+    els.btnEnable.addEventListener('click', async () => {
+      log('调用 enable() …');
+      updateUI();
+      const ok = await sound.enable();
+      log('enable() → ' + ok + ' · AudioContext ' + (tapState.ctx ? tapState.ctx.state : 'n/a'), ok ? 'ok' : 'warn');
+      updateUI();
+    });
+
+    els.btnDisable.addEventListener('click', async () => {
+      log('调用 disable() …（约 0.3s 淡出后挂起）');
+      const ok = await sound.disable();
+      log('disable() → ' + ok + ' · AudioContext ' + (tapState.ctx ? tapState.ctx.state : 'n/a'), ok ? 'ok' : 'warn');
+      updateUI();
+    });
+
+    els.btnToggle.addEventListener('click', () => {
+      const on = sound.toggle();
+      log('toggle() → ' + on + '（切换后的 enabled 意图）', on ? 'ok' : 'warn');
+      updateUI();
+      setTimeout(updateUI, 160);
+    });
+
+    els.btnDispose.addEventListener('click', async () => {
+      log('调用 dispose() …');
+      await sound.dispose();
+      disposedFlag = true;
+      log('dispose() 完成 · 节点已停、连接已断、AudioContext 已关', 'ok');
+      updateUI();
+    });
+
+    for (const b of $$('.mood-btn')) {
+      b.addEventListener('click', () => {
+        const m = b.dataset.mood;
+        sound.setMood(m);
+        currentMood = m;
+        log('setMood("' + m + '") · 约 1s 时间常数交叉渐变', 'key');
+        updateUI();
+      });
+    }
+
+    for (const b of $$('.sfx-btn')) {
+      b.addEventListener('click', () => {
+        const name = b.dataset.sfx;
+        const ok = sound.sfx(name);
+        log('sfx("' + name + '") → ' + ok + (ok ? '' : '（未启用时按契约静默 no-op）'), ok ? 'ok' : 'warn');
+        updateUI();
+      });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 6. 自动自检（?selftest=1）：真实 Chrome 里跑一遍完整状态机 + 电平测量。   */
+    /* ------------------------------------------------------------------ */
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const round = (v, n = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** n) / 10 ** n : null);
+
+    function measure(ms) {
+      return new Promise((resolve) => {
+        const tap = tapState.tap;
+        const out = { ms, samples: 0, rms: 0, peak: 0, rmsDb: null, peakDb: null };
+        if (!tap) { setTimeout(() => resolve(out), Math.min(ms, 80)); return; }
+        const buf = new Float32Array(tap.fftSize);
+        const freqBuf = new Float32Array(tap.frequencyBinCount);
+        const sr = (tap.context && tap.context.sampleRate) || 48000;
+        const bandPow = [0, 0, 0, 0]; // <250Hz / 250–1200 / 1200–4000 / >4000
+        let totalPow = 0;
+        let sumSq = 0;
+        let peak = 0;
+        let n = 0;
+        const id = setInterval(() => {
+          try { tap.getFloatTimeDomainData(buf); } catch (e) { return; }
+          let s = 0, p = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const v = buf[i];
+            s += v * v;
+            if (Math.abs(v) > p) p = Math.abs(v);
+          }
+          sumSq += s / buf.length;
+          if (p > peak) peak = p;
+          // 频谱：只用来验证「没有持续高频嗡鸣」，不是精密测量。
+          try {
+            tap.getFloatFrequencyData(freqBuf);
+            for (let b = 1; b < freqBuf.length; b++) {
+              const f = (b * sr) / tap.fftSize;
+              const pw = Math.pow(10, freqBuf[b] / 10);
+              totalPow += pw;
+              if (f < 250) bandPow[0] += pw;
+              else if (f < 1200) bandPow[1] += pw;
+              else if (f < 4000) bandPow[2] += pw;
+              else bandPow[3] += pw;
+            }
+          } catch (e) {}
+          n++;
+        }, 45);
+        setTimeout(() => {
+          clearInterval(id);
+          const rms = n ? Math.sqrt(sumSq / n) : 0;
+          out.samples = n;
+          out.rms = round(rms, 5);
+          out.peak = round(peak, 5);
+          out.rmsDb = rms > 0 ? round(20 * Math.log10(rms), 1) : null;
+          out.peakDb = peak > 0 ? round(20 * Math.log10(peak), 1) : null;
+          if (totalPow > 0) {
+            out.spectrum = {
+              low: round(10 * Math.log10(bandPow[0] / totalPow), 1),
+              mid: round(10 * Math.log10(bandPow[1] / totalPow), 1),
+              high: round(10 * Math.log10(bandPow[2] / totalPow), 1),
+              air: round(10 * Math.log10(bandPow[3] / totalPow), 1),
+            };
+          }
+          resolve(out);
+        }, ms);
+      });
+    }
+
+    const MEASURE_LABELS = {
+      title: 'title · 标题',
+      town: 'town · 城镇',
+      event: 'event · 旬事',
+      endingEarly: 'ending · 渐强起',
+      endingSwell: 'ending · 渐强峰',
+      endingFall: 'ending · 回落',
+      'sfx.click': 'sfx · click',
+      'sfx.choice': 'sfx · choice',
+      'sfx.chime': 'sfx · chime',
+      'sfx.turn': 'sfx · turn',
+      'sfx.open': 'sfx · open',
+      'sfx.close': 'sfx · close',
+      'sfx.ending': 'sfx · ending',
+    };
+
+    function renderChecks(report) {
+      const el = $('#selftest-checks');
+      el.textContent = '';
+      for (const c of report.checks) {
+        const li = document.createElement('li');
+        li.className = 'check ' + (c.pass ? 'pass' : 'fail');
+        const mark = document.createElement('span');
+        mark.className = 'mark';
+        mark.textContent = c.pass ? '✓' : '✗';
+        const body = document.createElement('span');
+        body.textContent = c.name;
+        if (!c.pass && c.detail) {
+          const code = document.createElement('code');
+          code.textContent = c.detail;
+          body.append(code);
+        }
+        li.append(mark, body);
+        el.append(li);
+      }
+    }
+
+    function renderMeasures(report) {
+      const el = $('#selftest-measures');
+      el.textContent = '';
+      for (const [key, m] of Object.entries(report.measures)) {
+        const card = document.createElement('div');
+        card.className = 'measure';
+        const name = document.createElement('div');
+        name.className = 'measure-name';
+        name.textContent = MEASURE_LABELS[key] || key;
+        const val = document.createElement('div');
+        val.className = 'measure-val';
+        val.textContent = m.rmsDb == null ? '—' : String(m.rmsDb);
+        const unit = document.createElement('small');
+        unit.textContent = 'dBFS RMS';
+        val.append(unit);
+        const sub = document.createElement('div');
+        sub.className = 'measure-sub';
+        sub.textContent = '峰 ' + (m.peakDb == null ? '—' : m.peakDb) + ' dBFS · rms ' + m.rms;
+        card.append(name, val, sub);
+        el.append(card);
+      }
+    }
+
+    let selftestRunning = false;
+
+    async function runSelfTest() {
+      if (selftestRunning) return null;
+      selftestRunning = true;
+      const report = {
+        startedAt: new Date().toISOString(),
+        complete: false,
+        durationMs: 0,
+        env: {
+          userAgent: navigator.userAgent,
+          page: location.pathname + location.search,
+          sampleRate: null,
+          reducedMotion: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+        },
+        checks: [],
+        measures: {},
+        steps: [],
+        errors: [],
+      };
+      window.__audioTestReport = report;
+      const panel = $('#selftest-panel');
+      panel.hidden = false;
+      const link = $('#btn-selftest-link');
+      if (link) link.hidden = true;
+      const progressEl = $('#selftest-progress');
+      const jsonEl = $('#selftest-json');
+      const started = performance.now();
+
+      const check = (name, pass, detail = '') => {
+        report.checks.push({ name, pass: !!pass, detail: String(detail) });
+        renderChecks(report);
+      };
+      const note = (text) => { progressEl.textContent = text; };
+      const addStep = (name, extra = {}) => {
+        const entry = { name, atMs: Math.round(performance.now() - started), ...extra };
+        report.steps.push(entry);
+        return entry;
+      };
+      const recordMeasure = (key, m, extra = {}) => {
+        report.measures[key] = { ...m, ...extra };
+        renderMeasures(report);
+      };
+      window.__audioTestReport = report;
+
+      try {
+        note('0 / 基线：未启用前不应创建 AudioContext');
+        check('初始 isEnabled() === false', sound.isEnabled() === false);
+        check('初始未创建 AudioContext（惰性创建）', tapState.ctx === null, tapState.ctx ? 'already created' : '');
+        check('未启用时 sfx() 静默返回 false', sound.sfx('click') === false);
+        addStep('baseline', { ctxCreated: tapState.ctx !== null, enabled: sound.isEnabled() });
+
+        note('1 / enable()：用户手势后创建并 await resume()');
+        const ok1 = await sound.enable();
+        addStep('enable()', { returned: ok1, ctxState: tapState.ctx ? tapState.ctx.state : null });
+        check('enable() 返回 true', ok1 === true);
+        check('enable() 后 AudioContext.state === "running"', !!tapState.ctx && tapState.ctx.state === 'running', tapState.ctx ? tapState.ctx.state : 'no ctx');
+        check('enable() 后 isEnabled() === true', sound.isEnabled() === true);
+        report.env.sampleRate = tapState.ctx ? tapState.ctx.sampleRate : null;
+        addStep('enable() again', { returned: await sound.enable() });
+        check('重复 enable() 仍返回 true（幂等）', report.steps[report.steps.length - 1].returned === true);
+
+        note('2 / title：淡入 1.8s 后测 2.2s 输出电平');
+        await sleep(1900);
+        recordMeasure('title', await measure(2200));
+
+        note('3 / town：交叉渐变后测 2.2s');
+        sound.setMood('town'); currentMood = 'town'; updateUI(); addStep('setMood("town")');
+        await sleep(2300);
+        recordMeasure('town', await measure(2200));
+
+        note('4 / event：交叉渐变后测 2.4s');
+        sound.setMood('event'); currentMood = 'event'; updateUI(); addStep('setMood("event")');
+        await sleep(2300);
+        recordMeasure('event', await measure(2400));
+
+        note('5 / ending：渐强 → 峰值 → 回落（约 21 秒）');
+        sound.setMood('ending'); currentMood = 'ending'; updateUI(); addStep('setMood("ending")');
+        // 这正是主创 enterEnding() 的调用顺序：syncMood() → playSfx('ending')。
+        // mood 的六声短句已排好时，sfx('ending') 会退成「低音缓起 + 一记低铃」，不叠第二套钟铃。
+        const okEndingSfx = sound.sfx('ending');
+        addStep('sfx("ending") right after setMood("ending")', { returned: okEndingSfx });
+        check('ending 集成路径：setMood("ending") + sfx("ending") 同帧触发返回 true', okEndingSfx === true);
+        await sleep(1600);
+        recordMeasure('endingEarly', await measure(1500));
+        await sleep(3000);
+        recordMeasure('endingSwell', await measure(1500));
+        await sleep(13500);
+        recordMeasure('endingFall', await measure(1500));
+
+        const mTitle = report.measures.title;
+        const mTown = report.measures.town;
+        const mEvent = report.measures.event;
+        const mEarly = report.measures.endingEarly;
+        const mSwell = report.measures.endingSwell;
+        const mFall = report.measures.endingFall;
+        const allMood = [mTitle, mTown, mEvent, mEarly, mSwell, mFall];
+        check('四档 mood 都有声音（RMS > 0.001）', allMood.every((m) => m.rms > 0.001), allMood.map((m) => m.rms).join(', '));
+        check('整体音量克制（各档 RMS < 0.1）', allMood.every((m) => m.rms < 0.1), allMood.map((m) => m.rms).join(', '));
+        check('无削波（所有测量峰值 < 0.5）', allMood.every((m) => m.peak < 0.5), allMood.map((m) => m.peak).join(', '));
+        check('ending 渐强段 ≥ 起始段', mSwell.rms >= mEarly.rms * 0.9, mEarly.rms + ' → ' + mSwell.rms);
+        check('ending 渐强段比回落段更响', mSwell.rms > mFall.rms, mSwell.rms + ' → ' + mFall.rms);
+        check('event 比 town 更安静（RMS）', mEvent.rms < mTown.rms, mTown.rms + ' → ' + mEvent.rms);
+        check(
+          '高频克制：4 kHz 以上能量 < −25 dB（相对总能量）',
+          allMood.every((m) => m.spectrum && m.spectrum.air < -25),
+          allMood.map((m) => (m.spectrum ? m.spectrum.air : 'n/a')).join(', ')
+        );
+        check(
+          '无刺耳中高频：1.2–4 kHz 能量 < −15 dB',
+          allMood.every((m) => m.spectrum && m.spectrum.high < -15),
+          allMood.map((m) => (m.spectrum ? m.spectrum.high : 'n/a')).join(', ')
+        );
+
+        note('6 / sfx：七种短音效逐一触发并测 0.9s 峰值');
+        sound.setMood('town'); currentMood = 'town'; updateUI(); addStep('setMood("town") [for sfx]');
+        await sleep(1500);
+        for (const name of ['click', 'choice', 'chime', 'turn', 'open', 'close', 'ending']) {
+          const pending = measure(900);
+          const ok = sound.sfx(name);
+          const m = await pending;
+          recordMeasure('sfx.' + name, m, { returned: ok });
+          check('sfx("' + name + '") 返回 true', ok === true);
+          await sleep(220);
+        }
+
+        note('7 / disable → enable → toggle 状态机');
+        const dis = await sound.disable();
+        addStep('disable()', { returned: dis });
+        await sleep(650);
+        check('disable() 返回 true', dis === true);
+        check('disable() 后 isEnabled() === false', sound.isEnabled() === false);
+        check('disable() 后 AudioContext 挂起（suspended）', !!tapState.ctx && tapState.ctx.state === 'suspended', tapState.ctx ? tapState.ctx.state : 'no ctx');
+        const re = await sound.enable();
+        addStep('enable() after disable', { returned: re });
+        await sleep(600);
+        check('disable 后再次 enable() 返回 true 且恢复 running', re === true && !!tapState.ctx && tapState.ctx.state === 'running', String(re) + ' / ' + (tapState.ctx ? tapState.ctx.state : 'no ctx'));
+        const t1 = sound.toggle();
+        addStep('toggle() off', { returned: t1 });
+        check('toggle() 从启用切停返回 false', t1 === false);
+        await sleep(650);
+        check('toggle() 停用后 suspended 且 isEnabled false', sound.isEnabled() === false && !!tapState.ctx && tapState.ctx.state === 'suspended', tapState.ctx ? tapState.ctx.state : 'no ctx');
+        const t2 = sound.toggle();
+        addStep('toggle() on', { returned: t2 });
+        check('toggle() 恢复返回 true', t2 === true);
+        await sleep(650);
+        check('toggle() 恢复后 running 且 isEnabled true', sound.isEnabled() === true && !!tapState.ctx && tapState.ctx.state === 'running', tapState.ctx ? tapState.ctx.state : 'no ctx');
+
+        note('8 / dispose()：停节点 / 断开 / 关上下文');
+        await sound.dispose();
+        disposedFlag = true;
+        await sleep(350);
+        addStep('dispose()');
+        check('dispose() 后 AudioContext.state === "closed"', !!tapState.ctx && tapState.ctx.state === 'closed', tapState.ctx ? tapState.ctx.state : 'no ctx');
+        check('dispose() 后 isEnabled() === false', sound.isEnabled() === false);
+        check('dispose() 后 enable() 返回 false', (await sound.enable()) === false);
+        check('dispose() 后 sfx() 返回 false', sound.sfx('chime') === false);
+        check('dispose() 后 toggle() 返回 false', sound.toggle() === false);
+        let disposedTwice = false;
+        try { await sound.dispose(); disposedTwice = true; } catch (e) { disposedTwice = false; }
+        check('dispose() 后再次 dispose() 不抛错', disposedTwice);
+      } catch (err) {
+        report.errors.push('selftest exception: ' + (err && err.stack ? err.stack : String(err)));
+        check('自检流程未抛异常', false, report.errors[report.errors.length - 1]);
+      }
+
+      const pageErrors = Array.isArray(window.__audioPageErrors) ? window.__audioPageErrors.slice() : [];
+      report.errors.push(...pageErrors);
+      check('全程无未捕获异常 / unhandledrejection', report.errors.length === 0, report.errors.slice(0, 3).join(' | '));
+
+      report.durationMs = Math.round(performance.now() - started);
+      report.complete = true;
+      const passed = report.checks.filter((c) => c.pass).length;
+      const failed = report.checks.length - passed;
+      progressEl.textContent = '自检完成 · 通过 ' + passed + ' / ' + report.checks.length + ' · 用时 ' + (report.durationMs / 1000).toFixed(1) + 's' + (failed ? ' · 失败 ' + failed : '');
+      jsonEl.textContent = JSON.stringify(report, null, 2);
+      updateUI();
+      selftestRunning = false;
+      return report;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 7. 启动                                                               */
+    /* ------------------------------------------------------------------ */
+    log('页面就绪 · import { createSoundscape } 成功 · 未创建 AudioContext');
+    updateUI();
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('selftest') === '1') {
+      window.__audioTestRun = runSelfTest;
+      setTimeout(() => { runSelfTest(); }, 400);
+    } else {
+      window.__audioTestRun = runSelfTest;
+    }
+  </script>
+</body>
+</html>
