@@ -185,6 +185,88 @@ async function main() {
   check('灯谱初始 0 / 8', (await ev(`document.querySelector('#title-ledger')?.textContent`)) === '灯谱 0 / 8');
   await shot('01-title.png');
 
+  // ══ 1b. 标题星球拖动自转（参考 xirang：跟手 + 惯性 + 轻点轻推 + 盘面内 grab） ══
+  section('1b. 标题星球：按住拖动自转、惯性、轻点轻推、悬停光标');
+  await send('Page.bringToFront');
+  const m0 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  const L0 = m0.layout;
+  const pxc = L0.cx, pyc = L0.cy;
+  check('标题布局暴露行星圆心/半径（1440×900）', L0 && L0.r > 180 && pxc > 800 && pyc > 300, JSON.stringify(L0));
+  await mouseMove(pxc, pyc); await sleep(260);
+  check('悬停行星盘面：grab 光标 + hoverPlanet', await ev(`document.querySelector('#title-canvas').classList.contains('title-canvas--grabbable')`) && await ev('window.__ZIGAI__.titleScene.getMetrics().hoverPlanet === true'));
+  check('盘面 hover 计算光标为 grab', (await ev(`getComputedStyle(document.querySelector('#title-canvas')).cursor`)) === 'grab');
+  await mouseMove(60, 620); await sleep(180);
+  check('离开盘面恢复默认光标', await ev(`!document.querySelector('#title-canvas').classList.contains('title-canvas--grabbable')`) && (await ev(`getComputedStyle(document.querySelector('#title-canvas')).cursor`)) === 'default');
+  await mouseMove(pxc, pyc); await sleep(140);
+  const spin0 = await ev('window.__ZIGAI__.titleScene.getMetrics().spinAngle');
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pxc, y: pyc, button: 'left', clickCount: 1 });
+  await sleep(70);
+  const holdM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('按住盘面进入 dragging（光标 grabbing、grab 类移除）', holdM.dragging === true && await ev(`document.querySelector('#title-canvas').classList.contains('title-canvas--dragging') && !document.querySelector('#title-canvas').classList.contains('title-canvas--grabbable')`));
+  for (let i = 1; i <= 8; i++) {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pxc + Math.round((150 * i) / 8), y: pyc, button: 'left', buttons: 1 });
+    await sleep(22);
+  }
+  const dragM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('横向拖动 → 星球跟手自转（向右拖 spin 减小 ≥0.3rad）', dragM.spinAngle < spin0 - 0.3, `${spin0} → ${dragM.spinAngle}`);
+  check('拖动中已积累甩出速度', Math.abs(dragM.dragVelocity) > 0.25, JSON.stringify({ dragVelocity: dragM.dragVelocity }));
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pxc + 150, y: pyc, button: 'left', clickCount: 1 });
+  await sleep(110);
+  const relM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('松手退出 dragging 并恢复盘面 grab 光标', relM.dragging === false && await ev(`document.querySelector('#title-canvas').classList.contains('title-canvas--grabbable')`));
+  check('松手后带惯性继续转（同方向、spinInertia<0）', relM.spinInertia < -0.2 && relM.spinAngle < dragM.spinAngle - 0.02, JSON.stringify({ a: dragM.spinAngle, b: relM.spinAngle, si: relM.spinInertia }));
+  await sleep(480);
+  const glideM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('惯性衰减中继续滑行', glideM.spinAngle < relM.spinAngle - 0.05 && Math.abs(glideM.spinInertia) < Math.abs(relM.spinInertia));
+  await sleep(1700);
+  const settleM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('惯性按阻尼回落（≤ 松手时 15%）', Math.abs(settleM.spinInertia) <= Math.max(0.02, Math.abs(relM.spinInertia) * 0.15), JSON.stringify({ si0: relM.spinInertia, si: settleM.spinInertia }));
+  // 轻点：前向 0.85 rad/s 轻推
+  await waitFor('Math.abs(window.__ZIGAI__.titleScene.getMetrics().spinInertia) < 0.02', 5000).catch(() => {});
+  const tap0 = await ev('window.__ZIGAI__.titleScene.getMetrics().spinAngle');
+  await mouseClick(pxc, pyc, 'left'); await sleep(130);
+  const tapM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('轻点盘面给前向轻推（spinInertia > 0.25）', tapM.spinInertia > 0.25, JSON.stringify({ si: tapM.spinInertia }));
+  await sleep(320);
+  const tapM2 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('轻推后自转相位向前移动', tapM2.spinAngle > tap0 + 0.05, `${tap0} → ${tapM2.spinAngle}`);
+  // 盘面外拖动不应误转
+  await sleep(950);
+  const out0 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  await dragMouse(60, 620, 180, 620);
+  const out1 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('盘面外拖动不触发旋转', !out1.dragging && Math.abs(out1.spinAngle - out0.spinAngle) < 0.12, `${out0.spinAngle} → ${out1.spinAngle}`);
+  const sb = await ev('window.__ZIGAI__.titleScene.spinBy(0.25)');
+  check('spinBy API 可拨动相位', Math.abs(sb - out1.spinAngle - 0.25) < 0.04, `${out1.spinAngle} → ${sb}`);
+  await ev('window.__ZIGAI__.titleScene.spinBy(-0.25)');
+  // prefers-reduced-motion：不自动自转、无惯性；仍可手动拖动；恢复后自动自转继续。
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await sleep(380);
+  const red0 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  await sleep(420);
+  const red1 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('reduced-motion：停止自动自转', red1.reduced === true && Math.abs(red1.spinAngle - red0.spinAngle) < 0.01, `${red0.spinAngle} → ${red1.spinAngle}`);
+  await mouseMove(pxc, pyc); await sleep(90);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pxc, y: pyc, button: 'left', clickCount: 1 });
+  await sleep(55);
+  for (let i = 1; i <= 5; i++) {
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pxc - Math.round((100 * i) / 5), y: pyc, button: 'left', buttons: 1 });
+    await sleep(24);
+  }
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pxc - 100, y: pyc, button: 'left', clickCount: 1 });
+  await sleep(170);
+  const red2 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('reduced-motion：仍可手动拖动，松手即停（无惯性）', Math.abs(red2.spinAngle - red1.spinAngle) > 0.2 && Math.abs(red2.spinInertia) < 0.02, `${red1.spinAngle} → ${red2.spinAngle}, si=${red2.spinInertia}`);
+  await sleep(320);
+  const red3 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('reduced-motion：松手后不再自动转', Math.abs(red3.spinAngle - red2.spinAngle) < 0.01);
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  await sleep(400);
+  const nor0 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  await sleep(400);
+  const nor1 = await ev('window.__ZIGAI__.titleScene.getMetrics()');
+  check('恢复偏好后：自动自转与阻尼恢复', nor1.reduced === false && nor1.spinAngle > nor0.spinAngle + 0.002, `${nor0.spinAngle} → ${nor1.spinAngle}`);
+
   // 1280×720 短屏
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   await sleep(700);

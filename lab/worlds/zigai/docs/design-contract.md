@@ -177,7 +177,7 @@ export function createTitleScene(canvas) {
 }
 ```
 
-- 主题：深空中的紫褐色 tholin 行星（尽量有云带/极光/环形山/冰原层次），细薄尘埃环、弦月、轨道灯带/空间站剪影、余垓碎冰与星野。左侧留给标题文案（约 54% 宽），主体行星在右侧/中右，不得压住文案；1440×900 与 390×844 都要合理（移动端行星在下半屏或弱化）。支持轻微指针拖动视差/自转；prefers-reduced-motion 降速。无外部素材。
+- 主题：深空中的紫褐色 tholin 行星（尽量有云带/极光/环形山/冰原层次），细薄尘埃环、弦月、轨道灯带/空间站剪影、余垓碎冰与星野。左侧留给标题文案（约 54% 宽），主体行星在右侧/中右，不得压住文案；1440×900 与 390×844 都要合理（移动端行星在下半屏或弱化）。**1.0.1 交互（参考 xirang）**：只在行星盘面内按住并左右拖动 → 绕既有极轴改 `planetMesh` 自转（2.3 rad / 星球半径；地表与云层同球跟随，环/月/站不动）；松手 4.8 rad/s 上限惯性 + 1.75/s 阻尼，轻点 0.85 rad/s 前推；盘面 hover grab、拖动 grabbing、盘外不误触；prefers-reduced-motion 不自动、无惯性、可手动拖。无外部素材。
 - `main.js` 会 `try { titleScene = createTitleScene(canvas); } catch { 显示 #title-fallback }`。
 
 ### 6.2 战术场景 `src/game/worldScene.js`
@@ -338,10 +338,10 @@ ENDING_RULES = {
 
 ### 11.4 接口
 - 三套 3D 场景均为动态 `import()`，由 `main.js` 的 `ensureTitleScene/ensureWorldScene/ensureStarScene` 创建与容错；`worldScene` 构造参数 `{canvas, map}`；`starScene` 构造参数 `(canvas, SITES)`。
-- `starScene` 实际 API 还包括 `screenToSite/getSiteScreenPosition/renderOnce/select/getInfo`，选择回调用 `setOnSelect(fn)`；标题 `titleScene` 还含 `start/stop/renderOnce/getMetrics/_debug`。
+- `starScene` 实际 API 还包括 `screenToSite/getSiteScreenPosition/renderOnce/select/getInfo`，选择回调用 `setOnSelect(fn)`；标题 `titleScene` 还含 `start/stop/renderOnce/getMetrics/spinBy/_debug`。`getMetrics()` 自 1.0.1 起给 `spinAngle / spinInertia / dragVelocity / dragging / hoverPlanet`（旧 `yaw/pitch` 弹簧字段已移除）；`spinBy(rad)` 拨动自转相位。
 - `state.fx` 条目：`{id,type:'shot'|'hit'|'boom'|'spark',from:{x,z},to:{x,z},ttl,maxTtl?,color}`；`worldScene.sync` 消费。
 - `worldScene.setView` 接受契约形状，并兼容 `selectedIds`、`placement`、`buildHexes` 等别名；主控传 `selectedUnitIds/selectedBuildingId/selectedDistrictId/hover/ghost`。
-- 质量保证：`scripts/qa.mjs` 131 项真实 Chrome 流程；`scripts/playtest.mjs` 8/8 结局；`scripts/check-content.mjs` 99 项；`npm test` 31 项。详见 `docs/qa-report.md`。
+- 质量保证：`scripts/qa.mjs` 150 项真实 Chrome 流程；`scripts/playtest.mjs` 8/8 结局；`scripts/check-content.mjs` 102 项；`npm test` 31 项。详见 `docs/qa-report.md`。
 - 已接管的街区不再易手/不再被扣血；`captureDistrict` 会清除玩家单位对该街区的残留 attack target。`hitDistrict` 对非 homelamp 的己方街区直接返回。归灯站是唯一可失守据点。
 - 单位 `c/r` 与 `px/pz` 必须一致：`advanceMove` 每步与 `tickUnits` 每 tick 用 `worldToHex(px,pz)` 回填（边角死区 null 保留）；避免自动接敌清 path 时的点选错位。
 - 读档：`deserializeState` 先过 `isValidState` 必需结构校验；残档返回 null（标题回落无存档），可选字段再修补。

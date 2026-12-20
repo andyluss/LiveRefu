@@ -25,7 +25,7 @@ const REQUIRED = [
   'src/sim/hex.js', 'src/sim/state.js', 'src/sim/economy.js', 'src/sim/combat.js', 'src/sim/starMap.js',
   'src/sim/campaign.js', 'src/sim/contracts.js', 'src/sim/game.js', 'src/sim/shared.js', 'src/sim/board.js',
   'docs/world-bible.md', 'docs/canon-brief.md', 'docs/design-notes.md', 'docs/balance-notes.md', 'docs/qa-report.md', 'docs/qa-independent.md',
-  'screenshots/01-title.png', 'screenshots/06-world.png', 'screenshots/15-ending.png', 'screenshots/18-starmap-1280-fixed.png', 'screenshots/_qa/qa-01-title-1440x900.png',
+  'screenshots/01-title.png', 'screenshots/06-world.png', 'screenshots/15-ending.png', 'screenshots/18-starmap-1280-fixed.png', 'screenshots/_qa/qa-01-title-1440x900.png', 'screenshots/_qa/qa-48-title-spun.png',
   'scripts/playtest.mjs', 'scripts/qa.mjs', 'scripts/shot.mjs', 'tests/hex.test.mjs', 'tests/sim-core.test.mjs', 'tests/campaign.test.mjs',
   'assets/favicon.svg',
 ];
@@ -117,6 +117,9 @@ ok('主入口动态加载三套 3D 场景', ['titleScene.js', 'worldScene.js', '
 ok('存档键与灯谱键', mainSrc.includes("zigai-save-v1") && mainSrc.includes("zigai-ledger-v1"));
 ok('package 脚本齐全', ['start', 'test', 'check', 'playtest', 'qa', 'shot'].every((s) => JSON.parse(read('package.json')).scripts[s]));
 ok('server 默认端口 8806 且限制目录穿越', read('serve.mjs').includes('8806') && read('serve.mjs').includes('startsWith(ROOT + sep)'));
+const titleSrc = read('src/game/titleScene.js');
+ok('标题星球拖动自转接线（xirang 式）', ['SPIN_DRAG_GAIN = 2.3', 'SPIN_INERTIA_DAMP = 1.75', 'SPIN_TAP_NUDGE = 0.85', 'spinBy(radians', 'title-canvas--grabbable', 'planetHit('].every((k) => titleSrc.includes(k)) && !titleSrc.includes('dragGroup'));
+ok('标题提示 / 光标 CSS 同步', html.includes('按住星球 · 左右拖动拨转') && read('src/styles.css').includes('#title-canvas.title-canvas--grabbable { cursor: grab; }') && read('src/styles.css').includes('#title-canvas.title-canvas--dragging { cursor: grabbing; }'));
 ok('README 与 docs 互链', ['docs/world-bible.md', 'docs/balance-notes.md', 'docs/qa-report.md', 'docs/qa-independent.md', 'docs/design-notes.md'].every((d) => read('README.md').includes(d)));
 
 // 5. 文档篇幅

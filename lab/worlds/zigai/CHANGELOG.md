@@ -2,6 +2,17 @@
 
 本文件记录《紫垓 · 环外长夜》的可维护版本变更。版本时间取对应提交的 author time（东八区）；本目录属于 `lab/` 实验区，独立维护。
 
+## [1.0.1] - 2026-12-20 20:21 · 标题星球拖动自转（参考 xirang）
+
+### 变更
+
+- **标题星球交互重做（参考 xirang 的标题星球）**：旧版拖动会整组旋转行星系并带弹簧回弹；现在只有按在行星盘面（+ 抓取余量）内才起拖，横向拖动让 `planetMesh` 绕既有倾斜极轴改变自转相位（拖过一个星球半径 ≈ 2.3 rad），地表与云层同球跟随；尘埃环、弦月、空间站与相机视差保持稳定，环影仍按 `planetSystem` 世界四元数计算。
+- 松手按拖动速度甩出惯性（上限 4.8 rad/s、1.75/s 阻尼衰减），回落到 0.0125 rad/s 的缓慢自转；轻点（<6px / <450ms）给 0.85 rad/s 前向轻推；盘面悬停 grab、拖动 grabbing，盘外拖动不误触。
+- `prefers-reduced-motion`：停止自动自转、无惯性；仍可按住盘面手动拖动，松手停在新角度（与 xirang 一致）。
+- `titleScene` API：新增 `spinBy(radians)`；`getMetrics()` 新增 `spinAngle / spinInertia / dragVelocity / dragging / hoverPlanet`，移除旧 `yaw/pitch` 弹簧字段与 `dragGroup`。`index.html` 的标题 aria-label 与页脚提示改为「按住星球 · 左右拖动拨转」；`#title-canvas` 的 grab/grabbing 改由 `.title-canvas--grabbable / .title-canvas--dragging` 类驱动。
+- 文档：`docs/design-notes.md` §5.1、`docs/design-contract.md` §6.1/§11、`docs/qa-report.md` §1b/§4.2、README 操作表同步；package 版本 1.0.1。
+- **验证**：`npm run qa` → 150 / 150 PASS（新增 19 条：盘面 hover grab 光标、盘外默认光标、按住 dragging、向右拖 spin 减小、拖动速度、松手惯性同向滑行与阻尼回落、轻点前向轻推、盘外拖动不误触、spinBy、reduced-motion 四态）；0 console error；无头 WebGL 仍有 14 条非阻塞 texImage3D 警告。`npm test` → 31 / 31；`npm run playtest` → 8 / 8；`npm run check` → 102 / 102。截图证据：`screenshots/_qa/qa-48-title-spun.png`。
+
 ## [1.0.0] - 2026-12-20 20:03 · 紫垓初版
 
 首个完整可玩版本。灯历四十一年 · 长夜季。

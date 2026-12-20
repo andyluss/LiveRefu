@@ -14,7 +14,14 @@
  *   const scene = createTitleScene(canvas);
  *   scene.setPaused(bool) / scene.start() / scene.stop() / scene.resize()
  *   scene.dispose()
- *   （附加：scene.renderOnce()、scene.getMetrics()，供 QA / 截图使用）
+ *   （附加：scene.renderOnce()、scene.getMetrics()、scene.spinBy(rad)，供 QA / 截图使用）
+ *
+ * 互动（参考 xirang 标题星球）：
+ *   · 只有按住行星圆盘（+小抓取余量）才进入拖动；横向拖动让地表与云层跟手，
+ *     绕既有极轴改自转相位，不转动整个行星系（尘埃环/弦月/空间站/相机视差保持稳定）；
+ *   · 松手按拖动速度甩出惯性（1.75/s 阻尼），回落到约 0.0125 rad/s 的缓慢自转；
+ *   · 轻点（<6px / <450ms）给 0.85 rad/s 的前向轻推；指针在盘面内显示 grab，拖动时 grabbing；
+ *   · prefers-reduced-motion：不自动自转、无惯性，仍可手动拖动（与 xirang 对齐）。
  *
  * 组合：桌面 1440×900 行星主体位于约 (71.5%, 47%)、半径 ≈ 0.295h，左侧 ~53%
  * 留给标题文案；窄屏（390×844）行星沉到下半屏 (60%, 71.5%)、半径 ≈ 0.45w。
@@ -59,6 +66,16 @@ const SUN_DIR = new THREE.Vector3(0.86, 0.34, 0.20).normalize();
 const SUN_COLOR = new THREE.Vector3(1.90, 1.42, 1.02);
 // 「弦月」的受光方向单独略偏后，使它在画面上呈细弦月（艺术处理）。
 const MOON_SUN_DIR = new THREE.Vector3(0.93, 0.26, -0.38).normalize();
+
+// 标题星球互动（参考 xirang 的 SPIN_DRAG_GAIN / SPIN_INERTIA / SPIN_TAP_NUDGE）。
+// 只改 planetMesh 绕自身极轴的 rotation.y；云层与地表同在一个球上，一同旋转；
+// 不碰 planetSystem 的倾角，也不碰尘埃环、弦月与空间站。
+const SPIN_BASE = 2.1;          // 初始自转相位
+const SPIN_RATE = 0.0125;       // rad/s → 约 8.4 分钟自转一周（原 0.0125 保持不变）
+const SPIN_DRAG_GAIN = 2.3;     // 拖动一个星球半径 ≈ 转 2.3 rad
+const SPIN_INERTIA_MAX = 4.8;   // rad/s
+const SPIN_INERTIA_DAMP = 1.75; // 1/s
+const SPIN_TAP_NUDGE = 0.85;    // 轻点给 0.85 rad/s 的前向推力
 
 // ---------------------------------------------------------------------------
 // Shared GLSL chunks
@@ -1392,11 +1409,9 @@ export function createTitleScene(canvas) {
 
   const worldRoot = new THREE.Group();     // translated to planet centre
   scene.add(worldRoot);
-  const dragGroup = new THREE.Group();     // user-drag rotation
-  worldRoot.add(dragGroup);
 
   const planetSystem = new THREE.Group();  // axial tilt for equator + rings
-  dragGroup.add(planetSystem);
+  worldRoot.add(planetSystem);
   // 自转轴倾角：北极偏左上，环面向前下方打开
   const TILT_X = 0.30;
   const TILT_Z = 0.235;
@@ -1487,7 +1502,6 @@ export function createTitleScene(canvas) {
   const planetMesh = new THREE.Mesh(planetGeo, planetMat);
   planetMesh.frustumCulled = false;
   planetSystem.add(planetMesh);
-  const planetSpin = { base: 2.1 };
 
   // ---- atmosphere: fresnel shell ------------------------------------------
   const atmoGeo = trackGeo(new THREE.SphereGeometry(1.048, 96, 64));
@@ -1925,7 +1939,8 @@ export function createTitleScene(canvas) {
     w: 0, h: 0, dpr: 1, d: 6.3, t: 1, layout: null,
     time: 0, running: false, paused: false, enabled: true,
     raf: 0, last: 0,
-    yaw: 0, pitch: 0, yawVel: 0, pitchVel: 0,
+    // 标题星球自转：按住行星横向拖动 → spin 跟手；松手后 spinInertia 带惯性衰减。
+    spin: SPIN_BASE, spinInertia: 0, hoverPlanet: false,
     parX: 0, parY: 0, parTX: 0, parTY: 0,
     drag: null,
     reduced: false,
@@ -2188,10 +2203,11 @@ export function createTitleScene(canvas) {
   }
 
   // =========================================================================
-  // Interaction: drag (rotate the planet system) + hover parallax
+  // Interaction: grab the planet disc → spin it around its tilted axis
+  // 参考 xirang 的标题星球：按住盘面左右拖动，让地表与云层跟手旋转；松手带惯性，
+  // 轻点轻推；不转动整个行星系（尘埃环 / 弦月 / 空间站 / 相机视差保持稳定）。
   // =========================================================================
   const canvasEl = canvas;
-  const prevCursor = canvasEl.style ? canvasEl.style.cursor : '';
   // 页面 CSS 若已设置 touch-action（如 none）则尊重之；否则补一个 none 让触摸拖动可用。
   let touchedTouchAction = false;
   let prevTouchAction = '';
@@ -2203,41 +2219,55 @@ export function createTitleScene(canvas) {
         canvasEl.style.touchAction = 'none';
         touchedTouchAction = true;
       }
-      canvasEl.style.cursor = 'grab';
     }
   } catch { /* ignore */ }
 
-  const DRAG_YAW = 0.30, DRAG_PITCH = 0.15;
+  // 抓取判定：只在行星圆盘（+ 一点手指余量）内开始拖动；拖动一块空白不再误转星球。
+  function planetHit(clientX, clientY) {
+    const L = state.layout;
+    if (!L) return false;
+    let left = 0, top = 0;
+    try { const r = canvasEl.getBoundingClientRect(); left = r.left; top = r.top; } catch { /* ignore */ }
+    const dx = clientX - left - L.cx, dy = clientY - top - L.cy;
+    const rad = L.r + Math.max(14, L.r * 0.045);
+    return dx * dx + dy * dy <= rad * rad;
+  }
+
+  // 悬停光标只出现在盘面内：grab → dragging 由 CSS 的 title-canvas--* 类驱动。
+  function setHoverClass(over) {
+    state.hoverPlanet = !!over;
+    try { canvasEl.classList.toggle('title-canvas--grabbable', !!over && !state.drag); } catch { /* ignore */ }
+  }
 
   function onPointerDown(e) {
     if (disposed) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (state.drag) return;
-    state.drag = { id: e.pointerId, lastX: e.clientX, lastY: e.clientY, lastT: nowMs(), moved: 0, touch: e.pointerType === 'touch' };
-    state.yawVel = 0; state.pitchVel = 0;
+    if (!planetHit(e.clientX, e.clientY)) return;
+    const now = nowMs();
+    state.drag = { id: e.pointerId, lastX: e.clientX, lastY: e.clientY, lastT: now, startX: e.clientX, startY: e.clientY, startT: now, moved: 0, velocity: 0 };
+    state.spinInertia = 0;
     try { canvasEl.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    try { canvasEl.style.cursor = 'grabbing'; } catch { /* ignore */ }
+    try { canvasEl.classList.remove('title-canvas--grabbable'); canvasEl.classList.add('title-canvas--dragging'); } catch { /* ignore */ }
     if (e.cancelable) e.preventDefault();
   }
   function onPointerMove(e) {
     if (disposed) return;
     const d = state.drag;
     if (!d || e.pointerId !== d.id) return;
+    if (e.cancelable) e.preventDefault();
     const now = nowMs();
     const dx = e.clientX - d.lastX, dy = e.clientY - d.lastY;
-    const dt = Math.max(0.004, (now - d.lastT) / 1000);
-    d.lastX = e.clientX; d.lastY = e.clientY; d.lastT = now;
+    if (!dx && !dy) return;
+    const dt = Math.max(0.001, (now - d.lastT) / 1000);
+    const radiusPx = Math.max(80, state.layout ? state.layout.r : state.h * 0.3);
+    // 横向拖动 → 地表跟手：向右拖，自转相位减小（表面向右转），与 xirang 方向一致。
+    const step = -(dx / radiusPx) * SPIN_DRAG_GAIN;
+    state.spin += step;
     d.moved += Math.abs(dx) + Math.abs(dy);
-    const gx = 0.34 / Math.max(320, state.w * 0.42);
-    const gy = 0.22 / Math.max(260, state.h * 0.55);
-    const ny = clamp(state.yaw + dx * gx, -DRAG_YAW, DRAG_YAW);
-    const np = clamp(state.pitch + dy * gy, -DRAG_PITCH, DRAG_PITCH);
-    if (dt > 0.002) {
-      state.yawVel = lerp(state.yawVel, (ny - state.yaw) / dt, 0.45);
-      state.pitchVel = lerp(state.pitchVel, (np - state.pitch) / dt, 0.45);
-    }
-    state.yaw = ny; state.pitch = np;
-    if (e.cancelable) e.preventDefault();
+    const inst = clamp(step / dt, -SPIN_INERTIA_MAX, SPIN_INERTIA_MAX);
+    d.velocity = d.velocity * 0.68 + inst * 0.32;
+    d.lastX = e.clientX; d.lastY = e.clientY; d.lastT = now;
   }
   function endDrag(e, cancel) {
     const d = state.drag;
@@ -2245,11 +2275,24 @@ export function createTitleScene(canvas) {
     if (e && e.pointerId !== undefined && e.pointerId !== d.id) return;
     state.drag = null;
     try { canvasEl.releasePointerCapture(d.id); } catch { /* ignore */ }
-    try { canvasEl.style.cursor = prevCursor || 'grab'; } catch { /* ignore */ }
-    if (cancel) { state.yawVel = 0; state.pitchVel = 0; }
-    else {
-      state.yawVel = clamp(state.yawVel, -2.2, 2.2);
-      state.pitchVel = clamp(state.pitchVel, -1.6, 1.6);
+    try { canvasEl.classList.remove('title-canvas--dragging'); } catch { /* ignore */ }
+    const now = nowMs();
+    if (cancel) {
+      state.spinInertia = 0;
+      setHoverClass(false);
+    } else {
+      const held = now - d.startT;
+      if (d.moved < 6 && held < 450) {
+        // 轻点：给一点很小的前向推力（与 xirang 的 0.85 rad/s 相同）。
+        if (!state.reduced) state.spinInertia = clamp(state.spinInertia + SPIN_TAP_NUDGE, -SPIN_INERTIA_MAX, SPIN_INERTIA_MAX);
+      } else {
+        // 松手时若已经停住一会儿，速度自然衰减；否则按拖动惯性甩出去。
+        const idle = Math.max(0, (now - d.lastT) / 1000);
+        state.spinInertia = state.reduced ? 0 : clamp(d.velocity * Math.exp(-idle * 5.0), -SPIN_INERTIA_MAX, SPIN_INERTIA_MAX);
+      }
+      // 抬起后若指针还停在盘面上，恢复 grab 光标；触摸抬起不显示 hover 光标。
+      const stillOver = !!(e && Number.isFinite(e.clientX) && e.pointerType !== 'touch' && planetHit(e.clientX, e.clientY));
+      setHoverClass(stillOver);
     }
   }
   const onPointerUp = (e) => endDrag(e, false);
@@ -2257,11 +2300,13 @@ export function createTitleScene(canvas) {
   const onLostCapture = (e) => endDrag(e, true);
 
   function onWindowPointerMove(e) {
-    if (disposed || state.drag || e.pointerType === 'touch') return;
+    if (disposed) return;
+    if (e.pointerType !== 'touch') setHoverClass(planetHit(e.clientX, e.clientY));
+    if (state.drag || e.pointerType === 'touch') return;
     state.parTX = clamp((e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2, -1, 1);
     state.parTY = clamp((e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2, -1, 1);
   }
-  function resetPointer() { state.parTX = 0; state.parTY = 0; }
+  function resetPointer() { state.parTX = 0; state.parTY = 0; setHoverClass(false); }
   function onWindowBlur() { resetPointer(); if (state.drag) endDrag(null, true); }
 
   canvasEl.addEventListener('pointerdown', onPointerDown, { passive: false });
@@ -2296,15 +2341,17 @@ export function createTitleScene(canvas) {
     state.time += dt;
     uTime.value += dt * ms;
 
-    // spring back after a drag, with inertia
+    // 自转：自动缓慢自转 + 拖动惯性（松手后 1.75/s 阻尼回落）。
+    // reduced-motion：不自动自转、无惯性；仍可手动拖动（松手停在新角度）。
     if (!state.drag) {
-      const ks = 3.4, kd = 3.2;
-      state.yawVel += (-state.yaw * ks - state.yawVel * kd) * dt;
-      state.pitchVel += (-state.pitch * ks * 1.2 - state.pitchVel * (kd + 0.2)) * dt;
-      state.yaw = clamp(state.yaw + state.yawVel * dt, -DRAG_YAW, DRAG_YAW);
-      state.pitch = clamp(state.pitch + state.pitchVel * dt, -DRAG_PITCH, DRAG_PITCH);
-      if (Math.abs(state.yaw) < 0.0005 && Math.abs(state.yawVel) < 0.0008) { state.yaw = 0; state.yawVel = 0; }
-      if (Math.abs(state.pitch) < 0.0005 && Math.abs(state.pitchVel) < 0.0008) { state.pitch = 0; state.pitchVel = 0; }
+      const auto = state.reduced ? 0 : SPIN_RATE;
+      state.spin += (auto + state.spinInertia) * dt;
+      if (!state.reduced) {
+        state.spinInertia *= Math.exp(-dt * SPIN_INERTIA_DAMP);
+        if (Math.abs(state.spinInertia) < 0.0015) state.spinInertia = 0;
+      } else {
+        state.spinInertia = 0;
+      }
     }
 
     // parallax easing
@@ -2312,9 +2359,9 @@ export function createTitleScene(canvas) {
     state.parX += (state.parTX - state.parX) * lam;
     state.parY += (state.parTY - state.parY) * lam;
 
-    // rotate the planet rig by drag; spin the globe + ring dust slowly
-    dragGroup.rotation.set(state.pitch, state.yaw, 0);
-    planetMesh.rotation.y = planetSpin.base + state.time * 0.0125 * ms;
+    // 只转星球本体（绕 planetSystem 的倾斜极轴）：地表与云层同球跟随；
+    // 尘埃环、弦月、空间站不动。环影仍按 planetSystem 的世界四元数计算，所以始终正确。
+    planetMesh.rotation.y = state.spin;
     ringDust.rotation.y = state.time * 0.017 * ms;
     orbitSpin.rotation.y = state.time * 0.021 * ms;
 
@@ -2418,6 +2465,13 @@ export function createTitleScene(canvas) {
     renderFrame();
   }
 
+  // 供测试 / 键盘扩展：直接拨动自转相位（弧度）。不影响惯性。
+  function spinBy(radians = 0) {
+    if (disposed || !Number.isFinite(radians)) return state.spin;
+    state.spin += Number(radians);
+    return state.spin;
+  }
+
   function getMetrics() {
     const L = state.layout;
     return {
@@ -2431,7 +2485,9 @@ export function createTitleScene(canvas) {
       softwareGL: isSoftwareGL,
       gl: glRendererName.slice(0, 96),
       reduced: state.reduced, paused: state.paused, running: state.running,
-      yaw: +state.yaw.toFixed(3), pitch: +state.pitch.toFixed(3),
+      spinAngle: +state.spin.toFixed(4), spinInertia: +state.spinInertia.toFixed(3),
+      dragVelocity: state.drag ? +state.drag.velocity.toFixed(3) : 0,
+      dragging: !!state.drag, hoverPlanet: !!state.hoverPlanet,
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,
@@ -2461,8 +2517,8 @@ export function createTitleScene(canvas) {
     try {
       if (canvasEl.style) {
         if (touchedTouchAction) canvasEl.style.touchAction = prevTouchAction;
-        canvasEl.style.cursor = prevCursor;
       }
+      canvasEl.classList.remove('title-canvas--grabbable', 'title-canvas--dragging');
     } catch { /* ignore */ }
     for (const g of gGeos) { try { g.dispose(); } catch { /* ignore */ } }
     for (const m of gMats) { try { m.dispose(); } catch { /* ignore */ } }
@@ -2475,7 +2531,7 @@ export function createTitleScene(canvas) {
   }
 
   const api = {
-    resize, setPaused, dispose, start, stop, renderOnce, getMetrics,
+    resize, setPaused, dispose, start, stop, renderOnce, getMetrics, spinBy,
     _debug: {
       state,
       get camera() { return camera; },

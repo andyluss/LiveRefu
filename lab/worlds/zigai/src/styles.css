@@ -118,8 +118,10 @@ kbd { display: inline-block; font-family: var(--mono); font-size: .78em; line-he
    TITLE
    ══════════════════════════════════════════════════════════════════════ */
 .title-screen { background: radial-gradient(ellipse at 68% 46%, #25152f 0%, #100b1b 44%, #05040a 78%); overflow: hidden; }
-#title-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: none; cursor: grab; }
-#title-canvas:active { cursor: grabbing; }
+#title-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: none; cursor: default; }
+#title-canvas.title-canvas--grabbable { cursor: grab; }
+#title-canvas.title-canvas--dragging { cursor: grabbing; }
+.title-screen:has(#title-canvas.title-canvas--grabbable) .title-foot .foot-mid { color: var(--gold); }
 .title-vignette { position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background:
     linear-gradient(90deg, rgba(5,4,10,.84) 0%, rgba(5,4,10,.58) 27%, rgba(5,4,10,.16) 49%, transparent 64%),
