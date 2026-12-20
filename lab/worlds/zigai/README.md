@@ -41,7 +41,7 @@ npm start                   # 本地静态服务器（8806）
 npm test                    # node --test tests/*.test.mjs：31 项模拟 / 内容 / 战役单测（约 0.2s）
 npm run playtest            # 纯 Node 自动试玩：八种终局可达性（8/8）
 npm run check               # 内容 / 地图 / 接线 / 文档 / 无外链静态检查
-npm run qa                  # 真实 Chrome 全流程（自起 8818 端口；150 项断言；写 screenshots/）
+npm run qa                  # 真实 Chrome 全流程（自起 8818 端口；151 项断言；写 screenshots/）
 QA_SHOTS=0 npm run qa       # 同上，但不重写截图
 node scripts/shot.mjs --out screenshots/shot.png --width 1440 --height 900 --wait 4500
 ```
@@ -235,7 +235,7 @@ node scripts/shot.mjs --out screenshots/shot.png --width 1440 --height 900 --wai
 
 也可以在选中栏点「原地待命」「全选守备队」「拆除」，在建造面板点建筑卡后在地图上落子，在星图右侧列表选站点。所有按钮可键盘聚焦。
 
-标题页的紫垓参考了 `xirang` 的标题星球手感：拖动一个星球半径约转 2.3 rad，松手按拖动速度甩出惯性（上限 4.8 rad/s、1.75/s 阻尼），再回落到约 0.0125 rad/s 的缓慢自转；轻点（<6px / <450ms）给 0.85 rad/s 前向轻推。只转星球本体，尘埃环、弦月、空间站与相机视差保持稳定；云层与地表同球跟随。
+标题页的紫垓参考了 `xirang` 的标题星球手感：拖动方向与地表转动一致（右拖 → 星面向右）；拖动一个星球半径约转 2.3 rad，松手按拖动速度甩出惯性（上限 4.8 rad/s、1.75/s 阻尼），再回落到约 0.0125 rad/s 的缓慢自转；轻点（<6px / <450ms）给 0.85 rad/s 前向轻推。只转星球本体，尘埃环、弦月、空间站与相机视差保持稳定；云层与地表同球跟随。
 
 ---
 
@@ -244,8 +244,8 @@ node scripts/shot.mjs --out screenshots/shot.png --width 1440 --height 900 --wai
 ```text
 npm test        31 / 31 PASS   Node 单测：hex、资源/科技/市场/商约/星图/战斗、七更/终局/审计
 npm run playtest 8 / 8 终局    common / vein / neon / falcon / machine / drift / dark / hegemon
-npm run qa      150 / 150 PASS 真实 Chrome 1440×900 + 1280×720 + 390×844 全流程（0 console error）
-npm run check   102 项 PASS    内容、地图、接线、外链、文档、脚本、vendor 完整性
+npm run qa      151 / 151 PASS 真实 Chrome 1440×900 + 1280×720 + 390×844 全流程（0 console error）
+npm run check   103 项 PASS    内容、地图、接线、外链、文档、脚本、vendor 完整性
 ```
 
 - 真实浏览器验收：从标题（含按住星球拖动/惯性/轻点/悬停光标/reduced-motion）→ 图志 8 卷/人物/词典/灯谱 → 须知 → 就任 → 事件 → 建造落子 → 训练 → 科技 → 选中/框选/右键移动 → 测试部队强攻不夜街并接管 → 星图设标/测绘/中环解锁 → 夜市买卖/商约/采办 → 环务令 → 落更 → 二更事件 → 刷新续玩 → 菜单保存回标题 → 终局 → 灯谱 → 移动端标题/图志。全过程使用真实鼠标/键盘事件与真实 `tick` 战斗。
@@ -310,7 +310,7 @@ lab/worlds/zigai/
 - **数据驱动**：建筑、单位、科技、事件、站点、结局全部在 `src/content/`；UI/3D 不写死数值。`scripts/check-content.mjs` 校验 id、计数、效果幅度、接线与无外链。
 - **RTS / 4X 单状态**：3D 沙盘、星图、市场、议事、事件共享同一份 `state`；任何行动最终都落到 `state` 并由同一 `tick` 推进，所以没有「第二套账」。
 - **3D 与模拟同坐标系**：`sim/hex.js` + `sim/board.js` 的 `hexToWorld/worldToHex` 同时供寻路、单位位置、星图/战术场景 `screenToHex` 与 minimap 使用；点击、幽灵、框选与真实逻辑对齐。
-- **强可测**：`node --test` 31 项；`scripts/playtest.mjs` 用正常指令跑七更；`scripts/qa.mjs` 通过真实 Chrome CDP 全流程（150 断言）；`QA=1` 的少量加速只在明确处使用并写进台账。
+- **强可测**：`node --test` 31 项；`scripts/playtest.mjs` 用正常指令跑七更；`scripts/qa.mjs` 通过真实 Chrome CDP 全流程（151 断言）；`QA=1` 的少量加速只在明确处使用并写进台账。
 - **零外部依赖**：无网络请求、无字体/图像/音频下载；Three.js 仅两份 vendored 文件（MIT）。
 - **可访问性**：语义地标、`aria-label`、`focus-visible`、`prefers-reduced-motion`、键盘热键、状态 `aria-pressed`、`aria-live` 提示；弹层 `role=dialog`/`aria-modal`；颜色之外有文字与图形区分。
 

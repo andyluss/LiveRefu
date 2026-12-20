@@ -2261,8 +2261,9 @@ export function createTitleScene(canvas) {
     if (!dx && !dy) return;
     const dt = Math.max(0.001, (now - d.lastT) / 1000);
     const radiusPx = Math.max(80, state.layout ? state.layout.r : state.h * 0.3);
-    // 横向拖动 → 地表跟手：向右拖，自转相位减小（表面向右转），与 xirang 方向一致。
-    const step = -(dx / radiusPx) * SPIN_DRAG_GAIN;
+    // 横向拖动 → 地表跟手：相机在 +Z，planetMesh.rotation.y 为正时正面 (+Z) 朝屏幕右方移动；
+    // 所以向右拖（dx>0）应让自转相位**增大**（xirang 的球体朝向相反，不能照抄符号）。
+    const step = (dx / radiusPx) * SPIN_DRAG_GAIN;
     state.spin += step;
     d.moved += Math.abs(dx) + Math.abs(dy);
     const inst = clamp(step / dt, -SPIN_INERTIA_MAX, SPIN_INERTIA_MAX);

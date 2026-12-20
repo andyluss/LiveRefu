@@ -192,6 +192,10 @@ async function main() {
   const L0 = m0.layout;
   const pxc = L0.cx, pyc = L0.cy;
   check('标题布局暴露行星圆心/半径（1440×900）', L0 && L0.r > 180 && pxc > 800 && pyc > 300, JSON.stringify(L0));
+  // 方向自检（1.0.2）：相机在 +Z 时，planetMesh.rotation.y 增大 → 朝向相机的星面点向屏幕右移。
+  // 这样在拖动测试里「向右拖 spin 增大」就等价于「星面跟手向右转」，不是只验证符号。
+  const dirProbe = await ev(`(()=>{const t=window.__ZIGAI__.titleScene, d=t._debug; let mesh=null; d.scene.traverse((o)=>{ if(o.material===d.planetMat) mesh=o; }); const cam=d.camera; cam.updateMatrixWorld(true); mesh.updateWorldMatrix(true,false); const local=mesh.worldToLocal(cam.position.clone()).normalize(); const a=mesh.localToWorld(local.clone()).project(cam); const s=t.getMetrics().spinAngle; t.spinBy(0.15); mesh.rotation.y=s+0.15; mesh.updateWorldMatrix(true,false); const b=mesh.localToWorld(local.clone()).project(cam); const dx=(b.x-a.x)*innerWidth*0.5; t.spinBy(-0.15); mesh.rotation.y=s; mesh.updateWorldMatrix(true,false); return {dx:+dx.toFixed(2), spinBefore:s};})()`);
+  check('方向自检：spin 增大 → 可见星面向屏幕右移', dirProbe.dx > 5, JSON.stringify(dirProbe));
   await mouseMove(pxc, pyc); await sleep(260);
   check('悬停行星盘面：grab 光标 + hoverPlanet', await ev(`document.querySelector('#title-canvas').classList.contains('title-canvas--grabbable')`) && await ev('window.__ZIGAI__.titleScene.getMetrics().hoverPlanet === true'));
   check('盘面 hover 计算光标为 grab', (await ev(`getComputedStyle(document.querySelector('#title-canvas')).cursor`)) === 'grab');
@@ -208,16 +212,16 @@ async function main() {
     await sleep(22);
   }
   const dragM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
-  check('横向拖动 → 星球跟手自转（向右拖 spin 减小 ≥0.3rad）', dragM.spinAngle < spin0 - 0.3, `${spin0} → ${dragM.spinAngle}`);
+  check('横向拖动 → 星球跟手自转（向右拖 spin 增大 ≥0.3rad）', dragM.spinAngle > spin0 + 0.3, `${spin0} → ${dragM.spinAngle}`);
   check('拖动中已积累甩出速度', Math.abs(dragM.dragVelocity) > 0.25, JSON.stringify({ dragVelocity: dragM.dragVelocity }));
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pxc + 150, y: pyc, button: 'left', clickCount: 1 });
   await sleep(110);
   const relM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
   check('松手退出 dragging 并恢复盘面 grab 光标', relM.dragging === false && await ev(`document.querySelector('#title-canvas').classList.contains('title-canvas--grabbable')`));
-  check('松手后带惯性继续转（同方向、spinInertia<0）', relM.spinInertia < -0.2 && relM.spinAngle < dragM.spinAngle - 0.02, JSON.stringify({ a: dragM.spinAngle, b: relM.spinAngle, si: relM.spinInertia }));
+  check('松手后带惯性继续转（同方向、spinInertia>0）', relM.spinInertia > 0.2 && relM.spinAngle > dragM.spinAngle + 0.02, JSON.stringify({ a: dragM.spinAngle, b: relM.spinAngle, si: relM.spinInertia }));
   await sleep(480);
   const glideM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
-  check('惯性衰减中继续滑行', glideM.spinAngle < relM.spinAngle - 0.05 && Math.abs(glideM.spinInertia) < Math.abs(relM.spinInertia));
+  check('惯性衰减中继续滑行', glideM.spinAngle > relM.spinAngle + 0.05 && Math.abs(glideM.spinInertia) < Math.abs(relM.spinInertia));
   await sleep(1700);
   const settleM = await ev('window.__ZIGAI__.titleScene.getMetrics()');
   check('惯性按阻尼回落（≤ 松手时 15%）', Math.abs(settleM.spinInertia) <= Math.max(0.02, Math.abs(relM.spinInertia) * 0.15), JSON.stringify({ si0: relM.spinInertia, si: settleM.spinInertia }));

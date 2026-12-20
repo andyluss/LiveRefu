@@ -119,6 +119,7 @@ ok('package 脚本齐全', ['start', 'test', 'check', 'playtest', 'qa', 'shot'].
 ok('server 默认端口 8806 且限制目录穿越', read('serve.mjs').includes('8806') && read('serve.mjs').includes('startsWith(ROOT + sep)'));
 const titleSrc = read('src/game/titleScene.js');
 ok('标题星球拖动自转接线（xirang 式）', ['SPIN_DRAG_GAIN = 2.3', 'SPIN_INERTIA_DAMP = 1.75', 'SPIN_TAP_NUDGE = 0.85', 'spinBy(radians', 'title-canvas--grabbable', 'planetHit('].every((k) => titleSrc.includes(k)) && !titleSrc.includes('dragGroup'));
+ok('标题拖动方向与画面一致（向右拖 → spin 增大 → 星面右移）', titleSrc.includes('const step = (dx / radiusPx) * SPIN_DRAG_GAIN;') && !titleSrc.includes('const step = -(dx / radiusPx) * SPIN_DRAG_GAIN;'));
 ok('标题提示 / 光标 CSS 同步', html.includes('按住星球 · 左右拖动拨转') && read('src/styles.css').includes('#title-canvas.title-canvas--grabbable { cursor: grab; }') && read('src/styles.css').includes('#title-canvas.title-canvas--dragging { cursor: grabbing; }'));
 ok('README 与 docs 互链', ['docs/world-bible.md', 'docs/balance-notes.md', 'docs/qa-report.md', 'docs/qa-independent.md', 'docs/design-notes.md'].every((d) => read('README.md').includes(d)));
 

@@ -2,6 +2,13 @@
 
 本文件记录《紫垓 · 环外长夜》的可维护版本变更。版本时间取对应提交的 author time（东八区）；本目录属于 `lab/` 实验区，独立维护。
 
+## [1.0.2] - 2026-12-20 20:33 · 修正标题星球拖动自转方向
+
+### 修复
+
+- **拖动方向与自转方向相反**：相机在 +Z 时 `planetMesh.rotation.y` 增大让正面（+Z）向屏幕右移；1.0.1 的 `step = -(dx / radiusPx) * gain` 使向右拖时星面向左走。改为 `step = (dx / radiusPx) * gain` → 向右拖 spin 增大、星面跟手向右；松手惯性与轻点前推随之保持同向（惯性 `spinInertia>0`，轻点仍为正向 0.85 rad/s）。xirang 的球体朝向与紫垓相反，不能直接照抄符号。
+- **回归**：QA 新增「方向自检：spin 增大 → 可见星面向屏幕右移」（取 `planetMesh` 上朝向相机的局部点，比较 spin+0.15 前后的屏幕 x 投影），并把 §1b 的拖动/惯性断言方向改为 `spinAngle 增大 / spinInertia>0 / 同向滑行`；`npm run qa` → **151 / 151 PASS**。`check-content` 增加防符号回退的静态断言 → **103 / 103 PASS**；`npm test` 31/31、`npm run playtest` 8/8 不变；0 console error；无头 WebGL warning 14 条非阻塞。
+
 ## [1.0.1] - 2026-12-20 20:21 · 标题星球拖动自转（参考 xirang）
 
 ### 变更
