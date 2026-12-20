@@ -2,6 +2,14 @@
 
 本文件记录《紫垓 · 环外长夜》的可维护版本变更。版本时间取对应提交的 author time（东八区）；本目录属于 `lab/` 实验区，独立维护。
 
+## [1.0.4] - 2026-12-20 20:54 · 修复图志 03 卷章后 01/02 卷章点不了
+
+### 修复
+
+- **根因**：`chapterPage()` 把卷章 visual 拼成 `ca-${visual}`；第 03 卷 `visual='grid'` → `.codex-art.ca-grid` 与装饰子元素 `.ca-grid { position:absolute; inset:0 }` 撞名。整块装饰图因此脱离文档流，被撑成 1178×156 从 (131,63) 起盖住页眉和左侧卷章目录；真实鼠标点 01/02 时 `elementFromPoint` 命中的是透明装饰层（DOM `.click()` 仍能切，旧 QA 未发现）。
+- **修复**：卷章 visual 类统一改用独立命名空间 `ca-scene-*`（`codex-art ca-scene-planet/spectrum/grid/rings/street/ledger/belt/watch`），`.ca-grid` 只保留为装饰子层；对应 CSS 选择器同步。03 卷装饰图回到 `.codex-content` 版心 (413,284) 842×156，八卷装饰均维持原样式。
+- **回归**：`scripts/qa.mjs` 改用**真实鼠标**连续 12 次点击卷章（01→08 且 03→01→02→03），断言 active 卷、正文 `data-chapter`、`elementFromPoint` 命中一致，并断言 03 卷 art 为 in-flow 在版心内 → **162 / 162 PASS**；`check-content` 增静态命名空间守卫 → **105 / 105 PASS**；`npm test` 31/31、`npm run playtest` 8/8 不变；0 console error；无头 WebGL warning 12 条非阻塞。
+
 ## [1.0.3] - 2026-12-20 20:44 · 弹窗点击窗外关闭
 
 ### 变更

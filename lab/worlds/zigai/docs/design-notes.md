@@ -133,6 +133,7 @@
 - **余垓天图**（`starScene.js`）：紫垓 + 弦月 + 12 站（矮行星/彗星/残骸/空间站/镜阵/先代灯塔分别造型）；revelation/owner/action/rival 状态用环/光/弧线表达；`setOnSelect` 点击；`sync` 有签名缓存；`resize/dispose/setPaused`；没有 `forceContextLoss`，可同 canvas 重建。
 - **平面 UI**：`index.html` 静态骨架 + `src/ui/*` 纯函数渲染；`main.js` 事件委托（`data-action`）与实时更新。
   * 弹窗交互（1.0.3）：`handleBackdropClick` 监听无 `data-action` 的点击；`pointerdown/up` 捕获确认按下与抬起都在 `.modal-backdrop` 自身才关闭（防卡片内拖选误关）。codex/howto/menu/confirm/star 可点窗外关闭；event/report 是必须处理的阻塞层，只 toast 提示不关闭；confirm 等同取消。
+  * 图志视觉类命名空间（1.0.4）：卷章用 `ca-scene-*`，装饰子元素用 `.ca-grid/.ca-ring/.ca-orb/.ca-line/.ca-ticks`；两套前缀不能混用——第 03 卷曾因 `ca-grid` 与 `.ca-grid{position:absolute;inset:0}` 撞名，导致 03 卷的装饰图铺满整本图志、盖住页眉与目录，真实鼠标点不了 01/02。
 
 ### 5.2 视觉语言
 - 色板：深茄紫/墨黑底（`#07050d/#120b1d`），tholin 紫褐（`#6d465a–#a26a7e`），甲烷青（`#7bf5df`），霓虹洋红（`#ff5fa2`），钠灯金（`#ffd37c`），冷白（`#f4eefb`）；警示珊瑚 `#ff8b7c`。

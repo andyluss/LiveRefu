@@ -1,6 +1,6 @@
 # QA 与验收报告
 
-> 目标版本：1.0.0（2026-12-20）· 1.0.1 标题星球拖动 · 1.0.2 自转方向修正 · 1.0.3 弹窗点击窗外关闭（2026-12-20 20:44）  
+> 目标版本：1.0.0（2026-12-20）· 1.0.1 标题星球拖动 · 1.0.2 自转方向修正 · 1.0.3 弹窗点击窗外关闭 · 1.0.4 图志 03 卷章点击修复（2026-12-20 20:54）  
 > 环境：macOS 26（Darwin arm64）· Node v24.22.1 · Google Chrome 159 Headless（`--headless=new --enable-unsafe-swiftshader`）· 1440×900，另测 1280×720、1024×768、390×844。  
 > 关联：[`README.md`](../README.md)、[`balance-notes.md`](balance-notes.md)、[`design-notes.md`](design-notes.md)、独立审计 [`qa-independent.md`](qa-independent.md)（由独立 QA 代理另行产出）。
 
@@ -10,8 +10,8 @@
 | --- | --- | --- |
 | Node 单元测试 | `npm test` | **31 / 31 PASS**（约 0.16 s） |
 | 自动试玩 / 八终局可达 | `npm run playtest` | **8 / 8 PASS**（common / vein / neon / falcon / machine / drift / dark / hegemon） |
-| 内容与接线健康检查 | `npm run check` | **104 PASS / 0 FAIL**（见 §2） |
-| 真实 Chrome 全流程 | `npm run qa` | **160 / 160 PASS**，0 console error / 未捕获异常；12–14 条 headless WebGL 驱动 warning（见 §5） |
+| 内容与接线健康检查 | `npm run check` | **105 PASS / 0 FAIL**（见 §2） |
+| 真实 Chrome 全流程 | `npm run qa` | **162 / 162 PASS**，0 console error / 未捕获异常；12–14 条 headless WebGL 驱动 warning（见 §5） |
 | 独立 QA 审计 | 独立代理，见 `docs/qa-independent.md` | 201 条断言；初报 3 项缺陷（2 中 + 1 低–中，无阻塞/高）→ **已全部修复并回归**；38+ 张 `screenshots/_qa/` |
 
 产品状态：**可交付**。核心玩法（RTS 微操 + 4X 星图/贸易/科技/外事 + 七更事件 + 八结局）、三套 3D 场景、图志/须知/灯谱、存档续玩、桌面与移动阅读面均已真实验收。
@@ -24,17 +24,18 @@
 - **内容**：图志 8 卷 / 17 人 / 19 年表 / 43 词条；7 事件 × 3 选项；21 个 flag 唯一且在 `canon-brief` 可查；event effects 键合法且幅度在红线内；8 结局 id 顺序固定且 `common` 新阈值（38 / 50%）已同步；五方配色、五街区、12 站点、11 可建建筑、5 单位、12 科技、6 环务令、4 出身、七更、守军/黑潮表。
 - **地图**：14×10 行宽；起点/五据点/19 节点均位于可通行格；节点不重复、不压据点；三类节点数量充足；起始建筑/单位合法；黑潮边缘可通行（hex 单测另测连通与寻路）。
 - **接线**：`index.html` 无重复 id、仅 1 个本地 module 入口；`src/` 与 `index.html` 无 `http(s)://` 外链、无外部 @import；所有 `data-action` 都有 `main.js` click 分支；三套场景动态 import；存档/灯谱 key 存在；package 脚本齐全；server 端口 8806 与目录穿越保护；README 链接三份 docs；world-bible 汉字量 / 文档非空。  
-- 实际 PASS 数以 `npm run check` 末尾输出为准；当前为 **全部 PASS / 0 FAIL**（104 条，含 50+ 文件存在项）。
+- 实际 PASS 数以 `npm run check` 末尾输出为准；当前为 **全部 PASS / 0 FAIL**（105 条，含 50+ 文件存在项）。
 
 ## 3. 浏览器全流程（`npm run qa`）
 
-`scripts/qa.mjs` 自起 `serve.mjs 8818` 与 Chrome Headless，通过 CDP 发送**真实鼠标事件**（点击、左键拖拽框选、右键下令、幽灵悬停/落子）、**真实键盘事件**（Space、1/3、C、M、Esc、H）与少量 DOM `.click()`（表单式按钮），逐段断言 160 项。截图写入 `screenshots/01-…18-…png`（`QA_SHOTS=0` 可跳过）。
+`scripts/qa.mjs` 自起 `serve.mjs 8818` 与 Chrome Headless，通过 CDP 发送**真实鼠标事件**（点击、左键拖拽框选、右键下令、幽灵悬停/落子）、**真实键盘事件**（Space、1/3、C、M、Esc、H）与少量 DOM `.click()`（表单式按钮），逐段断言 162 项。截图写入 `screenshots/01-…18-…png`（`QA_SHOTS=0` 可跳过）。
 
 ### 3.1 覆盖清单（全部 PASS）
 
 1. **标题 / 图志 / 须知**：3D 标题挂载、主按钮/标题文案/灯谱 0/8、无横向溢出；1280×720 的 hero/footer/主按钮都在 720 内；声景开关与 aria；图志 8 卷/原地换卷/17 人/43 词/8 结局卡、打开时暂停标题 3D、Esc 关闭并恢复；须知 12 条、可关闭。
 1b. **标题星球拖动（1.0.1 / 1.0.2，参考 xirang）**：悬停盘面 grab（`getComputedStyle=cursor:grab` + `.title-canvas--grabbable` + `hoverPlanet`）、盘外 default；**方向自检**：取 `planetMesh` 上朝向相机的局部点，`spin+0.15` 后屏幕 x 投影右移（实测 +~40px）→ spin 增大在画面中真的向右；真实按住盘面 → dragging、横向拖 150px → `spinAngle` **增大** >0.3 rad、拖动中 `dragVelocity` 已积累、松手 `spinInertia>0` 继续同向滑行、阻尼回落至 ≤15%；轻点 → `spinInertia>0.25` 前向轻推；盘外拖动不误触；`spinBy` 可拨相位；`prefers-reduced-motion`（CDP 模拟）停自动自转、仍可手动拖动且松手即停、恢复偏好后自动自转恢复。20 条断言全 PASS；`qa-48-title-spun.png` 为 `spinBy(1.7)` 后的换面截图（尘埃环不动）。
 1c. **弹窗点击窗外关闭（1.0.3）**：图志卡片内点击不关、卡片内拖选到窗外不误关、从遮罩起落点击关闭图志并恢复标题 3D；须知/菜单/星图点窗外关闭；拆除确认点窗外＝取消（中继仍在）；一更事件与更账点窗外**不**关闭（必须决断/看账），只给提示。真实鼠标 9 条断言全 PASS。
+1d. **图志卷章导航（1.0.4）**：真实鼠标连续点击全八卷与 03→01→02→03 共 12 次；每次 active 卷、正文 `data-chapter`、`elementFromPoint` 命中三者一致；第 03 卷装饰图 `position:relative` 且回到 `.codex-content` 版心（x=413, y=284, 842×156），不再 absolute 覆盖页眉/目录。
 2. **就任 / 一更事件**：四出身可选、确认条同步、进入游戏（3D 沙盘无 fallback）、出身写入 state；「断灯之后」三选一+效果 chip；真实鼠标点选项；phase → playing；flag / eventChoices 写入。
 3. **HUD / 键位**：顶栏 5 资源 + 7 项左轨 + 小地图 + 选中栏；默认电波/目标同步；空格暂停/继续与更漏冻结/恢复；数字 1/3 切速度；C 开图志阻断更漏、Esc 关闭；菜单 6 项、Esc 关闭；M 开/合星图（6 个已探明站点 + 尘影提示 + 3D 星图）。
 4. **建造（真实落子）**：11 张建筑卡；选堇晶井→悬停 (1,4)→`worldToScreen` 坐标 → 真实鼠标移动/点击；幽灵/提示层；落子成功、扣费 24 堇、退出放置；真实更漏跑到完工、电波写入；建中继→右键取消 hab 放置；点选中继→选中栏→拆除确认→确认后消失、选中清空。
@@ -53,7 +54,7 @@
 | 位置 | 加速 | 原因 |
 | --- | --- | --- |
 | 更账测试 | `state.watchTime = max(watchTime, 31)` 后点「落更」 | 验证「主动落更」入口，无需空等 150 秒；`requestFinishWatch` 的 30 秒门禁是真实的，单测另验证 <30 秒被拒绝 |
-| 战斗测试 | 页面内 `await import('./src/sim/state.js')` → `makeUnit` 在街区外预置 10 个测试单位 | 让 160 项流程在 1–2 分钟内覆盖「真实选中→右键→寻路→交火→接管」；攻击、伤害、炮台、守军、接管、信任 −25 全部由真实 sim 处理 |
+| 战斗测试 | 页面内 `await import('./src/sim/state.js')` → `makeUnit` 在街区外预置 10 个测试单位 | 让 162 项流程在 1–2 分钟内覆盖「真实选中→右键→寻路→交火→接管」；攻击、伤害、炮台、守军、接管、信任 −25 全部由真实 sim 处理 |
 | 终局测试 | 脚本直接设置 `state` 至 common 门槛并置 `watch=7`、`watchTime=149.75` | 走完真实 `finishWatch → 更账 → advanceWatch → evaluateEnding → ending 屏 → 灯谱`；门槛数值的独立可达性由 `scripts/playtest.mjs` 用正常七更策略验证（8/8） |
 | 无头测试稳定性 | 在 `resumeGame()`/启动时调用 `Page.bringToFront`、`Emulation.setFocusEmulationEnabled` | Chrome Headless 在约 20 秒后会偶发把页面判为 hidden 暂停 rAF；这是测试环境特性，不是产品 bug。真实浏览器前台不会发生；切后台时游戏本就不应继续走更漏 |
 
@@ -61,7 +62,7 @@
 
 ### 3.3 逐项结果与截图
 
-`npm run qa` 当前输出 **160 PASS / 0 FAIL**。截图：
+`npm run qa` 当前输出 **162 PASS / 0 FAIL**。截图：
 
 | 文件 | 内容 |
 | --- | --- |
@@ -135,14 +136,21 @@
 - **reduced-motion**：不自动自转、无惯性；仍可手动拖（松手停住）；恢复偏好后继续。
 - **API**：`titleScene.spinBy(rad)`；`getMetrics()` 增 `spinAngle / spinInertia / dragVelocity / dragging / hoverPlanet`，旧 `yaw/pitch` 弹簧字段与 `dragGroup` 移除。提示与 aria 改为「按住星球 · 左右拖动拨转」。
 - **1.0.2 方向修正**：1.0.1 的拖动符号写反（向右拖时星面向左走）；改为 `step = +(dx/radiusPx)*gain`（相机 +Z，rotation.y 增大 → 正面 +Z 向屏幕右）。QA 加入屏幕投影方向自检 + 反向断言，§1b 共 20 条；`npm run check` 增加符号守卫。
-- **回归**：`scripts/qa.mjs` 新增 §1b 共 20 条断言（160/160 PASS）；Node 单测 31/31、playtest 8/8、check 104/104 未受影响。截图 `_qa/qa-48-title-spun.png`。`docs/qa-independent.md` 中关于 1.0.0 旧 yaw/pitch 拖动的测量是当时版本的历史记录。
+- **回归**：`scripts/qa.mjs` 新增 §1b 共 20 条断言（160/162 PASS）；Node 单测 31/31、playtest 8/8、check 105/105 未受影响。截图 `_qa/qa-48-title-spun.png`。`docs/qa-independent.md` 中关于 1.0.0 旧 yaw/pitch 拖动的测量是当时版本的历史记录。
 
 ## 4.3 1.0.3 弹窗点击窗外关闭
 
 - **关闭范围**：图志（codex）、掌灯须知（howto）、菜单（menu）、确认（confirm，等同取消）与余垓天图（star）点击遮罩关闭；`event`（灯契决断）与 `report`（更账）是必须正面处理的阻塞层，点击窗外**不关闭**，仅 toast 提示（「先在灯契上做出决断，才能继续。」/「先看过这一更的账，再继续掌灯。」）。
 - **不误关**：`pointerdown`/`pointerup` 都捕捉确认——只有按下与抬起都发生在 `.modal-backdrop` 本身，且 `click.target` 也是遮罩时才关；在卡片内点击、卡片内拖选文字到窗外、在卡片内按下却在窗外松开，都不会误关弹窗（QA 对图志做了真实拖选回归）。程序触发的 `detail===0` click 也允许关闭。
 - **提示与文案**：图志/须知 footer、星图 footer 写明「点击窗外关闭」；README 操作段补充说明。
-- **QA**：`scripts/qa.mjs` 新增 9 条真实鼠标断言（见 §3 1c）→ **160/160 PASS**；`npm run check` 增静态守卫 → **104/104**；单测 31/31、playtest 8/8 不变。无头 warning 12–14 条（均为加载标题的 texImage3D 提醒，非 error）。
+- **QA**：`scripts/qa.mjs` 新增 9 条真实鼠标断言（见 §3 1c）→ **160/162 PASS**；`npm run check` 增静态守卫 → **105/105**；单测 31/31、playtest 8/8 不变。无头 warning 12–14 条（均为加载标题的 texImage3D 提醒，非 error）。
+
+## 4.4 1.0.4 图志 03 卷章后 01/02 卷章点不了
+
+- **现象**：打开夜港图志点「03 灰湾里的灯网」后，用真实鼠标再也点不中「01 太阳照不到的地方」「02 九命号的孩子」（键盘/DOM `.click()` 仍能切，旧 QA 没抓到）。
+- **根因**：`chapterPage()` 把卷章 visual 拼成 `ca-${visual}`；第 03 卷 `visual='grid'` → `.codex-art.ca-grid`，与装饰子元素类 `.ca-grid { position:absolute; inset:0; … }` 撞名。整块 `.codex-art` 被移出文档流，以 `.codex-book`（其祖先为定位上下文）为参照铺成 1178×156、从 (131,63) 开始盖住页眉与左侧目录；`elementFromPoint` 命中 `codex-art ca-grid`，nav 按钮真实点击落空。03 卷之前无 `ca-grid` 视觉类（其余 visual 的 CSS 都带 `.codex-art.` 前缀），所以只在 03 卷后触发。
+- **修复**：卷章 visual 类统一改到独立命名空间 `ca-scene-*`（`codex-art ca-scene-planet/spectrum/grid/rings/street/ledger/belt/watch`），`.ca-grid` 只保留为 03 卷的装饰层；对应 CSS 选择器同步。03 卷装饰图回到版心 `(413,284) 842×156`，可正常滚动。
+- **回归**：`scripts/qa.mjs` §1 改为**真实鼠标**连续 12 次点击卷章（01→…→08 且 03→01→02→03），断言 `activeIdx / page data-chapter / hitIdx` 三者一致，并断言 03 卷 art 为 in-flow 且位于 `.codex-content` 内 → **162 / 162 PASS**；`check-content` 增静态命名空间守卫 → **105 / 105 PASS**；`npm test` 31/31、`npm run playtest` 8/8 不变。无头 warning 12 条（texImage3D，非 error）。
 
 ## 5. 警告与未覆盖
 
@@ -166,7 +174,7 @@ cd lab/worlds/zigai
 node --test tests/*.test.mjs     # 31 PASS
 node scripts/playtest.mjs        # 8/8 endgames
 node scripts/check-content.mjs   # content / wiring / docs
-node scripts/qa.mjs              # 160 PASS + screenshots/
+node scripts/qa.mjs              # 162 PASS + screenshots/
 # 或：npm test && npm run playtest && npm run check && npm run qa
 ```
 

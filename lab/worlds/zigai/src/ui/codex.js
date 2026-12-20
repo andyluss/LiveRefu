@@ -15,7 +15,7 @@ const CODEX_TABS = [
 ];
 
 function chapterArt(visual) {
-  return `<div class="codex-art ca-${esc(visual || 'planet')}" aria-hidden="true">
+  return `<div class="codex-art ca-scene-${esc(visual || 'planet')}" aria-hidden="true">
     <span class="ca-orb"></span><span class="ca-orb ca-orb-b"></span>
     <span class="ca-ring ca-ring-a"></span><span class="ca-ring ca-ring-b"></span>
     <span class="ca-grid"></span><span class="ca-line ca-line-a"></span><span class="ca-line ca-line-b"></span>

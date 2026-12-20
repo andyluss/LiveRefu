@@ -341,7 +341,7 @@ ENDING_RULES = {
 - `starScene` 实际 API 还包括 `screenToSite/getSiteScreenPosition/renderOnce/select/getInfo`，选择回调用 `setOnSelect(fn)`；标题 `titleScene` 还含 `start/stop/renderOnce/getMetrics/spinBy/_debug`。`getMetrics()` 自 1.0.1 起给 `spinAngle / spinInertia / dragVelocity / dragging / hoverPlanet`（旧 `yaw/pitch` 弹簧字段已移除）；`spinBy(rad)` 拨动自转相位。
 - `state.fx` 条目：`{id,type:'shot'|'hit'|'boom'|'spark',from:{x,z},to:{x,z},ttl,maxTtl?,color}`；`worldScene.sync` 消费。
 - `worldScene.setView` 接受契约形状，并兼容 `selectedIds`、`placement`、`buildHexes` 等别名；主控传 `selectedUnitIds/selectedBuildingId/selectedDistrictId/hover/ghost`。
-- 质量保证：`scripts/qa.mjs` 160 项真实 Chrome 流程；`scripts/playtest.mjs` 8/8 结局；`scripts/check-content.mjs` 104 项；`npm test` 31 项。详见 `docs/qa-report.md`。
+- 质量保证：`scripts/qa.mjs` 162 项真实 Chrome 流程；`scripts/playtest.mjs` 8/8 结局；`scripts/check-content.mjs` 105 项；`npm test` 31 项。详见 `docs/qa-report.md`。
 - 已接管的街区不再易手/不再被扣血；`captureDistrict` 会清除玩家单位对该街区的残留 attack target。`hitDistrict` 对非 homelamp 的己方街区直接返回。归灯站是唯一可失守据点。
 - 单位 `c/r` 与 `px/pz` 必须一致：`advanceMove` 每步与 `tickUnits` 每 tick 用 `worldToHex(px,pz)` 回填（边角死区 null 保留）；避免自动接敌清 path 时的点选错位。
 - 读档：`deserializeState` 先过 `isValidState` 必需结构校验；残档返回 null（标题回落无存档），可选字段再修补。
@@ -355,3 +355,7 @@ ENDING_RULES = {
 
 ### 11.6 弹窗点击窗外关闭（1.0.3）
 - `handleBackdropClick` + `backdropPressEl`（pointerdown/up capture）实现：codex/howto/menu/confirm/star 可点遮罩关闭；event/report 保护并 toast 提示；confirm 等 cancel。按下与抬起均在遮罩本身才关闭。
+
+### 11.7 图志卷章视觉类命名空间（1.0.4）
+- `chapterPage()` 的卷章 visual 类为 `ca-scene-<visual>`（`ca-scene-grid / rings / spectrum / street / ledger / belt / watch`），不要用 `ca-<visual>`：会与装饰子元素 `.ca-grid / .ca-ring / .ca-orb …` 撞名。第 03 卷 `grid` 曾因此让 `.codex-art` 吃上 `.ca-grid{position:absolute}`，脱离文档流并盖住页眉与目录，导致真实鼠标点不了 01/02。
+- QA 需用真实鼠标逐卷点选并断言 `elementFromPoint` 命中卷章按钮；不能用 DOM `.click()` 代替。

@@ -295,6 +295,20 @@ async function main() {
   check('图志首章标题', (await ev(`document.querySelector('.chapter-head h2')?.textContent`)) === '太阳照不到的地方');
   check('打开图志时标题 3D 已暂停', await ev('window.__ZIGAI__.titleScene.getMetrics().paused === true'));
   await shot('02-codex.png');
+  // 1.0.4 回归：第 03 卷的 visual 类原为 `ca-grid`，与装饰层 `.ca-grid{position:absolute}` 撞名，
+  // 整块装饰图变成 absolute 盖住页眉与目录，导致点过 03 后真实鼠标点不到 01/02。
+  // 现已改用 `ca-scene-*` 命名空间；这里用真实鼠标连续点全八卷并验证 03→01/02→03 可达。
+  const chapterSeq = [2, 0, 1, 2, 0, 1, 3, 4, 5, 6, 7, 2];
+  const chapterSteps = [];
+  for (const idx of chapterSeq) {
+    const pt = await ev(`(()=>{const b=document.querySelectorAll('.codex-nav-item[data-tab="chapters"]')[${idx}]; b.scrollIntoView({block:'nearest'}); const r=b.getBoundingClientRect(); return [Math.round(r.x+r.width/2), Math.round(r.y+r.height/2)];})()`);
+    await mouseClick(pt[0], pt[1], 'left');
+    await sleep(230);
+    chapterSteps.push(await ev(`(()=>{const items=[...document.querySelectorAll('.codex-nav-item[data-tab="chapters"]')]; const active=document.querySelector('.codex-nav-item.is-active'); const page=document.querySelector('.codex-page.codex-chapter'); const hit=document.elementFromPoint(${pt[0]}, ${pt[1]}); return {activeIdx: items.indexOf(active), page: page?.dataset.chapter||'', activeChapter: active?.dataset.chapter||'', hitIdx: items.indexOf(hit?.closest?.('.codex-nav-item'))};})()`));
+  }
+  check('真实鼠标可点全八卷：03→01/02 恢复可达（ca-grid 撞名回归）', chapterSteps.every((s, i) => s.activeIdx === chapterSeq[i] && s.page === s.activeChapter && s.hitIdx === chapterSeq[i]), JSON.stringify(chapterSteps.filter((s, i) => s.activeIdx !== chapterSeq[i] || s.hitIdx !== chapterSeq[i])));
+  const chapterArtFix = await ev(`(()=>{const a=document.querySelector('.codex-art'); const c=document.querySelector('.codex-content'); if(!a||!c) return null; const ar=a.getBoundingClientRect(), cr=c.getBoundingClientRect(); const cs=getComputedStyle(a); return {position:cs.position, x:Math.round(ar.x), contentX:Math.round(cr.x), w:Math.round(ar.width), contentW:Math.round(cr.width), cls:a.className};})()`);
+  check('03 卷装饰图回到版心内（in-flow，不再 absolute 覆盖页眉/目录）', !!chapterArtFix && chapterArtFix.position === 'relative' && chapterArtFix.x >= chapterArtFix.contentX + 20 && chapterArtFix.w <= chapterArtFix.contentW && chapterArtFix.cls.includes('ca-scene-grid'), JSON.stringify(chapterArtFix));
   await clickSel('.codex-nav-item[data-chapter="felin"]');
   check('图志原地换卷（第二章）', (await ev(`document.querySelector('.chapter-head h2')?.textContent`))?.includes('九命号'));
   await clickSel('.codex-nav-item[data-tab="people"]');

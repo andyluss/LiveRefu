@@ -201,6 +201,6 @@ cd lab/worlds/zigai
 npm test                  # 31 PASS
 npm run playtest          # 8/8 PASS
 npm run check             # 内容/接线/文档 PASS（当前 60+ 项）
-npm run qa                # 160 PASS（真实 Chrome）
+npm run qa                # 162 PASS（真实 Chrome）
 ```
 若改数值：至少重跑 `npm test`、`npm run playtest`、`npm run check`；若改 UI/3D 接线，再跑 `npm run qa` 并重拍截图。若改 `ENDING_RULES`：同步 `endings.js` 的 `condition`、`canon-brief.md` §6/§8、`ui/hud.js` 的罗盘条目与 `tests/campaign.test.mjs`、`scripts/playtest.mjs`。
