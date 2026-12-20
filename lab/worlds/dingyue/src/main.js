@@ -1351,6 +1351,7 @@ function exposeDebug() {
     getTitleScene() { return app.titleScene; },
     getFactoryScene() { return app.factoryScene; },
     getApp() { return app; },
+    getAudio() { return audio; },
     tileToClient(x, y) { return app.factoryScene?.tileToClient?.(x, y) || null; },
     tileAtClient(x, y) { return app.factoryScene?.tileAtClient?.(x, y) || null; },
     getCameraInfo() { return app.factoryScene?.getCameraInfo?.() || null; },

@@ -257,7 +257,11 @@ async function main() {
 
   // ═══ 3. 真实鼠标建造 / 拖带 / 错误拦截 ═════════════════════════════════
   section('3. 真实建造：点选设备 · 鼠标拖传送带 · 错误拦截');
+  // 真实 UI 点击触发 audio.click()（先挂测量，再点工具）
+  await evaluate('void (window.__audioClickProbe = __DINGYUE__.getAudio().measure(700)); "armed"');
   await clickSel('#build-rail [data-tool="icewell"]');
+  const audioClick = await evaluate('window.__audioClickProbe');
+  check('真实点击工具触发可测音效（不再近乎无声）', audioClick.state === 'running' && audioClick.peak >= 0.08 && audioClick.rms >= 0.002, JSON.stringify(audioClick));
   check('选择采冰井工具', await evaluate('__DINGYUE__.getUi().tool === "icewell"'));
   const p01 = await evaluate('__DINGYUE__.tileToClient(0, 1)');
   await mouseClick(p01.x, p01.y);
@@ -295,8 +299,15 @@ async function main() {
 
   // ═══ 4. 开工 / 暂停 / 速度 / 真实生产 / 交班 ═════════════════════════
   section('4. 开工 · 暂停 · 2× · 真实生产 · 交班');
+  // 环境声：进厂 1.4s 渐入后应有可测的底噪（旧版实测 RMS≈0.00075，几乎无声）
+  const ambientAudio = await evaluate('__DINGYUE__.getAudio().measure(800)');
+  check('进厂后环境声有可测电平（WebAudio 已解锁）', ambientAudio.state === 'running' && ambientAudio.ambient === true && ambientAudio.master >= 0.8 && ambientAudio.rms >= 0.012 && ambientAudio.peak >= 0.04, JSON.stringify(ambientAudio));
+  // 开工三音钟：先挂测量再点真实按钮
+  await evaluate('void (window.__audioStartProbe = __DINGYUE__.getAudio().measure(1200)); "armed"');
   await clickSel('#launch-dock [data-action="start-shift"]');
-  await sleep(900);
+  const audioStart = await evaluate('window.__audioStartProbe');
+  check('按开工触发三音钟且电平清晰可测', audioStart.state === 'running' && audioStart.peak >= 0.15 && audioStart.rms >= 0.02, JSON.stringify(audioStart));
+  await sleep(300);
   check('按「开工 · 起钟」后班钟开始走', await getState('s.shiftStarted === true'));
   const e1 = await getState('s.factory.elapsed');
   await sleep(650);
