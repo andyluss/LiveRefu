@@ -31,7 +31,7 @@ npm start                     # 本地静态服务器
 npm test                      # node --test tests/*.test.mjs（纯模拟 / 内容 / 模板）
 npm run playtest              # 决策面 59049 枚举 + 八结局真实经济路线 + 参考单线 60 秒产能
 npm run check                 # 内容 / 文档 / 静态接线 / 无外部依赖
-npm run qa                    # 真实 Chrome 全流程（自己起 8812 端口；94 项断言）
+npm run qa                    # 真实 Chrome 全流程（自己起 8812 端口；104 项断言）
 npm run capture               # 重拍 screenshots/*.png（1440×900 / 390×844）
 node scripts/shot.mjs --out .tmp/a.png --wait 4000   # 单页截图
 ```
@@ -180,11 +180,11 @@ lab/worlds/dingyue/
 │   ├── factory.test.mjs       # 13 组：放置、铺带、多输入、超载、拆除、存档
 │   ├── economy.test.mjs       # 15 组：结算、现金流、时局、八结局、内容校验
 │   ├── content.test.mjs       # 6 组：厂志、结局、十班、正典、文档体量
-│   └── views.test.mjs         # 7 组：所有模板用真实 state 渲染冒烟
+│   └── views.test.mjs         # 8 组：所有模板用真实 state 渲染冒烟 + codexPatch 原地换页
 ├── scripts/
 │   ├── check-content.mjs      # 内容 / 文档 / 接线 / 无外部依赖
 │   ├── playtest.mjs           # 决策面枚举 + 八结局真实经济路线 + 单线产能
-│   ├── qa.mjs                 # 真实 Chrome 全流程验收（94 项）
+│   ├── qa.mjs                 # 真实 Chrome 全流程验收（104 项）
 │   ├── capture.mjs            # 截图脚本
 │   └── shot.mjs               # 单页截图 / 自检
 └── vendor/                    # Three.js r187 + LICENSE（MIT）
@@ -217,15 +217,16 @@ lab/worlds/dingyue/
 
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
-| 纯逻辑 / 内容 / 模板单测 | `npm test` | **42 / 42 通过**（工厂 13、经济 16、内容 6、模板 7） |
+| 纯逻辑 / 内容 / 模板单测 | `npm test` | **43 / 43 通过**（工厂 13、经济 16、内容 6、模板 8） |
 | 自动试玩 / 平衡 | `npm run playtest` | **8 / 8 结局可达**；59049 条足额决策分布：长班不熄 15.9%、战时特供 1.6%、三签工坊 73.6%、蓝星模范 8.9%；参考单线 60 秒 6 芯 + 13 冷媒 |
 | 内容 / 文档 / 接线 | `npm run check` | **73 / 73 通过**（内容、正典、文档、截图、无外链与接线） |
-| 真实浏览器全流程 | `npm run qa` | **94 / 94 通过**，0 未捕获异常 / 0 console.error：标题 3D + 拖动、厂志搜索、须知、新长班、真实点放采冰井、真实鼠标拖 14 格带、错误放置拦截、开工/暂停/2×/真实产出入闸、交班回执、刷新续玩、十班真结局「长班不熄」、结局簿、再签一季、390×844 移动端 |
+| 真实浏览器全流程 | `npm run qa` | **104 / 104 通过**，0 未捕获异常 / 0 console.error：标题 3D + 拖动、厂志搜索与原地换页、须知、新长班、真实点放采冰井、真实鼠标拖 14 格带、错误放置拦截、开工/暂停/2×/真实产出入闸、交班回执、刷新续玩、十班真结局「长班不熄」、结局簿、再签一季、390×844 移动端 |
 | 截图 | `npm run capture` | **14 张**（1440×900 / 390×844），0 console error |
 | 模块自检（随实现留档） | `.tmp/qa-factory.log` / `.tmp/title-*.png` | 工厂场景 14/14 项；标题场景 1440/390、低运动、DPR2、resize、dispose 全过 |
 
 **主要缺陷与修复（详见 qa-report）：**
 
+- 厂志内点击页签 / 词条 / 搜索曾整体重建弹层，重复播放 `modalIn` 入场动画导致闪烁；现改为 `codexPatch` 原地更新页签、左栏、正文与计数，保留滚动、焦点与输入框节点（新增 10 项 QA 断言，QA 94 → 104）。
 - 车间场景集成期曾出现 `b.add is not a function` 初始化失败 → 修正后完整 QA 通过；r187 的 `PCFSoftShadowMap` 已移除 → 改 `PCFShadowMap`，无 warning。
 - 班前简报初版在 1440×900 下主 CTA 落到首屏以下；收紧排版后页面高度恰为 900，无需滚动即可看到完整三选一、增容与「签字接班」。
 - 手机顶栏初版在 ≤420px 隐藏了现金与暂停，且工单按钮挤占宽度；改为保留现金、暂停、返回、工单（图标）与交班，工单抽屉正常展开/收起。

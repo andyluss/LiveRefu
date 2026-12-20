@@ -403,9 +403,10 @@ function codexEntryDetail(sectionId, entryId, query, seen) {
   </div>`;
 }
 
-export function codexModalView(ui = {}) {
+function buildCodexModel(ui = {}) {
   const seen = ui.seenEndings || [];
-  const q = (ui.codexQuery || '').trim().toLowerCase();
+  const rawQuery = ui.codexQuery || '';
+  const q = rawQuery.trim().toLowerCase();
   let sectionId = ui.codexSection || 'system';
   const validSections = [...CODEX.map((s) => s.id), 'endings'];
   if (!validSections.includes(sectionId)) sectionId = 'system';
@@ -425,34 +426,65 @@ export function codexModalView(ui = {}) {
       hay: `${e.title} ${e.kicker || ''} ${e.summary || ''} ${(e.paras || []).join(' ')} ${(e.facts || []).flat().join(' ')}`.toLowerCase(), no: String(i + 1).padStart(2, '0'),
     })).filter((x) => !q || x.hay.includes(q));
   }
-  let entryId = ui.codexEntryId;
+
+  let entryId = ui.codexEntryId || null;
   let cur = list.find((x) => x.id === entryId);
-  // 未选中或不在筛选结果里：优先保留当前条目（若它匹配），否则取第一条已解锁/第一条
+  // 未选中、或当前条目不在筛选结果里：结局栏优先选第一条已解锁的；否则取第一条结果
   if (!cur) {
     if (!q && sectionId === 'endings') cur = list.find((x) => x.open) || list[0];
     else cur = list[0];
-    entryId = cur?.id;
   }
+  entryId = cur?.id || null;
+
   const section = tabs.find((s) => s.id === sectionId);
-  const listHtml = list.length ? list.map((x) => `<button class="codex-index-item${x.id === entryId ? ' is-active' : ''}${x.open === false ? ' is-locked' : ''}" data-action="codex-entry" data-entry-id="${esc(x.id)}" ${x.id === entryId ? 'aria-current="true"' : ''}>
+  const listHtml = list.length
+    ? list.map((x) => `<button class="codex-index-item${x.id === entryId ? ' is-active' : ''}${x.open === false ? ' is-locked' : ''}" data-action="codex-entry" data-entry-id="${esc(x.id)}" ${x.id === entryId ? 'aria-current="true"' : ''}>
       <span class="ci-no">${esc(x.no)}</span><span class="ci-main"><strong>${esc(x.title)}</strong><small>${esc(x.en)}</small><span>${esc(x.summary)}</span></span>${x.open === false ? ico('lock', 13) : ''}
-    </button>`).join('') : `<div class="codex-empty"><span>${ico('eye', 24)}</span><p>本栏里没翻到“${esc(ui.codexQuery || '')}”。</p><button class="text-btn" data-action="codex-clear-search">清空翻查词</button></div>`;
-  const detail = entryId ? codexEntryDetail(sectionId, entryId, q, seen) : `<div class="codex-article-inner codex-locked"><p class="kicker">空页</p><h2>这一栏还没有故事。</h2></div>`;
+    </button>`).join('')
+    : `<div class="codex-empty"><span>${ico('eye', 24)}</span><p>本栏里没翻到“${esc(rawQuery)}”。</p><button class="text-btn" data-action="codex-clear-search">清空翻查词</button></div>`;
+  const detail = entryId
+    ? codexEntryDetail(sectionId, entryId, q, seen)
+    : `<div class="codex-article-inner codex-locked"><p class="kicker">空页</p><h2>这一栏还没有故事。</h2></div>`;
+
+  return { seen, rawQuery, q, sectionId, entryId, tabs, list, listHtml, detail, section };
+}
+
+/**
+ * 厂志局部更新数据。main.js 用它原地更新页签 / 左栏 / 正文，
+ * 不重建 .modal-veil 与 .codex-modal，因此不会重播 modalIn、不会闪烁，也保住滚动位置与输入焦点。
+ */
+export function codexPatch(ui = {}) {
+  const m = buildCodexModel(ui);
+  return {
+    sectionId: m.sectionId,
+    entryId: m.entryId,
+    headingSmall: `${CODEX_TOTAL} 条词条 · ${m.seen.length} / 8 种交班`,
+    sectionLabel: m.section?.label || '',
+    listCount: m.list.length,
+    listHtml: m.listHtml,
+    articleHtml: m.detail,
+    query: m.rawQuery,
+    hasResults: m.list.length > 0,
+  };
+}
+
+export function codexModalView(ui = {}) {
+  const m = buildCodexModel(ui);
   return `<div class="modal-veil codex-veil" data-action="modal-backdrop">
     <div class="codex-modal" role="dialog" aria-modal="true" aria-labelledby="codex-heading" tabindex="-1">
       <header class="codex-head">
-        <div class="codex-title-wrap">${atomSeal(36, 'codex-atom')}<div><p class="eyebrow">第七码头 · 活页档案柜 / PIER 07 ARCHIVE</p><h2 id="codex-heading">厂志 <small>${CODEX_TOTAL} 条词条 · ${seen.length} / 8 种交班</small></h2></div></div>
+        <div class="codex-title-wrap">${atomSeal(36, 'codex-atom')}<div><p class="eyebrow">第七码头 · 活页档案柜 / PIER 07 ARCHIVE</p><h2 id="codex-heading">厂志 <small id="codex-heading-small">${CODEX_TOTAL} 条词条 · ${m.seen.length} / 8 种交班</small></h2></div></div>
         <div class="codex-tools">
           <label class="codex-search">${ico('eye', 16)}<input id="codex-search" type="search" autocomplete="off" placeholder="翻查本栏…" value="${esc(ui.codexQuery || '')}" aria-label="翻查本栏词条"></label>
           <button class="modal-x" data-action="close-modal" aria-label="关闭厂志">${ico('close', 20)}</button>
         </div>
       </header>
       <nav class="codex-tabs" role="tablist" aria-label="厂志栏目">
-        ${tabs.map((t) => `<button role="tab" aria-selected="${t.id === sectionId}" class="codex-tab${t.id === sectionId ? ' is-active' : ''}" data-action="codex-section" data-section="${esc(t.id)}"><span>${esc(t.label)}</span><small>${esc(t.en)} · ${t.count}</small></button>`).join('')}
+        ${m.tabs.map((t) => `<button role="tab" aria-selected="${t.id === m.sectionId}" class="codex-tab${t.id === m.sectionId ? ' is-active' : ''}" data-action="codex-section" data-section="${esc(t.id)}"><span>${esc(t.label)}</span><small>${esc(t.en)} · ${t.count}</small></button>`).join('')}
       </nav>
       <div class="codex-layout">
-        <aside class="codex-index" aria-label="${esc(section?.label || '')}词条列表"><div class="ci-head"><span>${esc(section?.label || '')}</span><small>${list.length} 条</small></div><div class="ci-scroll">${listHtml}</div></aside>
-        <article class="codex-article" aria-live="polite">${detail}</article>
+        <aside class="codex-index" aria-label="${esc(m.section?.label || '')}词条列表"><div class="ci-head"><span class="ci-label">${esc(m.section?.label || '')}</span><small class="ci-count">${m.list.length} 条</small></div><div class="ci-scroll">${m.listHtml}</div></aside>
+        <article class="codex-article" aria-live="polite">${m.detail}</article>
       </div>
       <footer class="codex-foot"><span>${ico('book', 13)} 第七码头厂志 · 第 07 号活页夹</span><span>按 <kbd>Esc</kbd> 合上档案 · 点击左栏换页</span></footer>
     </div>

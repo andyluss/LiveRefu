@@ -189,18 +189,34 @@ async function main() {
   check('厂志弹层打开', await evaluate('!!document.querySelector(".codex-modal") && __DINGYUE__.getApp().modal === "codex"'));
   check('厂志标题与 76 条计数', (await evaluate('document.querySelector("#codex-heading")?.innerText || ""')).includes('76 条词条'));
   check('厂志 9 个栏目 tab', (await evaluate('document.querySelectorAll(".codex-tab").length')) === 9);
+  // 记录初始弹层 DOM 节点，用于回归“点击厂志内链接不闪烁”：原地换页应复用同一 modal/tabs/article/input 节点且不重播动画
+  await sleep(350);
+  await evaluate('window.__qaCodexNodes = { modal: document.querySelector(".codex-modal"), veil: document.querySelector(".codex-veil"), tabs: document.querySelector(".codex-tabs"), index: document.querySelector(".ci-scroll"), article: document.querySelector(".codex-article"), input: document.querySelector("#codex-search") }; "ok"');
   await clickSel('.codex-tab[data-section="rules"]');
-  await sleep(200);
+  await sleep(250);
   check('切到「规矩」栏', (await evaluate('document.querySelector(".codex-tab.is-active")?.dataset.section')) === 'rules');
-  await clickSel('.codex-index-item[data-entry-id="three_sign"]');
-  await sleep(200);
+  check('换栏原地更新：复用同一 modal / veil / tabs 节点', await evaluate('document.querySelector(".codex-modal") === __qaCodexNodes.modal && document.querySelector(".codex-veil") === __qaCodexNodes.veil && document.querySelector(".codex-tabs") === __qaCodexNodes.tabs && document.querySelector(".codex-article") === __qaCodexNodes.article'));
+  check('换栏不重播入场动画（无 running animation）', await evaluate('document.querySelector(".codex-modal").getAnimations().filter(a => a.playState === "running").length === 0'));
+  check('换栏后正文回到顶部', await evaluate('document.querySelector(".codex-article").scrollTop === 0'));
+  // 词条：先记下左栏滚动，再脚本点击（避免 scrollIntoView 干扰）；应原地更新、保留左栏滚动、焦点落到当前词条
+  await evaluate('(() => { const s = document.querySelector(".ci-scroll"); s.scrollTop = 120; return s.scrollTop; })()');
+  const codexScrollBefore = await evaluate('document.querySelector(".ci-scroll").scrollTop');
+  await evaluate(`document.querySelector('.codex-index-item[data-entry-id="three_sign"]').click()`);
+  await sleep(240);
+  check('点词条原地换页：复用同一 modal / 左栏容器 / 正文容器', await evaluate('document.querySelector(".codex-modal") === __qaCodexNodes.modal && document.querySelector(".ci-scroll") === __qaCodexNodes.index && document.querySelector(".codex-article") === __qaCodexNodes.article'));
+  check('换词条保留左栏滚动位置', await evaluate('Math.abs(document.querySelector(".ci-scroll").scrollTop - ' + codexScrollBefore + ') <= 1'), `before=${codexScrollBefore} now=${await evaluate('document.querySelector(".ci-scroll").scrollTop')}`);
+  check('换词条后焦点留在当前词条', await evaluate('document.activeElement?.dataset?.entryId === "three_sign"'));
+  check('换词条不重播入场动画', await evaluate('document.querySelector(".codex-modal").getAnimations().filter(a => a.playState === "running").length === 0'));
   check('厂志条目：三签约可读', (await evaluate('document.querySelector(".codex-article")?.innerText || ""')).includes('三签约'));
-  // 搜索（真实输入中文）：只更新列表并保持焦点
+  // 搜索（真实输入中文）：只更新列表并保持焦点；同样不重建整页
   await clickSel('#codex-search');
   await send('Input.insertText', { text: '焦钞' });
-  await sleep(300);
+  await sleep(320);
   check('厂志搜索有结果', (await evaluate('document.querySelectorAll(".codex-index-item").length')) >= 1);
   check('搜索后输入框仍聚焦并保留文字', await evaluate('document.activeElement?.id === "codex-search" && document.querySelector("#codex-search")?.value === "焦钞"'));
+  check('搜索原地更新：复用同一 modal / 输入框节点且不再重建', await evaluate('document.querySelector(".codex-modal") === __qaCodexNodes.modal && document.querySelector("#codex-search") === __qaCodexNodes.input && document.querySelector(".codex-article") === __qaCodexNodes.article'));
+  check('搜索后正文切到匹配词条（焦钞）', (await evaluate('document.querySelector(".codex-article")?.innerText || ""')).includes('千瓦时'));
+  check('搜索不重播入场动画', await evaluate('document.querySelector(".codex-modal").getAnimations().filter(a => a.playState === "running").length === 0'));
   await shot('02-codex');
   await pressKey('Escape', 'Escape', 27);
   await waitFor('__DINGYUE__.getApp().modal === null', 3000, 'codex close');

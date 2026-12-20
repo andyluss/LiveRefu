@@ -344,6 +344,11 @@ function renderModal({ focus = 'modal', search = false } = {}) {
       codexEntryId: app.ui.codex.entryId,
       codexQuery: app.ui.codex.query,
     });
+    // 首次打开时 views 会解析默认词条（例如结局栏第一条已解锁）；把解析结果写回状态，后续原地换页才不会跳回首条
+    const active = root.querySelector('.codex-index-item.is-active');
+    const activeTab = root.querySelector('.codex-tab.is-active');
+    if (activeTab) app.ui.codex.section = activeTab.dataset.section || app.ui.codex.section;
+    if (active) app.ui.codex.entryId = active.dataset.entryId || null;
   } else if (app.modal === 'how') {
     root.innerHTML = views.howModalView({ soundOn: app.ui.soundOn });
   } else if (app.modal === 'confirm') {
@@ -364,6 +369,59 @@ function renderModal({ focus = 'modal', search = false } = {}) {
     if (modalEl) modalEl.focus({ preventScroll: true });
   });
 }
+/**
+ * 厂志“原地换页”：只更新页签 / 左栏 / 正文与计数，不重建 .codex-modal。
+ * 这样点击页签、词条、清空搜索时不会重播 modalIn 入场动画，也不丢列表滚动与搜索焦点。
+ */
+function refreshCodexModal({ source = 'entry', focusEntry = false, focusSearch = false } = {}) {
+  if (app.modal !== 'codex') return false;
+  const modal = els.modalRoot.querySelector('.codex-modal');
+  if (!modal) { renderModal({ focus: 'modal' }); return false; }
+  const ciScroll = modal.querySelector('.ci-scroll');
+  const article = modal.querySelector('.codex-article');
+  const input = modal.querySelector('#codex-search');
+  const prevScroll = ciScroll ? ciScroll.scrollTop : 0;
+  const parts = views.codexPatch({
+    seenEndings: meta.seenEndings,
+    codexSection: app.ui.codex.section,
+    codexEntryId: app.ui.codex.entryId,
+    codexQuery: app.ui.codex.query,
+  });
+  app.ui.codex.section = parts.sectionId;
+  app.ui.codex.entryId = parts.entryId;
+
+  for (const tab of modal.querySelectorAll('.codex-tab')) {
+    const on = tab.dataset.section === parts.sectionId;
+    tab.classList.toggle('is-active', on);
+    tab.setAttribute('aria-selected', String(on));
+  }
+  const headingSmall = modal.querySelector('#codex-heading-small');
+  if (headingSmall) headingSmall.textContent = parts.headingSmall;
+  const index = modal.querySelector('.codex-index');
+  if (index) index.setAttribute('aria-label', `${parts.sectionLabel}词条列表`);
+  const ciLabel = modal.querySelector('.ci-label');
+  if (ciLabel) ciLabel.textContent = parts.sectionLabel;
+  const ciCount = modal.querySelector('.ci-count');
+  if (ciCount) ciCount.textContent = `${parts.listCount} 条`;
+  if (ciScroll) {
+    ciScroll.innerHTML = parts.listHtml;
+    ciScroll.scrollTop = source === 'entry' ? prevScroll : 0;
+  }
+  if (article) {
+    article.innerHTML = parts.articleHtml;
+    article.scrollTop = 0;
+  }
+  if (input && source !== 'search' && input.value !== parts.query) input.value = parts.query;
+
+  if (focusEntry) {
+    const active = modal.querySelector('.codex-index-item.is-active');
+    if (active) { try { active.focus({ preventScroll: true }); } catch { /* ignore */ } }
+  } else if (focusSearch && input) {
+    try { input.focus(); const n = input.value.length; input.setSelectionRange(n, n); } catch { /* ignore */ }
+  }
+  return true;
+}
+
 function closeModal({ restoreFocus = true } = {}) {
   if (!app.modal) return;
   const modal = app.modal;
@@ -381,18 +439,23 @@ function handleModalAction(action, el) {
   if (action === 'close-modal') { audio.click(); closeModal(); return true; }
   if (action === 'modal-backdrop') return true; // handled by click dispatcher only when target is the veil
   if (action === 'codex-section') {
-    app.ui.codex = { section: el.dataset.section || 'system', entryId: null, query: app.ui.codex.query || '' };
-    audio.click(); renderModal({ focus: 'modal' });
+    const section = el.dataset.section || 'system';
+    if (app.ui.codex.section === section) { audio.click(); return true; }
+    app.ui.codex.section = section;
+    app.ui.codex.entryId = null;
+    audio.click(); refreshCodexModal({ source: 'section' });
     return true;
   }
   if (action === 'codex-entry') {
-    app.ui.codex.entryId = el.dataset.entryId || null;
-    audio.click(); renderModal({ focus: 'modal' });
+    const entryId = el.dataset.entryId || null;
+    if (app.ui.codex.entryId === entryId) { audio.click(); return true; }
+    app.ui.codex.entryId = entryId;
+    audio.click(); refreshCodexModal({ source: 'entry', focusEntry: true });
     return true;
   }
   if (action === 'codex-clear-search') {
     app.ui.codex.query = ''; app.ui.codex.entryId = null;
-    renderModal({ focus: 'modal', search: true });
+    refreshCodexModal({ source: 'clear', focusSearch: true });
     return true;
   }
   if (action === 'confirm-ok') {
@@ -1199,8 +1262,7 @@ function onInput(e) {
   if (e.target?.id === 'codex-search' && app.modal === 'codex') {
     if (app.composing) return;
     app.ui.codex.query = e.target.value;
-    app.ui.codex.entryId = null;
-    renderModal({ search: true });
+    refreshCodexModal({ source: 'search' });
   }
 }
 function onKeyDown(e) {
@@ -1256,7 +1318,7 @@ function bindEvents() {
   document.addEventListener('compositionend', (e) => {
     app.composing = false;
     if (e.target?.id === 'codex-search' && app.modal === 'codex') {
-      app.ui.codex.query = e.target.value; app.ui.codex.entryId = null; renderModal({ search: true });
+      app.ui.codex.query = e.target.value; refreshCodexModal({ source: 'search' });
     }
   });
   window.addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });

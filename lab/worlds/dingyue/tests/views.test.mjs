@@ -185,3 +185,45 @@ test('tileLabel 与 ending 判定键一致；全流程状态都能走模板', ()
   assert.equal(s.phase, PHASE.ENDING);
   assert.ok(ENDING_ORDER.includes(endingForState(s)));
 });
+
+test('codexPatch：原地换页所需数据与整页视图一致，搜索 / 结局锁定态正确', () => {
+  const seen = ['longshift'];
+  const p1 = views.codexPatch({ seenEndings: seen, codexSection: 'rules', codexEntryId: 'three_sign' });
+  assert.equal(p1.sectionId, 'rules');
+  assert.equal(p1.entryId, 'three_sign');
+  assert.equal(p1.listCount, 12);
+  assert.equal(p1.listHtml.includes('data-entry-id="three_sign"'), true);
+  assert.match(p1.listHtml, /codex-index-item is-active[^>]*data-entry-id="three_sign"/);
+  assert.match(p1.articleHtml, /三签约/);
+  assert.equal(p1.headingSmall, '76 条词条 · 1 / 8 种交班');
+  assert.ok(!BAD.test(p1.listHtml + p1.articleHtml + p1.headingSmall));
+  // 整页视图与 patch 使用同一个模型：初始打开后直接用 patch 更新，应得到同一正文
+  const full = views.codexModalView({ seenEndings: seen, codexSection: 'rules', codexEntryId: 'three_sign' });
+  assert.ok(full.includes(p1.articleHtml));
+  assert.ok(full.includes('id="codex-heading-small"'));
+
+  // 搜索：区间收窄；当前条目仍匹配则保留，不匹配则落到第一条结果
+  const p2 = views.codexPatch({ seenEndings: seen, codexSection: 'rules', codexQuery: '焦钞' });
+  assert.equal(p2.hasResults, true);
+  assert.equal(p2.listCount, 2);
+  assert.equal(p2.entryId, 'jiao_note');
+  assert.match(p2.articleHtml, /一张写着/);
+  const p3 = views.codexPatch({ seenEndings: seen, codexSection: 'rules', codexQuery: '三签约', codexEntryId: 'three_sign' });
+  assert.equal(p3.entryId, 'three_sign');
+  assert.equal(p3.hasResults, true);
+  // 无结果
+  const p4 = views.codexPatch({ seenEndings: seen, codexSection: 'rules', codexQuery: 'zzzz-not-found' });
+  assert.equal(p4.hasResults, false);
+  assert.equal(p4.listCount, 0);
+  assert.equal(p4.entryId, null);
+  assert.match(p4.listHtml, /没翻到/);
+  assert.match(p4.articleHtml, /空页/);
+  // 结局栏默认选第一条已解锁；没有解锁记录时选中的条目显示锁定页
+  const p5 = views.codexPatch({ seenEndings: ['dusk', 'longshift'], codexSection: 'endings' });
+  assert.equal(p5.entryId, 'longshift');
+  assert.ok(p5.articleHtml.includes(ENDINGS.longshift.title));
+  const p6 = views.codexPatch({ seenEndings: [], codexSection: 'endings', codexEntryId: 'longshift' });
+  assert.equal(p6.entryId, 'longshift');
+  assert.match(p6.articleHtml, /？？？/);
+  assert.ok(!BAD.test(p1.listHtml + p2.articleHtml + p4.articleHtml + p5.articleHtml + p6.articleHtml));
+});
