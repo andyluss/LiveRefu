@@ -132,6 +132,7 @@
   * `sync(state)` 是每帧对账（按 id 增量）；会随单位移动/死亡、建筑进度/毁坏、据点换主、fx 更新。不要直接改 state。
 - **余垓天图**（`starScene.js`）：紫垓 + 弦月 + 12 站（矮行星/彗星/残骸/空间站/镜阵/先代灯塔分别造型）；revelation/owner/action/rival 状态用环/光/弧线表达；`setOnSelect` 点击；`sync` 有签名缓存；`resize/dispose/setPaused`；没有 `forceContextLoss`，可同 canvas 重建。
 - **平面 UI**：`index.html` 静态骨架 + `src/ui/*` 纯函数渲染；`main.js` 事件委托（`data-action`）与实时更新。
+  * 弹窗交互（1.0.3）：`handleBackdropClick` 监听无 `data-action` 的点击；`pointerdown/up` 捕获确认按下与抬起都在 `.modal-backdrop` 自身才关闭（防卡片内拖选误关）。codex/howto/menu/confirm/star 可点窗外关闭；event/report 是必须处理的阻塞层，只 toast 提示不关闭；confirm 等同取消。
 
 ### 5.2 视觉语言
 - 色板：深茄紫/墨黑底（`#07050d/#120b1d`），tholin 紫褐（`#6d465a–#a26a7e`），甲烷青（`#7bf5df`），霓虹洋红（`#ff5fa2`），钠灯金（`#ffd37c`），冷白（`#f4eefb`）；警示珊瑚 `#ff8b7c`。

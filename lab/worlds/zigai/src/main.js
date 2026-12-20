@@ -1244,9 +1244,26 @@ function openNewRunConfirm() {
 
 // ── 全局事件委托 ──────────────────────────────────────────────────────────
 
+// 点击遮罩（弹窗外）关闭：按下与抬起都必须落在遮罩本身，避免在卡片里拖选文字时误关。
+let backdropPressEl = null;
+
+function handleBackdropClick(e) {
+  const bd = e.target;
+  if (!bd || !bd.classList || !bd.classList.contains('modal-backdrop')) return false;
+  if (e.detail !== 0 && backdropPressEl !== bd) return false; // 只认真正从窗外起、在窗外落的点击
+  backdropPressEl = null;
+  const type = bd.dataset.modal;
+  // 事件 / 更账是必须做出的决断：点窗外不关闭，只给一句提示。
+  if (type === 'event') { showToast('先在灯契上做出决断，才能继续。', 'info', 2000); return true; }
+  if (type === 'report') { showToast('先看过这一更的账，再继续掌灯。', 'info', 2000); return true; }
+  if (type === 'confirm' || type === 'codex' || type === 'howto' || type === 'menu') { closeModal(); return true; }
+  if (type === 'star' || bd.id === 'star-overlay') { closeStarOverlay(); return true; }
+  return false;
+}
+
 async function onGlobalClick(e) {
   const el = e.target.closest?.('[data-action]');
-  if (!el) return;
+  if (!el) { handleBackdropClick(e); return; }
   const act = el.dataset.action;
   // 自动恢复上次打开的声景（仅首次用户手势，且不是自己要关声景）
   if (audio && !audio.enabled && audio.preferred && act !== 'toggle-sound') {
@@ -1495,6 +1512,15 @@ function handleCameraKeys(dt) {
 }
 
 function bindEvents() {
+  // 遮罩点击判定：只记录在 `.modal-backdrop` 自身开始的按压；拖选文字到窗外不关闭弹窗。
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    backdropPressEl = t && t.classList && t.classList.contains('modal-backdrop') ? t : null;
+  }, true);
+  document.addEventListener('pointerup', (e) => {
+    if (backdropPressEl && e.target !== backdropPressEl) backdropPressEl = null;
+  }, true);
+  document.addEventListener('pointercancel', () => { backdropPressEl = null; }, true);
   document.addEventListener('click', (e) => { onGlobalClick(e).catch((err) => { console.warn('[ZIGAI] click handler', err); }); });
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);

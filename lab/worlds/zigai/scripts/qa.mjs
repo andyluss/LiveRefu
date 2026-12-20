@@ -307,6 +307,20 @@ async function main() {
   await sleep(350);
   check('Esc 关闭图志', await ev('!document.querySelector("#codex-modal")'));
   check('关闭图志后标题 3D 恢复', await ev('window.__ZIGAI__.titleScene.getMetrics().paused === false'));
+  // 点击窗外关闭（1.0.3）：卡片内点击/拖选不误关；真正从遮罩起落的点击才关闭。
+  await clickSel('.title-nav [data-action="open-codex"]');
+  await waitFor('!!document.querySelector("#codex-modal")');
+  await sleep(250);
+  const codexInside = await ev(`(()=>{const r=(document.querySelector('.chapter-body')||document.querySelector('.codex-content')||document.querySelector('.codex-book')).getBoundingClientRect(); return [Math.round(r.x+r.width*0.55), Math.round(r.y+r.height*0.45)];})()`);
+  await mouseClick(codexInside[0], codexInside[1], 'left');
+  await sleep(160);
+  check('点击图志卡片内部不关闭', await ev('!!document.querySelector("#codex-modal")'));
+  await dragMouse(codexInside[0], codexInside[1], 7, 7);
+  await sleep(160);
+  check('卡片内拖选到窗外不误关图志', await ev('!!document.querySelector("#codex-modal")'));
+  await mouseClick(8, 8, 'left');
+  await sleep(350);
+  check('点击窗外关闭图志并恢复标题 3D', await ev('!document.querySelector("#codex-modal") && window.__ZIGAI__.titleScene.getMetrics().paused === false'));
 
   // 须知
   await clickSel('.title-nav [data-action="open-how"]');
@@ -315,6 +329,12 @@ async function main() {
   await shot('03-howto.png');
   await clickSel('.howto-foot [data-action="close-modal"]');
   check('须知关闭', await ev('!document.querySelector("#howto-modal")'));
+  await clickSel('.title-nav [data-action="open-how"]');
+  await waitFor('!!document.querySelector("#howto-modal")');
+  await sleep(200);
+  await mouseClick(8, 8, 'left');
+  await sleep(300);
+  check('点击窗外关闭掌灯须知', await ev('!document.querySelector("#howto-modal")'));
 
   // ══ 2. 就任 / 开场事件 ════════════════════════════════════════════════
   section('2. 就任、出身与一更事件');
@@ -333,6 +353,9 @@ async function main() {
   check('一更事件为「断灯之后」', (await ev(`document.querySelector('.event-title-wrap h1')?.textContent`)) === '断灯之后');
   check('事件三选一 + 效果标签', (await ev(`document.querySelectorAll('.choice-card').length`)) === 3 && (await ev(`document.querySelectorAll('.choice-card')[0].querySelectorAll('.chip').length`)) >= 3);
   await shot('05-event.png');
+  await mouseClick(8, 8, 'left');
+  await sleep(260);
+  check('一更事件点窗外不关闭（必须决断）', await ev('!!document.querySelector("#event-modal") && window.__ZIGAI__.state.phase === "event"'));
   await mouseClick(...(await ev(`(()=>{const r=document.querySelectorAll('.choice-card')[0].getBoundingClientRect(); return [r.x+r.width/2, r.y+r.height/2];})()`)));
   await waitFor('window.__ZIGAI__.state.phase === "playing" && !document.querySelector("#event-modal")');
   check('选择事件后进入 playing', await ev('window.__ZIGAI__.ui.modal === null'));
@@ -380,6 +403,12 @@ async function main() {
   check('菜单 6 项', (await ev(`document.querySelectorAll('.menu-item').length`)) === 6);
   await press('Escape');
   check('Esc 关闭菜单', await ev('!document.querySelector("#menu-modal")'));
+  await clickSel('[data-action="open-menu"]');
+  await waitFor('!!document.querySelector("#menu-modal")');
+  await sleep(200);
+  await mouseClick(8, 8, 'left');
+  await sleep(300);
+  check('点击窗外关闭菜单', await ev('!document.querySelector("#menu-modal")'));
   // 键盘打开/关闭星图（只验开合，稍后再做操作）
   await press('M');
   await waitFor('window.__ZIGAI__.ui.starOpen === true && !!document.querySelector("#star-overlay")');
@@ -433,6 +462,11 @@ async function main() {
   await mouseClick(relayPos2.x, relayPos2.y, 'left');
   await sleep(250);
   check('点击己方建筑可选中', await ev('window.__ZIGAI__.ui.selectedBuilding !== null && document.querySelector("#selection-panel")?.innerText.includes("镜域中继")'));
+  await clickSel('#selection-panel [data-action="demolish"]');
+  await waitFor('!!document.querySelector("#confirm-modal")');
+  await mouseClick(8, 8, 'left');
+  await sleep(300);
+  check('点击窗外取消拆除确认，中继仍在', await ev('!document.querySelector("#confirm-modal") && window.__ZIGAI__.state.buildings.some(b=>b.type==="relay")'));
   await clickSel('#selection-panel [data-action="demolish"]');
   await waitFor('!!document.querySelector("#confirm-modal")');
   await clickSel('[data-action="confirm-yes"]');
@@ -554,6 +588,12 @@ async function main() {
   await press('Escape');
   await sleep(300);
   check('Esc 关闭星图', await ev('window.__ZIGAI__.ui.starOpen === false && !document.querySelector("#star-overlay")'));
+  await press('M');
+  await waitFor('window.__ZIGAI__.ui.starOpen === true && !!document.querySelector("#star-overlay")');
+  await sleep(450);
+  await mouseClick(8, 8, 'left');
+  await sleep(380);
+  check('点击窗外关闭余垓天图', await ev('window.__ZIGAI__.ui.starOpen === false && !document.querySelector("#star-overlay")'));
 
   // 回归：1280×720 星图详情原先被 footer 压住且不可滚动（独立 QA QA-01）。现在详情应可滚到设标按钮并命中按钮。
   section('6b. 1280×720 星图详情可滚动可点（QA-01 回归）');
@@ -633,6 +673,9 @@ async function main() {
   check('更账包含本更事件/资源变化/统计', await ev(`document.querySelector('.report-event')?.innerText.includes('断灯之后') && !!document.querySelector('.ledger-res-grid')`));
   check('更账里的己方街区计数不含归灯站（0/5）', (await ev(`document.querySelector('.report-stat-grid')?.innerText`))?.includes('己方街区\n0/5') || (await ev(`document.querySelector('.report-stat-grid')?.innerText`))?.includes('己方街区') );
   await shot('14-report.png');
+  await mouseClick(8, 8, 'left');
+  await sleep(260);
+  check('更账点窗外不关闭（先看账）', await ev('!!document.querySelector("#report-modal") && window.__ZIGAI__.state.phase === "watchEnd"'));
   await clickSel('[data-action="advance-watch"]');
   await waitFor('window.__ZIGAI__.state.watch === 2 && window.__ZIGAI__.ui.modal?.type === "event"');
   check('进入二更并弹出二更事件', (await ev(`document.querySelector('.event-title-wrap h1')?.textContent`))?.includes('深井三号'));

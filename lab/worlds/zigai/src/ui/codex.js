@@ -122,7 +122,7 @@ export function codexModalHtml({ tab = 'chapters', chapter = 'world', ledger = [
         </nav>
         <main class="codex-content" id="codex-content" tabindex="-1">${codexPageHtml(tab, chapter, ledger)}</main>
       </div>
-      <footer class="codex-foot"><span>${esc(req === 'ledger' ? '灯谱会随着每一局终局点亮；已见结局跨周目保留' : '夜港图志 · 可在标题页与游戏中随时翻阅')}</span><span>ESC 关闭 · 点击目录换卷</span></footer>
+      <footer class="codex-foot"><span>${esc(req === 'ledger' ? '灯谱会随着每一局终局点亮；已见结局跨周目保留' : '夜港图志 · 可在标题页与游戏中随时翻阅')}</span><span>ESC / 点击窗外关闭 · 点击目录换卷</span></footer>
     </article>
   </div>`;
 }
@@ -151,7 +151,7 @@ export function howtoHtml() {
         <button class="icon-btn modal-close" data-action="close-modal" aria-label="关闭掌灯须知">✕</button>
       </header>
       <div class="howto-grid">${b.map(([no, title, body]) => `<section class="howto-item"><div class="howto-no">${no}</div><div><h3>${title}</h3><p>${body}</p></div></section>`).join('')}</div>
-      <footer class="howto-foot"><span>更完整的世界设定、五方来历与旧事，见「夜港图志」。</span><button class="btn btn-primary btn-sm" data-action="close-modal">知道了，点灯去</button></footer>
+      <footer class="howto-foot"><span>更完整的世界设定、五方来历与旧事，见「夜港图志」。Esc 或点击窗外关闭。</span><button class="btn btn-primary btn-sm" data-action="close-modal">知道了，点灯去</button></footer>
     </article>
   </div>`;
 }

@@ -233,7 +233,7 @@ export function starShellHtml() {
         </div>
         <aside class="star-side" id="star-side"></aside>
       </div>
-      <footer class="star-foot"><span>灯网每接入一处，站点产出持续入库；对手也在抢标。</span><span>按 <kbd>M</kbd> 或 <kbd>Esc</kbd> 收起天图（沙盘不会暂停）</span></footer>
+      <footer class="star-foot"><span>灯网每接入一处，站点产出持续入库；对手也在抢标。</span><span>按 <kbd>M</kbd> / <kbd>Esc</kbd> 或点击窗外收起天图（沙盘不会暂停）</span></footer>
     </article>
   </div>`;
 }
