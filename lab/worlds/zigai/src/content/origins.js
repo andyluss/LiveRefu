@@ -1,0 +1,58 @@
+// 四选一「就任底色」。effects 会由 state.createInitialState 统一应用；mods 是跨全程的轻量系数。
+
+export const ORIGINS = [
+  {
+    id: 'well',
+    name: '井架里长起来',
+    en: 'RAISED ON THE RIG',
+    kicker: '出身 · 短耳工裔',
+    glyph: '井',
+    desc: '你在深井三号的升降笼里学会数班次，也学会从灯影里看一个人有没有说真话。霍砚见过你满手冰屑的样子，所以矿盟愿意先听你把话说完。',
+    perk: '矿盟信任 +12 · 所有建筑造价 −8% · 起始冰晶 +30、堇晶 +20',
+    quote: '“井下的人不问你从哪来，只问你上来时有没有带够灯油。”',
+    trust: { vein: 12 },
+    res: { ice: 30, ore: 20 },
+    mods: { buildCost: 0.92 },
+  },
+  {
+    id: 'neon',
+    name: '不夜街的账房',
+    en: 'LEDGER OF NIGHTSTREET',
+    kicker: '出身 · 长尾航裔',
+    glyph: '账',
+    desc: '你替娄绯盘过三年夜账：梦盐、灯牌、义体租约，哪一笔该亮，哪一笔该沉进暗格里，你比捕快更清楚。账房出身的人，知道钱和灯其实是同一种东西。',
+    perk: '霓虹商会信任 +12 · 起始灯币 +110 · 所有交易手续费 −3%',
+    quote: '“把灯牌翻到背面，看见的那一行才是真账。”',
+    trust: { neon: 12 },
+    res: { lumen: 110 },
+    mods: { tradeFee: -0.03 },
+  },
+  {
+    id: 'machine',
+    name: '机工坞的学徒',
+    en: 'APPRENTICE OF THE YARD',
+    kicker: '出身 · 改造人',
+    glyph: '机',
+    desc: '你十二岁就会给义体换冷却管，耳后那道旧疤是一次短路留下的。阿织教过你：修东西之前先问它愿不愿意被修。机工社记得你，算力也记得你。',
+    perk: '机工社信任 +12 · 算力产出 +20% · 工蜂造价 −25% · 起始算力 +20',
+    quote: '“别叫它报废。它只是还没等到合适的人来修。”',
+    trust: { machine: 12 },
+    res: { compute: 20 },
+    mods: { computeMult: 1.2, workerCost: 0.75 },
+  },
+  {
+    id: 'guard',
+    name: '六署退职通信官',
+    en: 'RETIRED SIGNAL OFFICER',
+    kicker: '出身 · 夜眼哨裔',
+    glyph: '哨',
+    desc: '你在环防通信站值过七个长夜，听懂过白珩没说出口的话，也替岑隼擦过几份不能进档案的报告。退役之后，你带着一副旧耳麦和一肚子不该记住的编号回到夜港。',
+    perk: '灰隼信任 +6 · 六署信任 +8 · 作战单位生命 +8% · 哨戒塔造价 −25% · 起始堇晶 +25',
+    quote: '“静默不是没有信号，是信号在等你先开口。”',
+    trust: { falcon: 6, authority: 8 },
+    res: { ore: 25 },
+    mods: { unitHp: 1.08, turretCost: 0.75 },
+  },
+];
+
+export const ORIGIN_BY_ID = Object.fromEntries(ORIGINS.map((o) => [o.id, o]));

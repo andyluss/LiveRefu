@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>紫垓 · 环外长夜 — ZIGAI: THE OUTER NIGHT</title>
+  <meta name="description" content="《紫垓 · 环外长夜》：烬弧星系最外层第六行星/矮行星紫垓上的 3D 赛博朋克 RTS × 4X 社会模拟。在太阳照不到的地方，灯就是疆域。">
+  <meta name="theme-color" content="#07050d">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body data-screen="title">
+  <a class="skip-link" href="#main-content">跳到正文</a>
+  <div id="grain" aria-hidden="true"></div>
+
+  <!-- ══ 标题页 ══════════════════════════════════════════════════════════ -->
+  <section id="title-screen" class="screen title-screen" aria-label="紫垓 · 环外长夜 标题页">
+    <canvas id="title-canvas" tabindex="0" aria-label="紫垓：紫褐色 tholin 行星、尘埃环与夜港灯带。按住拖动可轻转视角"></canvas>
+    <div id="title-fallback" class="title-fallback" hidden aria-hidden="true">
+      <div class="fb-stars"></div>
+      <div class="fb-planet"><span class="fb-planet-glow"></span><i class="fb-ring"></i><i class="fb-ring fb-ring-2"></i></div>
+      <div class="fb-moon"></div>
+      <div class="fb-caption">紫垓 · ZIGAI-6 — 紫褐色 tholin 冰原与夜港灯带</div>
+    </div>
+    <div class="title-vignette" aria-hidden="true"></div>
+    <div class="title-ui">
+      <header class="title-top">
+        <div class="brand-static">
+          <span class="brand-seal" aria-hidden="true">灯</span>
+          <div class="brand-word"><strong>紫垓 <i>·</i> 环外长夜</strong><small>ZIGAI <i>/</i> THE OUTER NIGHT</small></div>
+        </div>
+        <nav class="title-nav" aria-label="标题导航">
+          <button class="nav-btn" data-action="open-codex">夜港图志</button>
+          <button class="nav-btn" data-action="open-how">掌灯须知</button>
+          <button class="nav-btn btn-sound" data-action="toggle-sound" aria-pressed="false"><span class="sound-dot" aria-hidden="true"></span><span id="title-sound-label">声景 关</span></button>
+          <button class="nav-btn nav-ledger" data-action="open-codex" data-codex-tab="endings"><span class="ledger-dot" aria-hidden="true"></span><span id="title-ledger">灯谱 0 / 8</span></button>
+        </nav>
+      </header>
+
+      <main id="main-content" class="title-hero">
+        <div class="hero-eyebrow"><span class="eyebrow-line"></span><span>烬弧星系 · 第六行星/矮行星 紫垓 · 灯历四十一年</span></div>
+        <div class="hero-overline"><span>长夜季</span><i></i><span>紫垓 · 夜港</span><i></i><span>ZIGAI-6</span></div>
+        <h1 class="title-logo" aria-label="紫垓 · 环外长夜">
+          <span class="logo-main">紫垓</span>
+          <span class="logo-sub"><i>·</i> 环外长夜</span>
+        </h1>
+        <div class="title-en">ZIGAI <i>:</i> THE OUTER NIGHT</div>
+        <p class="title-lede">在太阳照不到的地方，<br><em>灯就是疆域。</em></p>
+        <p class="title-desc">长夜季第一更，归灯站的半边灯终于又亮了。上一任执灯人陆烬在断灯夜失踪，只留下半本《夜账》和一句没写完的话。五方势力在灰湾盆地里各自掌灯：矿脉、夜市、枪、算力与盖章的公文，都在等你表态。</p>
+        <div class="title-actions">
+          <button id="btn-primary" class="btn btn-primary btn-hero" data-action="title-primary"><span id="btn-primary-label">接灯上任</span><span class="btn-arrow" aria-hidden="true">→</span></button>
+          <button id="btn-new" class="btn btn-ghost btn-hero" data-action="title-new" hidden>重新接灯</button>
+          <button class="btn btn-quiet" data-action="open-how">怎么掌灯 <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="title-facts" aria-label="世界速览">
+          <div><strong>7</strong><span>更 · 一夜长夜季</span></div>
+          <div><strong>5</strong><span>方 · 握灯的人</span></div>
+          <div><strong>12</strong><span>处 · 余垓星图站点</span></div>
+          <div><strong>8</strong><span>种 · 终局灯谱</span></div>
+        </div>
+      </main>
+
+      <aside class="title-aside" aria-label="夜港旧标语">
+        <span class="aside-quote-mark" aria-hidden="true">“</span>
+        <blockquote>太阳可以迟到，<br>灯费不能。</blockquote>
+        <cite>—— 夜港旧灯柱，划痕盖住了落款</cite>
+        <div class="aside-meta"><span>长夜季 · 七更制</span><span id="title-save-hint">尚无在途的灯</span></div>
+      </aside>
+
+      <footer class="title-foot">
+        <span>烬弧 · 紫垓 · 夜港盆地</span>
+        <span class="foot-mid"><span class="mouse-dot" aria-hidden="true"></span> 拖动行星 · 环视灰湾灯火</span>
+        <span>RTS × 4X · 单人 · 本地存档</span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ══ 就任简报 / 选出身 ═══════════════════════════════════════════════ -->
+  <section id="origin-screen" class="screen origin-screen" hidden aria-label="就任简报">
+    <div id="origin-inner" class="origin-inner"></div>
+  </section>
+
+  <!-- ══ 游戏主屏 ═══════════════════════════════════════════════════════ -->
+  <section id="game-screen" class="screen game-screen" hidden aria-label="夜港战术沙盘">
+    <canvas id="world-canvas" tabindex="0" aria-label="夜港盆地 3D 六边格战术沙盘：左键选择，框选编队，右键移动或攻击"></canvas>
+    <div class="world-vignette" aria-hidden="true"></div>
+    <div id="world-fallback" class="world-fallback" hidden>
+      <strong>3D 沙盘未能点亮</strong>
+      <p>当前浏览器没有启用 WebGL2。夜港的行政与图志仍可阅读；请换用桌面版 Chrome / Edge / Safari 重新进入长夜。</p>
+    </div>
+    <div id="hud">
+      <header id="topbar" class="topbar" aria-label="更漏与资源"></header>
+      <nav id="left-rail" class="left-rail" aria-label="环务台"></nav>
+      <aside id="side-panel" class="side-panel" aria-label="环务面板"></aside>
+      <div id="minimap-card" class="minimap-card">
+        <div class="minimap-head"><span>夜港盆地</span><span class="mini-scale">N ↑</span></div>
+        <canvas id="minimap-canvas" width="380" height="260" aria-label="夜港小地图：点击定位镜头"></canvas>
+        <div class="minimap-foot"><span id="minimap-home">归灯站 · 灰湾</span><span>点击定位</span></div>
+      </div>
+      <section id="selection-panel" class="selection-panel" aria-label="选中对象与指挥" aria-live="polite"></section>
+      <div id="pause-banner" class="pause-banner" hidden>已暂停 · 空格继续</div>
+      <div id="placement-hint" class="placement-hint" hidden></div>
+      <div id="drag-box" class="drag-box" hidden></div>
+    </div>
+    <div id="hover-tip" class="hover-tip" hidden></div>
+  </section>
+
+  <!-- ══ 终局 ═══════════════════════════════════════════════════════════ -->
+  <section id="ending-screen" class="screen ending-screen" hidden aria-label="终局"></section>
+
+  <!-- ══ 弹层 ═══════════════════════════════════════════════════════════ -->
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
