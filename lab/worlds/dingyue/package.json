@@ -1,0 +1,20 @@
+{
+  "name": "dingyue-long-shift",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《锭月 · 长班》——熔青星系第五行星钴穹之卫星锭月上的 3D 原子朋克流水线工厂 × 契约社会经营",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check-content.mjs",
+    "playtest": "node scripts/playtest.mjs",
+    "qa": "node scripts/qa.mjs",
+    "shot": "node scripts/shot.mjs",
+    "capture": "node scripts/capture.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}
