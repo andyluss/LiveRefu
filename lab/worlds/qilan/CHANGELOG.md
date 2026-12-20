@@ -1,0 +1,82 @@
+# 更新日志 · 栖澜 · 万卷潮
+
+> 实验区项目自记；时间取东八区。世界与设计细节见 `README.md` 与 `docs/`。
+
+
+## [1.0.2] - 2026-12-20 14:43 · 修复星球经向接缝与自转方向
+
+### Fixed
+
+- **星球南北经向接缝**：`buildPlanetSurface` 里的河流、湖泊、花粉与海面轻笔触跨过 x=0/W 时会被裁断；`buildPlanetClouds` 的 16 缕手绘卷云丝同样不环绕；云层 shader 还用 `fract(vUv.x + uCloudShift)` 采样，跨 1→0 时导数突变形成第二条 mip 缝。现在所有经向细节在 x±W 各重绘一份（河流不再把 x 夹在画布内），云层取样去掉 `fract()`（交给 `RepeatWrapping`），云贴图与地表随同球面自转；经向接缝消失。
+- **星球自转方向**：`moveSpinDrag` 的 `step` 去掉负号——向右拖 → 星球/云层向右转（spin 增大）；惯性同向；轻点轻推同理。QA 断言改为验证方向（`dSpin > 0.25` 与惯性 `> 0.01`），不再用绝对值。
+- 导出 `buildPlanetSurface` / `buildPlanetClouds` 供接缝度量与调试（纯函数，无运行时副作用）。
+
+### Verification
+
+- `npm run qa` → **70 / 70**，34 张主流程截图（`36-title-spun.png` 已更新为向右转后的无接缝画面），0 console error；`npm test` → 19 / 19；`npm run qa:fallback` → 6 / 6；`npm run check` → pass；合计 36 张截图。
+- 经向接缝度量（浏览器内调用导出生成器）：地表纹理边界列差 / 相邻列平均差 = **0.27**（接缝比普通相邻像素更平滑）；云层贴图接缝预览（W−160..W−1 + 0..159）连续。
+- 用 `titleStage.spinBy()` 在 6 个自转相位（0.88 / 1.8 / 2.7 / 3.6 / 4.5 / 5.4 rad）回看旧接缝角度与全周，未再见竖线。
+- 方向：向右拖 150px，`spinAngle −2.30 → +0.24`（松手后惯性继续增至 +1.25）；`viewYaw` 保持 0。
+
+
+## [1.0.1] - 2026-12-20 14:30 · 标题星球拖动自转与云层跟随
+
+### Changed
+
+- **标题页星球交互（参考 xirang 的轨道星球）**：在星球圆盘内按住左右拖动 → 绕星球倾角轴自转；松手按 4.8 rad/s 上限与 1.75/s 阻尼甩出惯性并缓缓回落；轻点（<6px、<450ms）给 0.85 rad/s 的轻推。只动自转相位，相机与倾角不动；拖星球以外空白处仍保留原「轻轻环视浮岛」的 yaw/pitch 拖动。（拖动方向符号在 v1.0.2 修正为跟手。）
+- **云层基本跟随星球转动**：移除旧 `uCloudShift = t×0.0038` 的独立快漂，云层随球面与 spin 一起转，`uCloudShift` 只累计相对地表的极慢漂移（0.0006 UV/s，约 19°/90 秒）。
+- 标题文字层指针行为：桌面整层透传给 canvas（按钮仍可点），手机 `.title-top` / `.title-hero` 保持可点可滚，星球露出的空域可触拖；`title-scene` 提示与 aria 文案更新为「按住星球拨转 · 云与陆一同转；空白处轻拖 · 环视浮岛」。
+- `getInfo()` 新增 `spinAngle / spinInertia / cloudDrift / planetDragging`，并通过 `spinBy(radians)` 暴露自转相位（供测试与键盘扩展）。
+- QA：`npm run qa` 新增 5 项断言（星球自转、云层相对漂移、拖星球不转整幅、松手惯性、空白环视）并新增 `screenshots/36-title-spun.png`。
+
+### Verification
+
+- `npm test` → 19 / 19 pass；`npm run playtest` → 8 / 8；`npm run qa` → **70 / 70 断言，34 张截图，0 console error**；`npm run qa:fallback` → 6 / 6，2 张截图；合计 36 张截图；`npm run check` → pass。
+- 手机（390×844 @2x）用 CDP 触屏模拟实测：星球空域拖动 `spinAngle −2.3055 → −5.0585`，`viewYaw` 保持 0，`cloudDrift≈0.0013`；`.title-hero` 仍为可交互层。
+
+## [1.0.0] - 2026-12-20 14:05 · 栖澜初版
+
+**《栖澜 · 万卷潮》QILAN — THE PAGE TIDE** 首个完整可玩版本：一次成型、零依赖、零构建的 3D 活体图书馆星球。
+
+### Added
+
+- **标题页**：独立 Three.js 场景（青蓝星球 / 云带 / 字环 / 砚月 / 浮空万卷岛 / 潮心树 / 听风塔 / 飞瀑 / 书舟 / 页鲼 / 气泡），可拖拽环视；暖白排版；响应式；`prefers-reduced-motion` 与 CSS fallback；标题处可开《万卷图志》、馆运簿、入馆须知、声景、新局/续玩/另开新季。
+- **浮岛 3D 世界**：程序化岛体、浮根、潮心树、七窗建筑、广场、地形植被、月光/晨光、页鲼、书舟、游页光环与角色（听风裔阿澄 + NPC）；WASD、拖拽、滚轮、点地 A* 寻路、数字键 1–7、图钉 / 底栏点击自动寻路 + 按目的地环绕取景；留馆环岛镜头。
+- **完整玩法**：12 潮 × 90 秒；三股潮眼 × 六卷种 × 三读法；18 卷 × 三版本入藏；17 封潮笺（51 选项，含条件支线与 3 封出师答辩）；三位学徒 × 三学段 × 三教法；三台受控 AI × 三政策 × 限位器升级；共阅方案、用度、共筹、代工、借款 / 提前还款 / 自动扣还 / 违约；6 张游页；12 潮后望潮台「望潮夜」；8 个馆运结局 + 长潮续玩 + 学徒去向。
+- **离线「潮息」**：潮钟停驻、事件不跳、课业不完成；按三股卷流折 0.6、8 潮等量封顶（约 20 分钟攒满）、≥45 秒弹《归馆笺》；只收活页 / 烛思 / 阅众。
+- **内容**：《万卷图志》（8 章 40 条、人物志 11、卷灵 18、年表 9、口述 3、词条 41、星体数据 8、手绘风 SVG 地图）、世界圣经 / canon brief、完整事件与结局文本。
+- **界面**：潮心馆 / 育才院 / 织卷坊 / 青芷账房 / 缄默库 / 浮根圃 / 望潮台 七套潮窗侧栏；馆势 HUD、潮钟、七窗底栏、图钉、互动提示、留馆 HUD、案头、总览、小柜、到馆帖、归馆笺、信笺与结果笺、图志、馆运簿、须知、确认弹窗、结局页。
+- **视觉系统**：太阳朋克 × Frutiger Aero；水光玻璃、松石绿 / 暖金 / 纸白；系统宋体标题；完整 1440 / 760 / 390 响应式；移动端三行 HUD、底部抽屉、横向章签。
+- **声音**：WebAudio 程序化环境声（title / roam / idle / night / ending mood）与点击 / 馆笺 / 翻页 / 钟声，必须用户手势开启；偏好持久化。
+- **工程**：零依赖 ES Modules + vendored Three.js r187 + `serve.mjs` 静态服务器 + `run.sh`；`window.__QILAN__` 只读调试接口；`localStorage` 单槽存档 / meta / 声音偏好；存档清洗与坏档拒绝。
+- **测试与文档**：19 项 `node:test`；8 条确定性策略通关（8/8 馆运）；无头 Chrome CDP 全流程 QA（66 项断言、33 张截图、0 console error）+ WebGL 禁用回退 QA（6 项断言、2 张截图、0 console error，合计 35 张）；`playtest.mjs` / `qa.mjs` / `qa-fallback.mjs` / `check-content.mjs` / `shot.mjs`；README、CHANGELOG、world-bible、canon-brief、design-notes、balance-notes、qa-report、qa-results.json。
+
+### Changed（相对首版施工契约的学习与调整）
+
+- 初始阅众 48 → **44**，初始卷贝 160 → **180**；随喜 / 季卡收入与成长数值改为最终版（见 `docs/balance-notes.md`）。
+- 离线模型从「8 小时封顶挂机产出」改为 **潮息**：不推潮钟、不跳事件、不结课，仅三项资源，8 潮等量 / 0.6 折率 / 45 秒门槛。
+- 8 馆运阈值、优先级与均值回落公式最终版；`endingSignals` 统一取整显示。
+- 3D 镜头改为更高更远的第三人称，自动寻路按目的地环绕取景；心窗图钉锚点调整。
+- 标题桌面文字层不再拦截 3D 拖拽；手机标题保持可滚动。
+- `docs/build-contract.md` 文首加「历史契约」说明，旧数值以 `balance-notes` 与代码为准；`world-bible` / `canon-brief` 的初始数值与共阅公式同步更新。
+
+### Fixed
+
+- `#modal-root` 未初始化 `hidden` 导致真实点击被全屏截胡。
+- `createWorldStage` 漏 `return initStage(...)` 导致世界静默降级。
+- 标题字标折行、页脚出框；标题拖拽无效。
+- 图钉相机矩阵未更新导致初始错位、心窗 / 望潮台图钉重叠；望潮台取景被树冠遮挡。
+- 潮笺事件弹层缺 CSS（透明、叠字）；留馆 HUD 不可读与 `NOTE_LABELS` 未定义报错。
+- 望潮台统计显示长浮点；移动端资源无标签；空槽读法按钮未禁用；面板双渲染丢焦点；无 WebGL 时 Three 会先打一条 error（改为预检 `getContext` 后静默降级）。
+- 事件版权文案与育才院设定不一致；离线 QA 测试被 `pagehide` 覆盖的问题（QA 改用新文档预置脚本）。
+
+### Verification
+
+- `npm test` → **19 / 19 pass**；`npm run playtest` → **8 / 8 策略 / 8 结局**；`npm run qa` → **66 / 66 断言，33 张截图，0 console error / 0 warning**；`npm run qa:fallback` → **6 / 6 断言，2 张截图，0 console error**；`npm run check` → pass。
+- 验收环境：macOS · Node v24.22.1 · Chrome 159.0.8154.108 Headless（SwiftShader）· 1440×900 与 390×844 @2x。
+- 残余风险：Safari/Firefox、真机触屏、真实听感、低端 GPU FPS 未自动化/未实测；WebGL 回退只覆盖到进入游戏与七窗面板，未在回退模式跑完整一季。详见 `docs/qa-report.md` §5。
+
+### Notes
+
+- 本版本不涉及任何 Git 提交 / tag / 推送；工作区为 `lab/worlds/qilan/`（lab 为豁免区）。
+- 不依赖任何远端资源或第三方运行库（除随附 Three.js r187，MIT）。

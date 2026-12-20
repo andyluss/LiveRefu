@@ -1,0 +1,797 @@
+// 《栖澜 · 万卷潮》纯模拟引擎。
+//
+// 约定：
+//  - 导出动作均不修改入参：克隆 → 变更 → 返回新 state。
+//  - 只有 advance / finishPhase 会消耗现实时间；无 Math.random、Date.now、I/O。
+//  - 非法操作抛带 .code 的 Error；内容错误在测试期暴露。
+//  - 事件：state.activeEvent 为当前待回应的笺（非空时界面应暂停潮钟）；pendingEvents 排队。
+//  - 十二潮满（phase ≥ 13）后可以随时 holdFinale；continueAfterEnding 可继续长潮。
+
+import {
+  EVENTS, APPRENTICES, VOLUMES, TRACK_BY_ID, MODE_BY_ID,
+  ACCESS_BY_ID, BUDGET_BY_ID, ROBOT_BY_ID, ROBOT_POLICY_BY_ID,
+  EDITION_BY_ID, METHOD_BY_ID, LOOSE_PAGE_BY_ID,
+  PHASE_SECONDS, SEASON_PHASES, MAX_CROWDFUNDS, MAX_COMMISSIONS,
+  LOAN_TERM_PHASES, LOAN_PRINCIPAL, LOAN_DUE, LESSON_STAGES,
+  ENDING_IDS, phaseInfo,
+} from '../content/index.js';
+import {
+  computeEffects, clamp, volumeCount, readyForFinale, optionForState,
+} from './selectors.js';
+import { resolveEnding } from './ending.js';
+
+export const SAVE_VERSION = 1;
+
+const APP_IDS = ['tang', 'li', 'man'];
+const APP_BY_ID = Object.fromEntries(APPRENTICES.map((a) => [a.id, a]));
+const VOLUME_BY_ID = new Map(VOLUMES.map((v) => [v.id, v]));
+const EVENT_BY_ID = new Map(EVENTS.map((e, i) => [e.id, { ...e, _order: e.order ?? i }]));
+const EVENT_IDS = new Set(EVENT_BY_ID.keys());
+const DEFENSE_BY_APP = Object.fromEntries(APPRENTICES.map((a) => [a.id, a.defenseId]));
+const RESOURCE_KEYS = ['pages', 'insight', 'readers', 'cash', 'trust', 'boundary', 'morale'];
+
+export function simError(code, message, extra = {}) {
+  const err = new Error(`[${code}] ${message}`);
+  err.code = code;
+  Object.assign(err, extra);
+  return err;
+}
+function fail(code, message, extra = {}) {
+  throw simError(code, message, extra);
+}
+function clone(value) {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+}
+function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+function isNum(v) { return typeof v === 'number' && Number.isFinite(v); }
+function isInt(v) { return Number.isInteger(v); }
+function round2(v) { return Math.round(v * 100) / 100; }
+
+// ── 初始状态 ────────────────────────────────────────────────────────────────
+
+function blankApprentice() {
+  return { stage: 0, task: null, graduated: false, stayed: null, path: null, bond: 0 };
+}
+
+export function createRun(now = 0) {
+  const s = {
+    version: SAVE_VERSION,
+    runId: `run-${Math.floor(now || 0)}`,
+    startedAt: now || 0,
+    lastSeen: now || 0,
+
+    phase: 1,
+    phaseT: 0,
+
+    pages: 36,
+    insight: 18,
+    readers: 44,
+    cash: 180,
+    trust: 56,
+    boundary: 68,
+    morale: 58,
+
+    grant: 22,
+    accessPolicy: 'gift',
+    budgetMode: 'steady',
+    robotPolicy: 'three-seal',
+    robots: { yan: 1, ye: 1, ting: 1 },
+    slots: [
+      { track: 'nature', mode: 'close' },
+      { track: 'poetry', mode: 'flow' },
+      null,
+    ],
+
+    apprentices: { tang: blankApprentice(), li: blankApprentice(), man: blankApprentice() },
+    curated: {},
+    foundPages: [],
+    flags: {},
+
+    seenEvents: [],
+    activeEvent: null,
+    pendingEvents: [],
+    eventHistory: [],
+    lastResolution: null,
+
+    notes: [],
+    noteSeq: 0,
+    ledger: [],
+
+    energyHike: false,
+    distress: 0,
+    loan: null,
+    crowdFunds: 0,
+    commissions: 0,
+    lastCrowdPhase: -9,
+
+    stats: {
+      lessonsStarted: 0, lessonsDone: 0, volumesCurated: 0, pagesCollected: 0,
+      eventsResolved: 0, finalesHeld: 0, totalPagesEarned: 0,
+    },
+    ended: false,
+    endingId: null,
+    introSeen: false,
+  };
+  pushNote(s, {
+    kind: 'system', tone: 'info', title: '到馆第一日',
+    text: '闻溪把听卷铜环放进你掌心，铜环还带着一点旧茶的温度。「书不是等的，是养的。」她说。十二潮之后，望潮台见。',
+  });
+  return s;
+}
+
+// ── 小工具 ──────────────────────────────────────────────────────────────────
+
+function pushNote(s, { kind = 'system', title = '', text = '', tone = 'info' }) {
+  s.noteSeq = (s.noteSeq || 0) + 1;
+  const info = phaseInfo(s.phase, s.phaseT);
+  s.notes.push({
+    id: `n${s.noteSeq}`, seq: s.noteSeq, phase: s.phase, phaseLabel: info.fullName,
+    kind, title, text, tone,
+  });
+  if (s.notes.length > 90) s.notes.splice(0, s.notes.length - 90);
+}
+
+function applyDelta(s, delta) {
+  if (!delta) return;
+  for (const [k, raw] of Object.entries(delta)) {
+    if (!RESOURCE_KEYS.includes(k)) fail('BAD_DELTA', `未知资源「${k}」`);
+    if (!isNum(raw)) fail('BAD_DELTA', `资源「${k}」的增减不是有限数字`);
+    s[k] += raw;
+  }
+  if (s.pages < 0) s.pages = 0;
+  if (s.insight < 0) s.insight = 0;
+  if (s.readers < 0) s.readers = 0;
+  s.trust = clamp(s.trust, 0, 100);
+  s.boundary = clamp(s.boundary, 0, 100);
+  s.morale = clamp(s.morale, 0, 100);
+}
+
+function addLoan(s, loan) {
+  if (!isObj(loan) || !isNum(loan.amount) || !isNum(loan.dueAmount) || !isNum(loan.dueIn)) {
+    fail('BAD_CONTENT', '借款效果格式不对');
+  }
+  s.cash += loan.amount;
+  s.loan = {
+    principal: loan.amount,
+    amount: loan.amount,
+    dueAmount: loan.dueAmount,
+    duePhase: s.phase + Math.max(1, Math.round(loan.dueIn)),
+    takenPhase: s.phase,
+  };
+  s.flags.loanTaken = true;
+}
+
+function loseLastVolumes(s, n) {
+  const keys = Object.keys(s.curated || {});
+  const remove = keys.slice(-Math.max(0, Math.floor(n)));
+  for (const k of remove) delete s.curated[k];
+  return remove;
+}
+
+function applyApprenticeChange(s, id, change) {
+  const app = s.apprentices[id];
+  if (!app) fail('BAD_CONTENT', `未知学徒「${id}」`);
+  if (!isObj(change)) return;
+  if (isNum(change.bond)) app.bond = (app.bond || 0) + change.bond;
+  if (change.path && change.stayed !== 'auto' && change.stayed !== false) app.path = change.path;
+  if (typeof change.graduated === 'boolean') app.graduated = change.graduated;
+  if (change.stayed === 'auto') {
+    const stay = s.boundary >= 60 && s.trust >= 56;
+    app.stayed = stay;
+    app.path = stay ? 'jury-stay' : 'jury-leave';
+  } else {
+    if (change.path && change.path !== 'jury') app.path = change.path;
+    if (typeof change.stayed === 'boolean') app.stayed = change.stayed;
+  }
+  if (change.graduated && app.stage < LESSON_STAGES) app.stage = LESSON_STAGES;
+}
+
+// 返回要入队的事件 id 列表；其余效果即刻生效。
+function applyEffects(s, effects, ev) {
+  if (!effects) return [];
+  if (effects.delta) applyDelta(s, effects.delta);
+  if (effects.flags) {
+    if (!isObj(effects.flags)) fail('BAD_CONTENT', 'effects.flags 必须是对象');
+    Object.assign(s.flags, effects.flags);
+  }
+  if (effects.grant !== undefined) {
+    if (!isNum(effects.grant) || effects.grant < 0) fail('BAD_CONTENT', 'grant 必须是非负数字');
+    s.grant = effects.grant;
+  }
+  if (effects.accessPolicy !== undefined) {
+    if (!ACCESS_BY_ID[effects.accessPolicy]) fail('BAD_CONTENT', `未知共阅方案「${effects.accessPolicy}」`);
+    s.accessPolicy = effects.accessPolicy;
+  }
+  if (effects.budgetMode !== undefined) {
+    if (!BUDGET_BY_ID[effects.budgetMode]) fail('BAD_CONTENT', `未知用度「${effects.budgetMode}」`);
+    s.budgetMode = effects.budgetMode;
+  }
+  if (effects.robotPolicy !== undefined) {
+    if (!ROBOT_POLICY_BY_ID[effects.robotPolicy]) fail('BAD_CONTENT', `未知机器人政策「${effects.robotPolicy}」`);
+    s.robotPolicy = effects.robotPolicy;
+  }
+  if (effects.loan) addLoan(s, effects.loan);
+  if (effects.loseVolume) {
+    const lost = loseLastVolumes(s, effects.loseVolume);
+    if (lost.length) pushNote(s, { kind: 'system', tone: 'warn', title: '水进了沉页窖', text: `最晚入藏的 ${lost.length} 卷被潮水浸坏了。` });
+  }
+  if (effects.apprentice) {
+    for (const [id, change] of Object.entries(effects.apprentice)) applyApprenticeChange(s, id, change);
+  }
+  if (Array.isArray(effects.enqueue)) {
+    for (const id of effects.enqueue) {
+      if (!EVENT_IDS.has(id)) fail('BAD_CONTENT', `enqueue 的事件不存在：${id}`);
+    }
+    return effects.enqueue;
+  }
+  return [];
+}
+
+// ── 事件 ────────────────────────────────────────────────────────────────────
+
+export function getEventById(id) {
+  return EVENT_BY_ID.get(id) || null;
+}
+export function getActiveEvent(state) {
+  return state?.activeEvent ? EVENT_BY_ID.get(state.activeEvent) || null : null;
+}
+export function eventIds() {
+  return [...EVENT_IDS];
+}
+
+function isEventKnown(s, id) {
+  return s.seenEvents.includes(id) || s.activeEvent === id || s.pendingEvents.includes(id);
+}
+
+function enqueueEvent(s, id) {
+  if (!EVENT_IDS.has(id) || isEventKnown(s, id)) return false;
+  if (!s.activeEvent) s.activeEvent = id;
+  else s.pendingEvents.push(id);
+  return true;
+}
+
+// 触发：到达某潮的定时事件 + 条件事件。已在场/已见/已排队的不重复。
+function checkEvents(s) {
+  if (!s || s.ended) return;
+  const scheduled = [];
+  const conditional = [];
+  for (const ev of EVENTS) {
+    if (ev.kind === 'defense') continue;
+    if (ev.triggerPhase === s.phase && (!ev.when || ev.when(s))) scheduled.push(ev);
+    else if (ev.conditional && (!ev.when || ev.when(s))) conditional.push(ev);
+  }
+  scheduled.sort((a, b) => a._order - b._order);
+  conditional.sort((a, b) => a._order - b._order);
+  for (const ev of [...scheduled, ...conditional]) enqueueEvent(s, ev.id);
+}
+
+export function resolveEvent(state, optionId) {
+  const s = clone(state);
+  if (!s.activeEvent) fail('NO_EVENT', '眼下没有等你回应的笺。');
+  const ev = EVENT_BY_ID.get(s.activeEvent);
+  if (!ev) fail('BAD_STATE', `事件不存在：${s.activeEvent}`);
+  let opt = ev.options.find((o) => o.id === optionId);
+  if (!opt && typeof optionId === 'number') opt = ev.options[optionId];
+  if (!opt) fail('NO_OPTION', `这封笺没有选项「${optionId}」。`);
+
+  // 自动去留结果需要在 delta 生效之后判定（比如答辩评审看的是当下边界与公信）。
+  let toEnqueue = [];
+  let autoOutcome = null;
+  const enforceOrder = () => {
+    // applyEffects 内部按 delta→flags→...；这里先做即时效果，再决定 auto。
+    toEnqueue = applyEffects(s, opt.effects, ev);
+    if (opt.effects?.apprentice) {
+      for (const [id, change] of Object.entries(opt.effects.apprentice)) {
+        if (change.stayed === 'auto') autoOutcome = { id, stayed: !!s.apprentices[id].stayed };
+      }
+    }
+  };
+  enforceOrder();
+
+  let text = opt.outcome || '';
+  if (opt.outcomes) {
+    if (autoOutcome) text = autoOutcome.stayed ? (opt.outcomes.stay || opt.outcome || '') : (opt.outcomes.leave || opt.outcome || '');
+    else if (ev.apprentice) {
+      const app = s.apprentices[ev.apprentice];
+      if (app && app.stayed === false) text = opt.outcomes.leave || opt.outcome || text;
+      else if (app && app.stayed === true) text = opt.outcomes.stay || opt.outcome || text;
+    }
+  }
+
+  s.seenEvents.push(ev.id);
+  s.eventHistory.push({ eventId: ev.id, optionId: opt.id, phase: s.phase, at: phaseInfo(s.phase, s.phaseT).fullName });
+  s.stats.eventsResolved = (s.stats.eventsResolved || 0) + 1;
+  s.lastResolution = {
+    eventId: ev.id, optionId: opt.id, title: opt.label, text,
+    auto: autoOutcome ? { apprenticeId: autoOutcome.id, stayed: autoOutcome.stayed } : null,
+    phase: s.phase, phaseLabel: phaseInfo(s.phase, s.phaseT).fullName,
+  };
+  pushNote(s, {
+    kind: ev.kind === 'defense' ? 'defense' : 'event',
+    tone: 'event', title: `${ev.title} · ${opt.label}`, text,
+  });
+
+  s.activeEvent = null;
+  if (s.pendingEvents.length) s.activeEvent = s.pendingEvents.shift();
+  for (const id of toEnqueue) enqueueEvent(s, id);
+  checkEvents(s);
+  return s;
+}
+
+// ── 潮汐推进 ────────────────────────────────────────────────────────────────
+
+function applyRates(s, rates, frac) {
+  s.pages = Math.max(0, s.pages + rates.pages * frac);
+  s.insight = Math.max(0, s.insight + rates.insight * frac);
+  s.readers = Math.max(0, s.readers + rates.readers * frac);
+  s.trust = clamp(s.trust + rates.trust * frac, 0, 100);
+  s.boundary = clamp(s.boundary + rates.boundary * frac, 0, 100);
+  s.morale = clamp(s.morale + rates.morale * frac, 0, 100);
+}
+
+function completeLesson(s, id) {
+  const app = s.apprentices[id];
+  if (!app || !app.task) return;
+  const info = APP_BY_ID[id] || {};
+  const method = METHOD_BY_ID[app.task.methodId] || METHOD_BY_ID.close;
+  const matched = info.likedMethod === method.id;
+  if (method.id === 'group' && matched) applyDelta(s, { morale: 2 });
+  else if (matched) applyDelta(s, { insight: 1 });
+  applyDelta(s, method.delta || {});
+  app.stage = Math.min(LESSON_STAGES, app.stage + 1);
+  app.bond = (app.bond || 0) + 1;
+  app.task = null;
+  s.stats.lessonsDone = (s.stats.lessonsDone || 0) + 1;
+  const stageInfo = info.stages?.[app.stage - 1];
+  const noteText = info.lessonNotes?.[app.stage] || info.lessonNotes?.[String(app.stage)] || '';
+  const tail = app.stage >= LESSON_STAGES
+    ? ' 三段课业已满，回育才院可以为她主持出师答辩了。'
+    : '';
+  pushNote(s, {
+    kind: 'lesson', tone: 'good',
+    title: `${info.name || id} · 第 ${app.stage} 程${matched ? ' · 合拍' : ''}`,
+    text: `${noteText}${matched && info.likedNote ? ` ${info.likedNote}` : ''}${tail}`,
+  });
+}
+
+function tickTasks(s, dt) {
+  for (const id of APP_IDS) {
+    const app = s.apprentices[id];
+    if (!app?.task) continue;
+    app.task.remainingSec = Math.max(0, app.task.remainingSec - dt);
+    if (app.task.remainingSec <= 1e-6) completeLesson(s, id);
+  }
+}
+
+function finishPhase(s, { offline = false } = {}) {
+  if (s.ended) return;
+  const oldPhase = s.phase;
+  const info = phaseInfo(oldPhase, 0.999);
+  const fx = computeEffects(s);
+  const ledger = {
+    phase: oldPhase, dayLabel: info.dayLabel, partName: info.partName,
+    grant: fx.cash.grant, access: fx.cash.access, craft: fx.cash.craft, deal: fx.cash.deal,
+    income: fx.cash.income,
+    base: fx.cash.base, staff: fx.cash.staff, repair: fx.cash.repair,
+    budget: fx.cash.budget, energy: fx.cash.energy, expenses: fx.cash.expenses,
+    net: fx.cash.net, cashBefore: round2(s.cash), loan: null, distressInc: 0,
+  };
+  s.cash = round2(s.cash + fx.cash.net);
+
+  if (s.cash < 0) {
+    s.distress += 1;
+    ledger.distressInc += 1;
+  }
+
+  // 到期借款：自动扣还；余额不足记违约并再记一次财务危机。
+  if (s.loan && oldPhase + 1 >= s.loan.duePhase) {
+    const due = s.loan.dueAmount;
+    const canPay = s.cash >= due;
+    s.cash = round2(s.cash - due);
+    ledger.loan = { amount: due, status: canPay ? 'repaid' : 'defaulted', duePhase: s.loan.duePhase };
+    if (canPay) {
+      s.flags.loanRepaid = true;
+    } else {
+      s.flags.loanDefaulted = true;
+      s.distress += 1;
+      ledger.distressInc += 1;
+    }
+    s.loan = null;
+  }
+  ledger.cashAfter = round2(s.cash);
+  s.ledger.push(ledger);
+  if (s.ledger.length > 24) s.ledger.splice(0, s.ledger.length - 24);
+
+  const newPhase = oldPhase + 1;
+  s.phase = newPhase;
+  s.phaseT = 0;
+
+  if (newPhase === 7 && !s.energyHike) {
+    s.energyHike = true;
+    pushNote(s, {
+      kind: 'system', tone: 'warn', title: '灯油调价',
+      text: '第 7 潮起，灯油每潮多支 8 贝。潮声里夹着一点焦味——今年的大潮来得比日历上早。',
+    });
+  }
+  if (newPhase === SEASON_PHASES + 1) {
+    pushNote(s, {
+      kind: 'system', tone: 'gold', title: '十二潮已满',
+      text: '潮心树的叶子齐齐亮了一瞬。十二潮走完了，你可以去望潮台主持望潮夜；也可以继续留在长潮里，把没做完的事做完。',
+    });
+  }
+  checkEvents(s);
+}
+
+/**
+ * 推进现实时间。返回新 state。
+ * 在线调用时，若中途触发事件，会停在事件出现的地方（余下时间不再消耗）；
+ * offline=true 用于离线补算，事件会入队但不阻止时间继续。
+ */
+export function advance(state, seconds, { offline = false } = {}) {
+  const s = clone(state);
+  if (s.ended) return s;
+  if (s.activeEvent && !offline) return s;
+  if (!isNum(seconds) || seconds <= 0) return s;
+  let left = Math.min(seconds, 24 * 3600);
+  const maxStep = offline ? 5 : 0.5;
+  let guard = 0;
+  while (left > 1e-7 && guard++ < 250000) {
+    if (s.ended) break;
+    if (!offline && s.activeEvent) break;
+    let phaseRemain = Math.max(0, (1 - s.phaseT) * PHASE_SECONDS);
+    if (phaseRemain <= 1e-7) {
+      s.phaseT = 0;
+      finishPhase(s, { offline });
+      continue;
+    }
+    const step = Math.min(left, phaseRemain, maxStep);
+    const fx = computeEffects(s);
+    applyRates(s, fx.rates, step / PHASE_SECONDS);
+    tickTasks(s, step);
+    s.phaseT += step / PHASE_SECONDS;
+    left -= step;
+    if (s.phaseT >= 1 - 1e-9) {
+      s.phaseT = 0;
+      finishPhase(s, { offline });
+    }
+    if (!offline && s.activeEvent) break;
+  }
+  if (s.phaseT < 0) s.phaseT = 0;
+  if (s.phaseT > 1) s.phaseT = 1;
+  return s;
+}
+
+// ── 玩家动作 ────────────────────────────────────────────────────────────────
+
+export function markSeen(state, now) {
+  const s = clone(state);
+  s.lastSeen = isNum(now) ? now : s.lastSeen;
+  return s;
+}
+export function markIntroSeen(state) {
+  const s = clone(state);
+  s.introSeen = true;
+  return s;
+}
+
+export function setSlot(state, index, trackId, modeId = 'close') {
+  const s = clone(state);
+  if (!Number.isInteger(index) || index < 0 || index > 2) fail('BAD_SLOT', '潮眼只有三股。');
+  if (trackId === null || trackId === undefined) { s.slots[index] = null; return s; }
+  if (!TRACK_BY_ID[trackId]) fail('BAD_TRACK', `未知卷种「${trackId}」`);
+  if (!MODE_BY_ID[modeId]) fail('BAD_MODE', `未知读法「${modeId}」`);
+  s.slots[index] = { track: trackId, mode: modeId };
+  checkEvents(s);
+  return s;
+}
+
+export function setAccessPolicy(state, id) {
+  const s = clone(state);
+  if (!ACCESS_BY_ID[id]) fail('BAD_POLICY', `未知共阅方案「${id}」`);
+  s.accessPolicy = id;
+  checkEvents(s);
+  return s;
+}
+export function setBudgetMode(state, id) {
+  const s = clone(state);
+  if (!BUDGET_BY_ID[id]) fail('BAD_BUDGET', `未知用度「${id}」`);
+  s.budgetMode = id;
+  checkEvents(s);
+  return s;
+}
+export function setRobotPolicy(state, id) {
+  const s = clone(state);
+  if (!ROBOT_POLICY_BY_ID[id]) fail('BAD_POLICY', `未知机器人政策「${id}」`);
+  s.robotPolicy = id;
+  checkEvents(s);
+  return s;
+}
+
+export function upgradeRobot(state, id) {
+  const s = clone(state);
+  if (!ROBOT_BY_ID[id]) fail('BAD_ROBOT', `没有这台缄默机：${id}`);
+  const lvl = s.robots[id] || 1;
+  if (lvl >= 3) fail('MAX_LEVEL', '这台缄默机的限位器已经加到最高档。');
+  const cost = lvl === 1 ? { cash: 42, insight: 2 } : { cash: 78, insight: 5 };
+  if (s.cash < cost.cash) fail('NO_CASH', `卷贝不够，升级需要 ${cost.cash} 贝。`);
+  if (s.insight < cost.insight) fail('NO_INSIGHT', `烛思不够，升级需要 ${cost.insight} 烛思。`);
+  s.cash -= cost.cash;
+  s.insight -= cost.insight;
+  s.robots[id] = lvl + 1;
+  const r = ROBOT_BY_ID[id];
+  pushNote(s, {
+    kind: 'system', tone: 'good', title: `${r.name} · 限位器升到 ${lvl + 1} 级`,
+    text: lvl + 1 >= 3 ? '闻砚把最后一道铜环扣上：“再往上就没有刻度了。剩下的，靠人看着。”' : '铜环又紧了一扣。机器做窄事的本事更稳了一点。',
+  });
+  checkEvents(s);
+  return s;
+}
+
+export function startLesson(state, apprenticeId, methodId) {
+  const s = clone(state);
+  const app = s.apprentices[apprenticeId];
+  if (!app) fail('BAD_APPRENTICE', `没有这位学徒：${apprenticeId}`);
+  if (!APP_BY_ID[apprenticeId]) fail('BAD_CONTENT', `学徒内容缺失：${apprenticeId}`);
+  if (app.graduated) fail('ALREADY_GRADUATED', '她已经出师了。');
+  if (app.stage >= LESSON_STAGES) fail('DEFENSE_READY', '课业已满，该为她主持出师答辩了。');
+  if (app.task) fail('TASK_ACTIVE', '她手上还有一程课业没读完。');
+  const method = METHOD_BY_ID[methodId];
+  if (!method) fail('BAD_METHOD', `未知教法「${methodId}」`);
+  if (method.cost?.pages && s.pages < method.cost.pages) fail('NO_PAGES', `活页不够，需要 ${method.cost.pages} 页。`);
+  if (method.cost?.insight && s.insight < method.cost.insight) fail('NO_INSIGHT', `烛思不够，需要 ${method.cost.insight} 烛思。`);
+  if (method.cost) applyDelta(s, { pages: -(method.cost.pages || 0), insight: -(method.cost.insight || 0) });
+  app.task = {
+    methodId, startedPhase: s.phase,
+    totalSec: method.phases * PHASE_SECONDS,
+    remainingSec: method.phases * PHASE_SECONDS,
+  };
+  s.stats.lessonsStarted = (s.stats.lessonsStarted || 0) + 1;
+  pushNote(s, {
+    kind: 'lesson', tone: 'info', title: `${APP_BY_ID[apprenticeId].name} · ${method.name}`,
+    text: `安排了一程「${method.name}」，约 ${method.phases} 潮后读完。${method.blurb || ''}`,
+  });
+  checkEvents(s);
+  return s;
+}
+
+export function curateVolume(state, volumeId, editionId) {
+  const s = clone(state);
+  const vol = VOLUME_BY_ID.get(volumeId);
+  if (!vol) fail('BAD_VOLUME', `没有这一卷：${volumeId}`);
+  if (s.curated[volumeId]) fail('ALREADY_CURATED', '这一卷已经入藏了。');
+  const ed = EDITION_BY_ID[editionId];
+  if (!ed) fail('BAD_EDITION', `未知版本「${editionId}」`);
+  if (s.pages + 1e-9 < ed.pages) fail('NO_PAGES', `活页不够，${ed.name}需要 ${ed.pages} 页。`);
+  s.pages -= ed.pages;
+  applyDelta(s, ed.delta);
+  s.curated[volumeId] = editionId;
+  s.stats.volumesCurated = (s.stats.volumesCurated || 0) + 1;
+  pushNote(s, {
+    kind: 'volume', tone: 'good', title: `《${vol.title}》入藏 · ${ed.name}`,
+    text: `${vol.inscription ? `${vol.inscription} ` : ''}${ed.desc}`,
+  });
+  checkEvents(s);
+  return s;
+}
+
+export function collectPage(state, pageId) {
+  const s = clone(state);
+  const page = LOOSE_PAGE_BY_ID[pageId];
+  if (!page) fail('BAD_PAGE', `没有这张游页：${pageId}`);
+  if (s.foundPages.includes(pageId)) fail('ALREADY_FOUND', '这张游页已经拾起来了。');
+  s.foundPages.push(pageId);
+  s.pages += page.reward;
+  s.stats.pagesCollected = (s.stats.pagesCollected || 0) + 1;
+  s.stats.totalPagesEarned = (s.stats.totalPagesEarned || 0) + page.reward;
+  pushNote(s, { kind: 'page', tone: 'good', title: `拾起游页 · ${page.title}`, text: page.text });
+  checkEvents(s);
+  return s;
+}
+
+export function crowdfund(state) {
+  const s = clone(state);
+  if (s.crowdFunds >= MAX_CROWDFUNDS) fail('CROWDFUND_LIMIT', '这一季的共筹已经发起两次了。');
+  if (s.phase - s.lastCrowdPhase < 2) fail('CROWDFUND_COOLDOWN', '大家刚捐过一轮，让热心先落落地。');
+  const amount = s.crowdFunds === 0 ? 55 : 35;
+  s.cash += amount;
+  s.crowdFunds += 1;
+  s.lastCrowdPhase = s.phase;
+  applyDelta(s, { trust: -1, morale: 1 });
+  pushNote(s, {
+    kind: 'system', tone: 'info', title: '发起共筹',
+    text: `岛民与旧读者凑来 ${amount} 贝。有人放下卷贝就走，有人留了一张字条：“灯亮着就好。”`,
+  });
+  checkEvents(s);
+  return s;
+}
+
+export function takeCommission(state) {
+  const s = clone(state);
+  if (s.commissions >= MAX_COMMISSIONS) fail('COMMISSION_LIMIT', '这一季织卷坊已接了三次代工。');
+  if (s.pages + 1e-9 < 6) fail('NO_PAGES', '接代工修裱需要 6 页底纸。');
+  s.pages -= 6;
+  s.cash += 16;
+  s.commissions += 1;
+  pushNote(s, { kind: 'system', tone: 'info', title: '接下一单代工修裱', text: '邻岛的书肆送来一箱受潮的账册。六页纸、半盏灯，换回十六枚卷贝。' });
+  checkEvents(s);
+  return s;
+}
+
+export function takeLoan(state) {
+  const s = clone(state);
+  if (s.loan) fail('LOAN_ACTIVE', '上一笔文脉银行的借款还没有结清。');
+  if (s.flags.loanTaken) fail('LOAN_ONCE', '这一季已经向文脉银行借过一次了。');
+  addLoan(s, { amount: LOAN_PRINCIPAL, dueAmount: LOAN_DUE, dueIn: LOAN_TERM_PHASES });
+  pushNote(s, {
+    kind: 'system', tone: 'warn', title: '向文脉银行借一季',
+    text: `借得 ${LOAN_PRINCIPAL} 贝，${LOAN_TERM_PHASES} 潮后自动扣还 ${LOAN_DUE} 贝。栗伯叹了口气，把借据压在算盘下面。`,
+  });
+  checkEvents(s);
+  return s;
+}
+
+export function repayLoan(state) {
+  const s = clone(state);
+  if (!s.loan) fail('NO_LOAN', '眼下没有需要偿还的借款。');
+  if (s.cash + 1e-9 < s.loan.dueAmount) fail('NO_CASH', `卷贝不够，需要 ${s.loan.dueAmount} 贝才能提前还清。`);
+  s.cash -= s.loan.dueAmount;
+  s.flags.loanRepaid = true;
+  s.loan = null;
+  pushNote(s, { kind: 'system', tone: 'good', title: '提前还清文脉银行借款', text: `栗伯在借据上盖了“清”字，算盘珠子轻轻一响。` });
+  checkEvents(s);
+  return s;
+}
+
+export function startDefense(state, apprenticeId) {
+  const s = clone(state);
+  const app = s.apprentices[apprenticeId];
+  if (!app) fail('BAD_APPRENTICE', `没有这位学徒：${apprenticeId}`);
+  if (app.graduated) fail('ALREADY_GRADUATED', '她已经出师了。');
+  if (app.stage < LESSON_STAGES) fail('NOT_READY', '她还没有读完三段课业。');
+  if (s.activeEvent || s.pendingEvents.length) fail('EVENT_ACTIVE', '先把案头等你回应的笺处理完。');
+  const defId = DEFENSE_BY_APP[apprenticeId];
+  const ev = EVENT_BY_ID.get(defId);
+  if (!ev) fail('BAD_CONTENT', `找不到答辩事件：${defId}`);
+  if (s.seenEvents.includes(defId)) fail('DEFENSE_DONE', '答辩已经举行过了。');
+  s.activeEvent = defId;
+  return s;
+}
+
+export function holdFinale(state) {
+  const s = clone(state);
+  if (s.ended) fail('ALREADY_ENDED', '望潮夜已经举行过了。');
+  if (!readyForFinale(s)) fail('FINALE_NOT_READY', '十二潮还没走完。等最后一潮的灯落下，再上望潮台。');
+  if (s.activeEvent || s.pendingEvents.length) fail('EVENT_ACTIVE', '先把案头等你回应的笺处理完，再主持望潮夜。');
+  const id = resolveEnding(s);
+  if (!ENDING_IDS.includes(id)) fail('BAD_ENDING', `未知馆运：${id}`);
+  s.endingId = id;
+  s.ended = true;
+  s.flags.finaleHeld = true;
+  s.stats.finalesHeld = (s.stats.finalesHeld || 0) + 1;
+  pushNote(s, { kind: 'finale', tone: 'gold', title: '望潮夜', text: `你在望潮台把这一季的账、人和书念给潮水听。潮水退去时，馆运有了名字：${id}。` });
+  return s;
+}
+
+export function continueAfterEnding(state) {
+  const s = clone(state);
+  if (!s.ended) fail('NOT_ENDED', '眼下并没有落定的望潮夜。');
+  s.flags.finaleHeld = true;
+  pushNote(s, { kind: 'system', tone: 'info', title: '回到馆中 · 继续长潮', text: '望潮夜散场了，灯还亮着。你收好铜环，把门重新推开——有些事可以慢慢再长。' });
+  s.ended = false;
+  s.endingId = null;
+  return s;
+}
+
+// 供测试/界面查询
+export function canStartLesson(state, apprenticeId, methodId) {
+  const app = state.apprentices?.[apprenticeId];
+  const method = METHOD_BY_ID[methodId];
+  if (!app || !method || app.graduated || app.task || app.stage >= LESSON_STAGES) return false;
+  if ((method.cost?.pages || 0) > state.pages + 1e-9) return false;
+  if ((method.cost?.insight || 0) > state.insight + 1e-9) return false;
+  return true;
+}
+
+// ── 存档读取 ────────────────────────────────────────────────────────────────
+
+function numOrNull(v) { return isNum(v) ? v : null; }
+
+export function hydrateRun(raw) {
+  try {
+    if (!isObj(raw) || raw.version !== SAVE_VERSION) return null;
+    if (!isInt(raw.phase) || raw.phase < 1) return null;
+    if (!isNum(raw.phaseT) || raw.phaseT < 0 || raw.phaseT > 1) return null;
+    for (const k of ['pages', 'insight', 'readers', 'cash', 'trust', 'boundary', 'morale', 'grant']) {
+      if (!isNum(raw[k])) return null;
+    }
+    if (!Array.isArray(raw.slots) || raw.slots.length !== 3) return null;
+    if (!isObj(raw.apprentices) || !isObj(raw.curated) || !isObj(raw.flags) || !Array.isArray(raw.notes) || !Array.isArray(raw.ledger)) return null;
+
+    const base = createRun(raw.startedAt || 0);
+    const s = clone(base);
+    s.version = SAVE_VERSION;
+    s.runId = typeof raw.runId === 'string' ? raw.runId : base.runId;
+    s.startedAt = isNum(raw.startedAt) ? raw.startedAt : 0;
+    s.lastSeen = isNum(raw.lastSeen) ? raw.lastSeen : s.startedAt;
+    s.phase = raw.phase;
+    s.phaseT = clamp(raw.phaseT, 0, 1);
+
+    for (const k of ['pages', 'insight', 'readers', 'cash', 'trust', 'boundary', 'morale']) {
+      s[k] = raw[k];
+    }
+    s.trust = clamp(s.trust, 0, 100);
+    s.boundary = clamp(s.boundary, 0, 100);
+    s.morale = clamp(s.morale, 0, 100);
+    s.grant = Math.max(0, raw.grant);
+    if (ACCESS_BY_ID[raw.accessPolicy]) s.accessPolicy = raw.accessPolicy;
+    if (BUDGET_BY_ID[raw.budgetMode]) s.budgetMode = raw.budgetMode;
+    if (ROBOT_POLICY_BY_ID[raw.robotPolicy]) s.robotPolicy = raw.robotPolicy;
+    s.robots = { ...base.robots };
+    if (isObj(raw.robots)) {
+      for (const id of ['yan', 'ye', 'ting']) {
+        const lv = raw.robots[id];
+        if (isInt(lv) && lv >= 1 && lv <= 3) s.robots[id] = lv;
+      }
+    }
+    s.slots = raw.slots.map((sl) => {
+      if (sl == null) return null;
+      if (!isObj(sl) || !TRACK_BY_ID[sl.track] || !MODE_BY_ID[sl.mode]) return null;
+      return { track: sl.track, mode: sl.mode };
+    });
+    s.apprentices = {};
+    for (const id of APP_IDS) {
+      const cur = isObj(raw.apprentices[id]) ? raw.apprentices[id] : {};
+      const app = { ...blankApprentice(), ...cur };
+      app.stage = isInt(app.stage) ? clamp(app.stage, 0, LESSON_STAGES) : 0;
+      app.graduated = !!app.graduated;
+      app.bond = isNum(app.bond) ? app.bond : 0;
+      app.path = typeof app.path === 'string' ? app.path : null;
+      app.stayed = typeof app.stayed === 'boolean' ? app.stayed : null;
+      if (app.task) {
+        if (!isObj(app.task) || !METHOD_BY_ID[app.task.methodId] || !isNum(app.task.remainingSec) || !isNum(app.task.totalSec)) app.task = null;
+        else app.task = { methodId: app.task.methodId, startedPhase: app.task.startedPhase ?? s.phase, totalSec: Math.max(1, app.task.totalSec), remainingSec: clamp(app.task.remainingSec, 0, app.task.totalSec) };
+      } else app.task = null;
+      s.apprentices[id] = app;
+    }
+    s.curated = {};
+    for (const [vid, ed] of Object.entries(raw.curated)) {
+      if (VOLUME_BY_ID.has(vid) && EDITION_BY_ID[ed]) s.curated[vid] = ed;
+    }
+    s.foundPages = Array.isArray(raw.foundPages) ? raw.foundPages.filter((id) => LOOSE_PAGE_BY_ID[id]) : [];
+    s.flags = isObj(raw.flags) ? clone(raw.flags) : {};
+    s.seenEvents = Array.isArray(raw.seenEvents) ? raw.seenEvents.filter((id) => EVENT_IDS.has(id)) : [];
+    s.pendingEvents = Array.isArray(raw.pendingEvents) ? raw.pendingEvents.filter((id) => EVENT_IDS.has(id) && !s.seenEvents.includes(id)) : [];
+    s.activeEvent = (typeof raw.activeEvent === 'string' && EVENT_IDS.has(raw.activeEvent) && !s.seenEvents.includes(raw.activeEvent)) ? raw.activeEvent : null;
+    if (s.activeEvent && s.pendingEvents.includes(s.activeEvent)) s.pendingEvents = s.pendingEvents.filter((id) => id !== s.activeEvent);
+    if (!s.activeEvent && s.pendingEvents.length) s.activeEvent = s.pendingEvents.shift();
+    s.eventHistory = Array.isArray(raw.eventHistory) ? raw.eventHistory.slice(-40) : [];
+    s.lastResolution = isObj(raw.lastResolution) ? raw.lastResolution : null;
+    s.notes = Array.isArray(raw.notes) ? raw.notes.filter(isObj).slice(-90) : [];
+    s.noteSeq = isInt(raw.noteSeq) ? Math.max(raw.noteSeq, s.notes.length) : s.notes.length;
+    s.ledger = Array.isArray(raw.ledger) ? raw.ledger.filter(isObj).slice(-24) : [];
+    s.energyHike = raw.energyHike === true || raw.phase >= 7;
+    s.distress = isInt(raw.distress) ? Math.max(0, raw.distress) : 0;
+    s.loan = null;
+    if (isObj(raw.loan) && isNum(raw.loan.dueAmount)) {
+      s.loan = {
+        principal: isNum(raw.loan.principal) ? raw.loan.principal : LOAN_PRINCIPAL,
+        amount: isNum(raw.loan.amount) ? raw.loan.amount : LOAN_PRINCIPAL,
+        dueAmount: raw.loan.dueAmount,
+        duePhase: isInt(raw.loan.duePhase) ? raw.loan.duePhase : s.phase + 1,
+        takenPhase: isInt(raw.loan.takenPhase) ? raw.loan.takenPhase : s.phase,
+      };
+    }
+    s.crowdFunds = isInt(raw.crowdFunds) ? clamp(raw.crowdFunds, 0, MAX_CROWDFUNDS) : 0;
+    s.commissions = isInt(raw.commissions) ? clamp(raw.commissions, 0, MAX_COMMISSIONS) : 0;
+    s.lastCrowdPhase = isInt(raw.lastCrowdPhase) ? raw.lastCrowdPhase : -9;
+    s.stats = { ...base.stats, ...(isObj(raw.stats) ? raw.stats : {}) };
+    s.ended = raw.ended === true;
+    s.endingId = s.ended && ENDING_IDS.includes(raw.endingId) ? raw.endingId : null;
+    s.introSeen = raw.introSeen === true;
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+export { EVENT_BY_ID, APP_BY_ID, VOLUME_BY_ID, optionForState, volumeCount };

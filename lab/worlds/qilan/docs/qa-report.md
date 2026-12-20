@@ -1,0 +1,145 @@
+# QA 验收报告 · v1.0.2
+
+> 验收时间：2026-12-20（Asia/Shanghai）  
+> 环境：macOS（本机），Node **v24.22.1**，Google Chrome **159.0.8154.108** Headless（SwiftShader 软件 WebGL，`--enable-unsafe-swiftshader --force-color-profile=srgb`），DPR 1（桌面）/ DPR 2（移动端模拟）。  
+> 原始证据：`docs/qa-results.json`（70 项断言逐条结果、截图清单、console 日志）、`screenshots/`（36 张最终截图）、`docs/balance-notes.md` §7（8 条通关策略）。
+
+---
+
+## 1. 结论
+
+| 验收项 | 命令 | 结果 |
+| --- | --- | --- |
+| 内容 + 模拟 + 通关单测 | `npm test` | **19 / 19 通过**（content 7、sim 11、playtest 1），0 fail，约 0.47 s |
+| 8 馆运通关 | `npm run playtest` | **8 / 8 条策略命中目标结局，8 个不同馆运全部可达**；`holdFinale` 均成功 |
+| 真实浏览器全流程 | `npm run qa` | **70 / 70 项断言通过，34 张截图，0 console error，0 console warning**；`docs/qa-results.json` 已写入 |
+| WebGL 禁用回退链 | `npm run qa:fallback` | **6 / 6 项断言通过，2 张截图，0 console error**；`docs/qa-fallback-results.json` 已写入 |
+| 内容/交付自检 | `npm run check` | 通过（详见 `scripts/check-content.mjs` 输出） |
+| 语法 | `node --check` 全部 `src/**/*.js` | 通过 |
+| 视觉验收 | 逐张目视 1440×900 与 390×844 关键截图 | 通过：标题、到馆帖、浮岛、五窗+两窗、信笺、图志、留馆、结局、归馆笺、移动端 |
+
+> **没有在自动化中覆盖的部分**：Safari/Firefox、真机触屏、真实听感、低端 GPU 帧率；WebGL 回退只覆盖到进入游戏与七窗面板，未跑完整一季（见 §2.2 / §5）。
+
+---
+
+## 2. 自动化浏览器 QA（`scripts/qa.mjs`）
+
+脚本自起 `serve.mjs`（端口 8846，可 `QILAN_QA_PORT` 覆盖）→ 新开无头 Chrome profile → CDP 真实鼠标/键盘 → 产出截图与 `docs/qa-results.json`。主要读状态走 `window.__QILAN__`，所有主路径操作都是真实点击/按键（`elementFromPoint` 命中检查），只有「跳到第 13 潮」「传送到某点」「模拟 1 小时离线」用了调试入口。
+
+| 区段 | 断言数 | 覆盖内容 |
+| --- | --- | --- |
+| A 标题 / 图志 / 馆运簿 / 须知 | 15 | title 3D 出帧、无横向溢出、四项数字、按住星球横拖自转（向右拖→向右转）、云层相对漂移很小、拖星球不转整幅、松手同向惯性、空白轻拖环视、标题图志 5 页签/8 章/切章只换正文、Esc 焦点归还、馆运簿 8 张 0 解锁、须知含潮息 |
+| B 新局 / 到馆帖 / 浮岛 HUD | 7 | 到馆帖非可关闭、初始 36/18/44/180、世界 WebGL 正常未降级、7 图钉 + 7 底栏、潮钟/潮汐文案、空槽 + 0/4、潮钟推进 |
+| C 潮心馆 / 走动 / 图志 | 8 | 面板打开潮钟暂歇 + 图钉隐藏、选卷种后读法按钮启用、第三槽 stars/close、手边事 1/4、关面板续走、WASD 实际位移、游戏内图志、面板关闭焦点 |
+| D 育才院 / 织卷坊 / 账房 / 缄默库 / 浮根圃 | 10 | 阿棠田野开课 −8 页 + 90s 任务、共读版入藏《潮间带手记》、共筹 +55/信 −1、代工、共阅方案、借款 +120 到期 140、提前还清、砚龟 1→2、政策共驾↔三缄、3 段口述 |
+| E 游页 / 潮笺 / 案头 / 总览 / 小柜 / 声景 | 10 | 靠近游页提示、按 E 拾取 loose-dock、advance 触发夜校来信、3 选项、结果笺 chips、事件入账、案头手边事+手记、总览 3 心弦+多栏、小柜 5 项+暂停、声景 HUD 手势开/关 |
+| F 留馆 / 望潮夜 / 结局 / 续守 | 8 | 留馆隐藏 HUD + 潮钟照常走、退出留馆、第 13 潮望潮台可主持、确认弹窗、结局页标题/8 统计/3 去向/按钮、馆运簿 1/8 解锁、`continueAfterEnding` 回长潮 phase 13 |
+| G 刷新续玩 / 离线潮息 / 移动端 | 10 | reload 后主按钮「续守上一潮」、恢复第三槽+已入藏卷、离线 1h 归馆笺、潮息封顶 8 潮等量文案、移动端标题/游戏/面板/图志/小柜无横向溢出、资源文字标签可见、图钉隐藏、底栏 7 项 |
+| H 稳定性 | 2 | 全程 console error / exception = 0、馆运簿跨周目保留 |
+
+### 2.1 截图索引（`screenshots/`，36 张）
+
+**桌面 1440×900（29 张）**：`01-title` · `02-intro` · `03-island-day` · `04-heart-panel` · `05-academy` · `06-atelier` · `07-ledger` · `08-quiet-vault` · `09-garden` · `10-terrace` · `11-event-letter` · `12-codex` · `13-idle` · `14-ending` · `19-return` · `36-title-spun` · `20-codex-title` · `21-ending-gallery-empty` · `22-howto` · `23-heart-filled` · `24-event-result` · `25-desk` · `26-overview` · `27-menu` · `28-confirm-finale` · `29-ending-mid` · `30-ending-bottom` · `31-ending-gallery-after` · `32-long-tide`
+**移动端 390×844 @2x（5 张）**：`15-mobile-title` · `16-mobile-game` · `17-mobile-panel` · `18-mobile-codex` · `33-mobile-menu`
+**WebGL 禁用回退 1440×900（2 张）**：`34-fallback-title` · `35-fallback-game`
+
+逐张目视检查过：标题排版无换行溢出/无字体裁切、星球与浮岛是首屏主角；七窗侧栏信息层级与滚动正常；信笺/结果/图志/结局排版无重叠；留馆中心卡可读；手机端无横向滚动条、底栏七项完整、面板为底部抽屉；回退模式 CSS 星球/浮岛可接受，七窗底栏与潮心馆可操作。
+
+### 2.2 WebGL 禁用回退 QA（`scripts/qa-fallback.mjs`）
+
+通过 `Page.addScriptToEvaluateOnNewDocument` 在页面脚本前覆盖 `HTMLCanvasElement.prototype.getContext`，让所有 webgl 上下文返回 `null`，然后重跑入口：
+
+| 检查 | 结果 |
+| --- | --- |
+| 标题仍显示 CSS 场景（`#title-fallback`、`no-title-webgl`、`titleInfo.ok=false`） | ✓ |
+| 启动幕退场；标题主按钮/导航可点 | ✓ |
+| 无 WebGL 仍能开新局并弹到馆帖（`worldFailed=true`） | ✓ |
+| CSS 浮岛 fallback 可见；七窗底栏 7 项完整 | ✓ |
+| 回退模式下潮心馆侧栏照常打开（3 张潮眼卡） | ✓ |
+| console error = 0（仅标题 scene 1 条降级 warning） | ✓ |
+
+截图：`34-fallback-title.png`、`35-fallback-game.png`；机器结果：`docs/qa-fallback-results.json`。
+
+---
+
+## 3. 单测覆盖（`npm test` → 19 项）
+
+- `tests/content.test.mjs`（7）：世界常量、17 事件/51 选项结构与 effects 合法、事件 ID/选项 ID 作用域、3 学徒×3 学段×合拍教法、18 卷×6 卷种、图志 8 章 40 条/人物志 11/词条 41/年表 9/卷灵 5/口述 3/星体 8、8 结局与 13 条学徒去向、无 TODO/占位。
+- `tests/sim.test.mjs`（11）：初始状态与初始账（净 −14）、潮眼预览（5.8304 / 8.0168 页）、潮汐/用度/共阅/机器人/政策；90 秒一潮与事件停表、选项效果与旗标只结算一次；条件事件（云答/工会互斥守卫、负现金债务提醒）；三段课业→出师答辩→去向；入藏/拾页/共筹/代工/借款自动扣还与违约；机器人升级与封存/共驾；潮息 45 秒门槛/8 潮等量/0.6 折率/事件阻塞/不结课；8 结局阈值与优先级、`endingChecklist`、浮点取整；望潮夜前置与继续长潮；`hydrateRun` 往返/坏档/字段清洗。
+- `tests/playtest.test.mjs`（1）：8 条确定性策略 → 8 个目标结局、phase 13、`holdFinale` 成功，覆盖集合等于全部 8 馆运。
+
+`npm run playtest` 的当前输出（摘要）：
+
+```
+✓ page-tide     → page-tide      [13潮] 卷12 师3 思109 阅131 信94 界91 心97 贝150 危0
+✓ full-answers  → full-answers   [13潮] 卷0 师0 思18 阅112 信55 界26 心60 贝490 危0
+✓ lights-out    → lights-out     [13潮] 卷0 师0 思48 阅99 信80 界88 心86 贝-601 危8 违约
+✓ lone-lamp     → lone-lamp      [13潮] 卷9 师0 思169 阅61 信64 界81 心48 贝495 危0
+✓ half-open     → half-open      [13潮] 卷6 师1 思78 阅115 信83 界86 心83 贝230 危0
+✓ broad-calm    → broad-calm     [13潮] 卷5 师1 思56 阅104 信86 界88 心83 贝96 危0
+✓ shallow-roots → shallow-roots  [13潮] 卷1 师0 思52 阅105 信49 界64 心49 贝401 危0
+✓ warm-crowd    → warm-crowd     [13潮] 卷0 师0 思49 阅77 信76 界88 心79 贝-8 危1
+8 条策略 / 8 个不同结局 / 未覆盖: 无
+```
+
+---
+
+## 4. 真实流程中发现并修复的缺陷（按发现顺序）
+
+| # | 现象 | 根因 | 修复 / 回归 |
+| --- | --- | --- | --- |
+| 1 | 标题「接住听卷铜环」真实点击无反应（无报错） | `#modal-root` 初始没有 `hidden`；其 CSS `:not([hidden]){pointer-events:auto}` 全屏截胡真实点击（`elementFromPoint` 返回 `DIV#modal-root`） | `index.html` 给 `#modal-root` 加 `hidden`；QA 断言标题点击/焦点回归 |
+| 2 | 进入游戏后 `worldFailed=true`，显示 fallback，但 console 无错 | `createWorldStage()` 调用 `initStage(...)` 忘了 `return`，返回 `undefined`；`ensureWorldStage` 吞了异常 | `return initStage(...)`；`worldInfo` 断言 `fallback=false` |
+| 3 | 标题字标在 1440 下折成两行，页脚/引言被挤出 900 高 | 98px × 5 字超出 565px 容器，flex 子项内部折行 | 字标单行 nowrap，字号 clamp 56–86px，收紧纵向间距；1440×900 完整落位 |
+| 4 | 首版世界镜头看不到岛形、树冠出框、潮心树挡住北窗与望潮台 | 相机太低太近，且始终从南面看 | 第三人称拉高拉远（FOV 53 / dist 19 / elev 0.45）；自动寻路与传送按目的地 `viewYawFor(loc)` 从外海侧取景；`resetToSpawn/teleportPoint` |
+| 5 | 全部图钉在首帧堆叠错位，心窗图钉被望潮台完全盖住 | `projectAnchors` 在 `onPins` 前未更新相机世界矩阵；心/望潮台锚点同列 | 投影前 `camera.updateMatrixWorld(true)`；`heart.pinY` 8.2→4.2；QA 断言 7 图钉可见 |
+| 6 | 潮笺事件弹层透明、选项叠字（第一版截图） | `.event-sheet` 等全套事件 CSS 未写，`.modal-event .modal-card` 被设透明 | 补齐信笺/结果笺样式（`event-ribbon/seal/head/body/options/opt/eo-*/chips/result-*`）与移动端断点 |
+| 7 | 留馆 HUD 大字压在树与玻璃顶上看不清，标题换行 | 纯文字阴影 + 长标题 `第 1 日 · 午潮 · 第 2 潮` | 深色 radial 渐晕 + 玻璃中心卡；主标题只留 `fullName`，说明移入副行；`idle-bottom` 垫底 |
+| 8 | 望潮台统计显示 `55.99864250477803` 等长浮点，撑爆四列 | `endingSignals` 直接透传 `trust/boundary/morale` 浮点（`readers` 才取整） | `endingSignals` 五项统一 `Math.round`；terrace/confirm 同步干净；QA 截图 10-terrace 目视确认 |
+| 9 | 进入留馆抛 `ReferenceError: NOTE_LABELS is not defined`，之后每 tick 复现 | views.js 里 `NOTE_LABELS` 是模块内私有，main.js 的 `updateIdleHud` 直接引用 | main 改用图标分支；QA 留馆/控制台 0 error 回归 |
+| 10 | 手机端 HUD 四资源只有数字没有标签 | ≤390 时 `.res-ico{display:none}` 且 `.res-text small{display:none}` | 三行 grid：品牌+操作 / 潮钟 / 资源；恢复 22px 图标与 7.5px 中文标签（QA 断言） |
+| 11 | 标题「按住画面拖动」拖不动 | `.title-ui` 全屏覆盖且 pointer-events auto，canvas 收不到 pointerdown | 桌面 `.title-ui{pointer-events:none}`、仅按钮 auto；移动保留 auto 以滚动；QA 实测 yaw 变化 |
+| 12 | 行内 `slot-mode` 空槽可点却只 toast；面板动作后双渲染丢焦点 | 空槽未 disabled；`panelMutate` 里 refreshAll 又 renderPanel 一次 | views 加 disabled；`refreshAll(true)` 跳过面板重绘，由 `renderPanel({focusKey})` 统一重建 |
+| 13 | 面板打开时侧栏/输入偶发错位；关闭后潮钟未正常续走 | 冷却/暂停状态更新不同步；`refreshAll` 在有活动事件时重复开事件 | 统一 `syncStageInput`、`canAdvance()`；QA 断言面板开/关时 phaseT 一静一动 |
+| 14 | 测试中离线归馆笺始终不弹 | 在页面内改 `localStorage.lastSeen` 再 reload，`pagehide` 又用内存 state 覆盖 | QA 用 `Page.addScriptToEvaluateOnNewDocument` 在新文档脚本前把存档 lastSeen 调旧（等价于真实离开 1h）；功能本身正常 |
+| 15 | 标题拖拽与手机滚动冲突的风险 | 若传 `dragRoot=title-screen` 会在 touch 下 capture/preventDefault | 未改 titleScene；用 pointer-events 分层解决（见 #11），手机标题无需拖拽也保留可滚动 |
+| 16 | 版权事件结果文案把出师答辩写在望潮台 | 叙事内容与育才院设定不一致 | 改为「育才院的长桌旁」；「别在望潮台念」改为「别在答辩上念」 |
+| 17 | 标题拖动只是整幅画面 ±3° 轻偏航；星球云层 `uCloudShift` 以 0.0038 UV/s 独立快漂（90 秒漂 122°，比自转还快），不跟星球 | 交互按整景 yaw/pitch 设计，云层当成独立风层 | 参考 xirang：命中星球圆盘则拖动自转（2.3 rad/半径，惯性 4.8 rad/s、阻尼 1.75/s、轻点 0.85 rad/s），倾角/相机不动；云层留在同一球面随 spin 转，`uCloudShift` 只累计 0.0006 UV/s 相对漂移；空白处仍轻拖环视；桌面 `title-ui` 透传 canvas、手机 `title-top/title-hero` 保留交互；QA 新增 5 项断言 + 旋转后截图 `36-title-spun.png` |
+| 18 | 星球有一道很显眼的南北经向竖线；转过不同经度时还能看到第二道 | ① `buildPlanetSurface` 的河流/湖泊/花粉/海面笔触、`buildPlanetClouds` 的 16 缕卷云丝跨 x=0/W 不环绕，在纹理边缘被裁断；② 云层 shader 用 `fract(vUv.x + uCloudShift)`，跨 1→0 导数跳变导致 mip seam；③ 河流还把 x 夹在 3..W-4，沿边形成直缝 | 所有经向细节在 x−W / x / x+W 各重绘一份；河流取消 x 夹取；云层采样去掉 `fract` 交给 `RepeatWrapping`；接缝即消失（地表纹理边界列差/相邻列均差 = 0.27；6 个自转相位目检 + 云层接缝预览连续） |
+| 19 | 拖动方向与旋转方向相反（向右拖，地表向左转） | `moveSpinDrag` 的 `step = -(dx/radius)*gain` 符号沿用 xirang 的 shader 约定，但本模型的 Three 球面 UV 下 spin 增大才是视觉向右 | 改为 `step = +(dx/radius)*gain`；惯性/轻推同向。QA 断言从绝对值改为 `dSpin > 0.25`、`ti2 − ti1 > 0.01`；实测 −2.30 → +0.24 → +1.25 |
+
+### 2.3 标题接缝与方向复验（v1.0.2）
+
+- 6 个自转相位（0.88 / 1.8 / 2.7 / 3.6 / 4.5 / 5.4 rad）的 1440×900 截图逐一检查：不再出现南北竖线；旧接缝角度（≈0.88 rad）的旧线位置现为连续海面/云带。
+- 纹理生成器接缝度量（浏览器内调用导出的 `buildPlanetSurface` / `buildPlanetClouds`）：地表的边界列差 / 相邻列平均差 = **0.27**（接缝比普通相邻像素还平滑）；云层贴图「末 160 列 + 首 160 列」拼合预览连续。
+- 自转方向：向右拖 150px → `spinAngle` 从 −2.30 增至 +0.24，松手惯性继续到 +1.25；期间 `viewYaw` 保持 0。QA 已把方向写成断言。
+- `36-title-spun.png` 已更新为修正后的向右转画面。
+
+> 另：`node --test` 首轮暴露过测试侧错误（如 `E.resolveAll`、`APP_BY_ID.get`、误期待 `computeEffects().robot.yan`、`resolveEnding` 期望值等），均已修正为与最终契约一致；不是产品缺陷，但说明「先写测试再用它校准实现」的过程。
+
+---
+
+## 5. 残余风险 / 未自动化项
+
+1. **WebGL 不可用的回退**：已由 `npm run qa:fallback` 自动覆盖入口、新局、CSS 浮岛与潮心馆面板（6/6，0 console error；仅 1 条标题降级 warning）。未在回退模式整季通关/跑事件与结局；`scripts/qa.mjs` 的 70 项主验收仍是 WebGL 正常路径。
+2. **浏览器矩阵**：只在 macOS Chrome 159 Headless（SwiftShader）实测。未跑 Safari/Firefox/Edge；CSS 使用 `color-mix()`, `backdrop-filter`, `dvh`, `:has`（未用）等现代特性，Safari 16+/Firefox 113+ 预期可用但未验证。
+3. **真机触屏**：移动端通过 CDP 设备度量 + touch emulation 验证（点击以 mouse 事件发送仍能命中，因为主交互是 click）；未验证 iOS 手势滚动/地址栏收起对 `100dvh` 的影响、真实触摸拖拽世界。
+4. **性能**：世界场景约 2000 draw calls / 220k tris（含阴影 pass），headless SwiftShader 下仍能推进游戏时钟与动画；未在低端集成 GPU / 高 DPI 真机上测 FPS。若卡顿，优先降 `renderer.setPixelRatio` 上限、关闭/缩小 shadow map，或让用户使用 fallback。
+5. **声音听感**：headless `--mute-audio` 下只验证 `soundOn` 开关、AudioContext 状态与无异常；未人工听审音量/旋律。
+6. **文案**：图志/事件内含 100 余条内容项、约 3 万字，结构校验通过，但未做外部审校；个别设定细节可能仍需作者拍板。
+
+---
+
+## 6. 复跑方式
+
+```bash
+cd lab/worlds/qilan
+npm test            # 19 项单测
+npm run playtest    # 8 条策略 / 8 馆运
+npm run qa          # 自起 8846 静态服务 + 无头 Chrome；重写主流程 screenshots/ 与 docs/qa-results.json
+npm run qa:fallback # 自起 8847 服务 + 无头 Chrome（禁用 WebGL）；写回退 2 张截图与 docs/qa-fallback-results.json
+npm run check       # 内容/交付自检（含截图存在性）
+./run.sh            # 开玩 → http://127.0.0.1:8804/
+```
+
+若 `8846` 被占用：`QILAN_QA_PORT=8855 npm run qa`；回退 QA 用 `QILAN_FALLBACK_PORT=8855`。若 Chrome 不在默认 macOS 路径：`CHROME=/path/to/chrome npm run qa`。QA 需本机可启动图形浏览器进程（headless），不需要显示器。

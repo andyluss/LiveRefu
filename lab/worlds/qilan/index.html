@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>栖澜 · 万卷潮 — QILAN: THE PAGE TIDE</title>
+  <meta name="description" content="《栖澜 · 万卷潮》：澄岚星系第四行星栖澜，一颗被绿意与青蓝水域覆盖的活体图书馆星球。做听卷人阿澄，在潮汐与账本之间照看七扇潮窗，带三位学徒出师，也守住人机边界。">
+  <meta name="theme-color" content="#78dfe2">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body data-screen="title">
+  <a class="skip-link" href="#main-content">跳到正文</a>
+  <div id="ambient-wash" aria-hidden="true"></div>
+
+  <!-- ── 标题页 ─────────────────────────────────────────────────────────────── -->
+  <section id="title-screen" class="screen title-screen" aria-label="栖澜 · 万卷潮 标题页">
+    <canvas id="title-canvas" tabindex="0" aria-label="栖澜星球与万卷岛：雾青天空、青蓝海洋与翠绿大陆、字环与砚月，右下是万卷岛浮空图书馆。按住星球拖动可转动地表与云层，空白处拖动可轻轻环视。"></canvas>
+    <div id="title-fallback" class="title-fallback" hidden aria-hidden="true">
+      <div class="fallback-sun"></div>
+      <div class="fallback-planet"><span></span></div>
+      <div class="fallback-island"><i></i><b></b></div>
+      <div class="fallback-cloud c1"></div><div class="fallback-cloud c2"></div><div class="fallback-cloud c3"></div>
+    </div>
+    <div class="title-wash" aria-hidden="true"></div>
+    <div class="title-ui">
+      <header class="title-top">
+        <div class="brand-static">
+          <span class="brand-seal" aria-hidden="true">栖</span>
+          <div class="brand-word"><strong>栖澜 <i>·</i> 万卷潮</strong><small>QILAN <i>/</i> THE PAGE TIDE</small></div>
+        </div>
+        <nav class="title-nav" aria-label="标题导航">
+          <button class="nav-btn" data-action="open-codex" type="button">万卷图志</button>
+          <button class="nav-btn" data-action="open-endings" type="button">馆运簿 <span class="nav-count" id="title-ending-count">0 / 8</span></button>
+          <button class="nav-btn" data-action="open-howto" type="button">入馆须知</button>
+          <button class="nav-btn btn-sound" data-action="toggle-sound" type="button" aria-pressed="false"><span class="sound-dot" aria-hidden="true"></span><span id="title-sound-label">声景 · 关</span></button>
+        </nav>
+      </header>
+
+      <main id="main-content" class="title-hero">
+        <div class="hero-eyebrow"><span class="line"></span><span>澄岚星系 · 第四行星 栖澜 · 馆历一一二年 · 大潮季</span></div>
+        <h1 class="title-logo"><span class="logo-a">栖澜</span><span class="logo-dot" aria-hidden="true">·</span><span class="logo-b">万卷潮</span></h1>
+        <div class="title-en">QILAN <i>—</i> THE PAGE TIDE</div>
+        <p class="title-lede">潮水把答案推向岸边，<br>我们负责把问题留下。</p>
+        <div class="title-desc">
+          <p>澄岚星系第四行星栖澜，是整座星系最后一座活体图书馆。树在长，潮在涨，书页被页鲼带去又带回来。</p>
+          <p>你接过闻溪留下的听卷铜环，成为新一任听卷人：照看七扇潮窗，带三位学徒出师，也替这座会呼吸的图书馆，在「答案像自来水一样」的时代算平一本账。</p>
+        </div>
+        <div class="title-actions">
+          <button id="btn-primary" class="btn btn-primary btn-hero" type="button" data-action="primary"><span id="btn-primary-label">接住听卷铜环</span><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+          <button id="btn-secondary" class="btn btn-ghost btn-hero" type="button" data-action="new-game" hidden>另开新季</button>
+          <button class="btn-quiet" type="button" data-action="open-howto">怎么守馆 <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="title-save-state" id="title-save-hint">自动存档于本机 · 单季约 20 分钟 · 可挂机、可长潮</p>
+        <div class="title-facts" aria-label="世界速览">
+          <div><strong>12</strong><span>潮 · 一季大潮</span></div>
+          <div><strong>7</strong><span>窗 · 浮岛万卷馆</span></div>
+          <div><strong>3</strong><span>位学徒 · 深培出师</span></div>
+          <div><strong>8</strong><span>种馆运 · 可重玩</span></div>
+        </div>
+        <blockquote class="title-quote">“书不是等的，是养的。”<cite>—— 闻溪留在铜环下的便笺</cite></blockquote>
+      </main>
+
+      <footer class="title-foot">
+        <span>栖澜万卷馆 · 青潮海 · 万卷岛</span>
+        <span class="foot-mid"><span class="mouse-dot" aria-hidden="true"></span> 按住星球拨转 · 云与陆一同转；空白处轻拖 · 环视浮岛</span>
+        <span id="title-foot-right">馆历一一二年 · 大潮季</span>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ── 浮岛主界面 ─────────────────────────────────────────────────────────── -->
+  <section id="game-screen" class="screen game-screen" aria-label="万卷岛 · 听卷人的浮岛" hidden>
+    <canvas id="world-canvas" tabindex="0" aria-label="万卷岛 3D 浮岛：潮心馆、育才院、织卷坊、青芷账房、缄默库、浮根圃、望潮台与听潮埠。WASD 行走，拖拽环视，点地面行走，点潮窗牌或底部地点栏可自动走去。"></canvas>
+    <div id="world-fallback" class="world-fallback" hidden aria-hidden="true">
+      <div class="wf-sun"></div><div class="wf-island"><div class="wf-tree"></div><div class="wf-dome"></div><div class="wf-cloud"></div></div>
+      <p>浮岛的水光暂歇了。你仍可从底部七窗与馆务案头照看万卷馆。</p>
+    </div>
+    <div class="world-vignette" aria-hidden="true"></div>
+    <div id="pins-layer" class="pins-layer" aria-label="岛上潮窗标记"></div>
+
+    <header class="hud-top" id="hud-top">
+      <div class="hud-left">
+        <button class="hud-brand" type="button" data-action="open-menu" aria-label="打开菜单：栖澜 · 万卷潮">
+          <span class="hud-seal" aria-hidden="true">栖</span>
+          <span class="hud-brand-word"><strong>栖澜 <i>·</i> 万卷潮</strong><small>听卷人 · 阿澄</small></span>
+        </button>
+      </div>
+      <div class="hud-clock" id="hud-clock" aria-label="潮钟">
+        <span class="clock-sun" id="clock-icon" aria-hidden="true"></span>
+        <div class="clock-main">
+          <div class="clock-row"><strong id="clock-phase">第 1 日 · 晨潮</strong><span class="clock-tide" id="clock-tide">涨潮 · 活页 +20%</span><span class="clock-remain" id="clock-remain">01:30</span></div>
+          <div class="clock-bar"><span id="clock-bar-fill"></span></div>
+          <div class="clock-sub"><span id="clock-sub">第 1 / 12 潮</span><span id="clock-weather">薄雾初开</span></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-resources" id="hud-resources" aria-label="馆务资源">
+          <div class="res-pill tone-leaf" title="活页：纸蕨长出的空白页。校勘、织卷、带读都要用。"><span class="res-ico" data-icon="pages"></span><span class="res-text"><b id="res-pages">36</b><small>活页</small></span></div>
+          <div class="res-pill tone-amber" title="烛思：把一段话读进骨头里的那点光。带读、精校与好问题都要用。"><span class="res-ico" data-icon="insight"></span><span class="res-text"><b id="res-insight">18</b><small>烛思</small></span></div>
+          <div class="res-pill tone-aqua" title="阅众：这一季愿意坐下来读书、听讲、来借书的人。"><span class="res-ico" data-icon="readers"></span><span class="res-text"><b id="res-readers">44</b><small>阅众</small></span></div>
+          <div class="res-pill tone-gold" title="卷贝：青芷账房的现银。灯油、津贴、修缮都要从这里出。"><span class="res-ico" data-icon="cash"></span><span class="res-text"><b id="res-cash">180</b><small>卷贝</small></span></div>
+        </div>
+        <div class="hud-actions" role="group" aria-label="馆务入口">
+          <button class="hud-icon-btn" type="button" data-action="open-desk" id="btn-desk" aria-label="案头：馆笺与笔记"><span class="hi-ico" data-icon="desk"></span><span class="hi-label">案头</span><span class="badge" id="desk-badge" hidden></span></button>
+          <button class="hud-icon-btn" type="button" data-action="open-codex" aria-label="万卷图志"><span class="hi-ico" data-icon="book"></span><span class="hi-label">图志</span></button>
+          <button class="hud-icon-btn" type="button" data-action="open-overview" aria-label="馆势总览"><span class="hi-ico" data-icon="chart"></span><span class="hi-label">馆势</span></button>
+          <button class="hud-icon-btn" type="button" data-action="toggle-sound" id="btn-sound" aria-label="声景开关" aria-pressed="false"><span class="hi-ico" data-icon="sound"></span><span class="hi-label" id="hud-sound-label">声景</span></button>
+          <button class="hud-icon-btn" type="button" data-action="open-menu" aria-label="菜单"><span class="hi-ico" data-icon="menu"></span><span class="hi-label">菜单</span></button>
+        </div>
+      </div>
+    </header>
+
+    <aside id="side-status" class="side-status" aria-label="馆势与潮汐">
+      <!-- JS 填充 -->
+    </aside>
+
+    <div id="interaction-prompt" class="interaction-prompt" hidden></div>
+
+    <nav class="location-dock" id="location-dock" aria-label="七扇潮窗"></nav>
+
+    <button id="idle-btn" class="idle-btn" type="button" data-action="enter-idle" aria-label="留馆：收起界面，看浮岛与潮汐">
+      <span class="idle-ico" data-icon="moon"></span><span>留馆</span>
+    </button>
+
+    <div id="idle-hud" class="idle-hud" hidden aria-label="留馆挂机界面">
+      <div class="idle-top">
+        <div class="idle-brand"><span class="hud-seal" aria-hidden="true">栖</span><div><strong>留馆中</strong><small>潮钟照常走 · 页鲼会替你看门</small></div></div>
+        <button class="btn btn-glass" type="button" data-action="exit-idle">回到案前 <span aria-hidden="true">↗</span></button>
+      </div>
+      <div class="idle-center">
+        <div class="idle-kicker">THE TIDE KEEPS TIME</div>
+        <h2 id="idle-clock">第 1 日 · 晨潮</h2>
+        <p id="idle-sub">潮声很轻。三股卷流在树下慢慢转着。</p>
+        <div class="idle-live" id="idle-resources"></div>
+        <p class="idle-hint">可以就这样放着。十二潮满后，去望潮台主持望潮夜；若有一封笺等你，潮钟会先停一停。</p>
+      </div>
+      <div class="idle-bottom">
+        <div class="idle-ticker" id="idle-ticker" aria-live="off"></div>
+        <button class="idle-alert" id="idle-alert" type="button" data-action="open-idle-event" hidden>案头有一封笺在等你 <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+
+    <div id="toast-root" class="toast-root" role="status" aria-live="polite" aria-atomic="false"></div>
+  </section>
+
+  <!-- ── 馆务侧栏（非模态） ─────────────────────────────────────────────────── -->
+  <div id="panel-root" class="panel-root" hidden>
+    <div class="panel-scrim" data-action="close-panel" aria-hidden="true"></div>
+    <aside id="side-panel" class="side-panel" role="dialog" aria-modal="false" aria-label="潮窗馆务">
+      <div id="panel-content" class="panel-content"></div>
+    </aside>
+  </div>
+
+  <!-- ── 望潮夜 / 馆运结局 ──────────────────────────────────────────────────── -->
+  <section id="ending-screen" class="screen ending-screen" aria-label="望潮夜 · 馆运" hidden>
+    <div id="ending-content" class="ending-content"></div>
+  </section>
+
+  <!-- ── 弹层根 / 提示 ──────────────────────────────────────────────────────── -->
+  <div id="modal-root" hidden></div>
+  <div id="boot-veil" class="boot-veil" aria-hidden="true"><div class="boot-inner"><span class="boot-seal">栖</span><span class="boot-kicker">潮水正在漫过台阶……</span><div class="boot-line"><i></i></div></div></div>
+  <noscript><div class="noscript">《栖澜 · 万卷潮》需要启用 JavaScript 才能打开潮窗、漫步浮岛与照看万卷馆。</div></noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

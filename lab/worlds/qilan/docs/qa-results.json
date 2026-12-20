@@ -1,0 +1,407 @@
+{
+  "ranAt": "2026-12-20T06:39:15.623Z",
+  "viewport": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "platform": "darwin",
+  "chrome": "headless",
+  "node": "v24.22.1",
+  "checks": [
+    {
+      "name": "标题页进入 title 屏",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "标题 3D 已出帧且未失败",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "标题无横向溢出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "标题主按钮/导航/须知存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "标题数字：12 潮 / 7 窗 / 3 学徒 / 8 馆运",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "向右拖星球 → 星球向右自转（地表跟手）",
+      "ok": true,
+      "detail": "spin -2.2949 → -0.2304"
+    },
+    {
+      "name": "云层基本跟随星球（相对漂移很小）",
+      "ok": true,
+      "detail": "cloudDrift 0.00139 → 0.00178; spinΔ 2.06"
+    },
+    {
+      "name": "拖星球不转整幅画面（viewYaw 仍 ≈0）",
+      "ok": true,
+      "detail": "viewYaw 0"
+    },
+    {
+      "name": "松手后带惯性同向继续转",
+      "ok": true,
+      "detail": "spin -0.2304 → 0.5245"
+    },
+    {
+      "name": "空白处轻拖仍可环视浮岛（viewYaw 变化）",
+      "ok": true,
+      "detail": "viewYaw 0 → -0.0406"
+    },
+    {
+      "name": "标题可开《万卷图志》，5 个页签 / 8 章",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "图志可切章且只换正文",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Esc 关闭后焦点归还",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "馆运簿 8 张，初始 0 解锁",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "入馆须知有关键操作说明",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "到馆帖为非关闭式门（无关闭按钮）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新局初始资源 36/18/44/180",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "3D 世界未降级，WebGL 在运行",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "七窗图钉全部可见 & 底栏 7 个地点",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HUD 显示第 1 潮 · 涨潮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "初始三股潮眼有一空槽 & 手边事 0/4",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "正常时潮钟在走",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "面板打开，潮钟暂歇 & 图钉隐藏",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "开面板时潮钟不推进",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "选择卷种「星图数理」后，模态按钮启用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "第三股潮眼 = 星图数理 · 细读",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "手边事 1/4（定下三股卷流）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "关面板后潮钟恢复",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "WASD 可在岛上走动",
+      "ok": true,
+      "detail": "{\"x\":0,\"z\":4.29} → {\"x\":2.69,\"z\":4.29}"
+    },
+    {
+      "name": "游戏内图志不遮死 HUD 操作（有独立关闭）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "阿棠 · 田野开课：−8 活页 + 任务开始",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "《潮间带手记》以共读版入藏",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "发起共筹：+55 贝，公信 −1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "接代工：−6 活页 +16 贝",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "共阅方案可切到免费开放",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "借款 +120 贝，记录到期 140",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "可提前还清借款",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "砚龟限位器 1→2 级",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "机器人政策可切到「共驾」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "浮根圃有 3 段口述史",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "靠近游页出现拾取提示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "按 E 拾起游页「码头一角」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "第 2 潮收到夜校来信（17 选 3）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "选项结算为结果笺，且可关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "选项后事件入账，潮钟恢复",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "案头显示手边事与馆务手记",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "馆势总览 3 条心弦 + 2 栏",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "小柜含暂停潮钟与回标题/重开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "声景可由 HUD 手势开启",
+      "ok": true,
+      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":1}"
+    },
+    {
+      "name": "声景可再关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "进入留馆：隐藏 HUD 与底栏，显示留馆 HUD",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "留馆时潮钟照常走",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "「回到案前」退出留馆",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "十二潮满后望潮台可主持望潮夜",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "望潮夜落到一个馆运，写入馆运簿",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "结局页有标题、账本数字、学徒去向、再来一季按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "馆运簿已有 1/8 解锁",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "结局后「继续长潮」回到馆中（长潮第 13 潮）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "刷新后回标题，主按钮变成「续守上一潮」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "读档恢复第三股潮眼与入藏卷",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "离线 1 小时收到《归馆笺》，潮钟停在原潮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "潮息只给活页/烛思/阅众，且封顶 8 潮等量×0.6",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端标题无横向溢出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端游戏无横向溢出；HUD 资源含文字标签",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端底栏 7 窗仍可点，图钉隐藏",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端面板为底部抽屉且不溢出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端图志可开，横向页签可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端小柜无溢出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "全程 console error / 未捕获异常 = 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "馆运簿跨周目保留（≥1 馆运）",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failed": 0,
+  "consoleErrors": [],
+  "consoleWarns": [],
+  "screenshots": [
+    "01-title.png",
+    "36-title-spun.png",
+    "20-codex-title.png",
+    "21-ending-gallery-empty.png",
+    "22-howto.png",
+    "02-intro.png",
+    "03-island-day.png",
+    "04-heart-panel.png",
+    "23-heart-filled.png",
+    "12-codex.png",
+    "05-academy.png",
+    "06-atelier.png",
+    "07-ledger.png",
+    "08-quiet-vault.png",
+    "09-garden.png",
+    "11-event-letter.png",
+    "24-event-result.png",
+    "25-desk.png",
+    "26-overview.png",
+    "27-menu.png",
+    "13-idle.png",
+    "10-terrace.png",
+    "28-confirm-finale.png",
+    "14-ending.png",
+    "29-ending-mid.png",
+    "30-ending-bottom.png",
+    "31-ending-gallery-after.png",
+    "32-long-tide.png",
+    "19-return.png",
+    "15-mobile-title.png",
+    "16-mobile-game.png",
+    "17-mobile-panel.png",
+    "18-mobile-codex.png",
+    "33-mobile-menu.png"
+  ]
+}
