@@ -19,6 +19,7 @@ import {
   computeEffects, clamp, volumeCount, readyForFinale, optionForState,
 } from './selectors.js';
 import { resolveEnding } from './ending.js';
+import { SHORE_BY_ID, maxObserveStage } from '../content/shore.js';
 
 export const SAVE_VERSION = 1;
 
@@ -86,6 +87,11 @@ export function createRun(now = 0) {
     curated: {},
     foundPages: [],
     flags: {},
+
+    // v1.1：潮间带本季观察 / 照护；每潮潮报；下一季旧物回声
+    shoreLog: { observed: {}, cared: {} },
+    tideReports: [],
+    oldEchoes: [],
 
     seenEvents: [],
     activeEvent: null,
@@ -788,6 +794,22 @@ export function hydrateRun(raw) {
     s.ended = raw.ended === true;
     s.endingId = s.ended && ENDING_IDS.includes(raw.endingId) ? raw.endingId : null;
     s.introSeen = raw.introSeen === true;
+    // v1.1 新字段：缺省为空，旧档直接兼容；未知 id 丢弃、数值夹取。
+    {
+      const rl = isObj(raw.shoreLog) ? raw.shoreLog : {};
+      const observed = {}, cared = {};
+      if (isObj(rl.observed)) {
+        for (const [id, stage] of Object.entries(rl.observed)) {
+          if (SHORE_BY_ID[id] && isInt(stage) && stage >= 1) observed[id] = Math.min(stage, maxObserveStage(SHORE_BY_ID[id]));
+        }
+      }
+      if (isObj(rl.cared)) for (const id of Object.keys(rl.cared)) if (SHORE_BY_ID[id] && rl.cared[id]) cared[id] = true;
+      s.shoreLog = { observed, cared };
+    }
+    s.tideReports = Array.isArray(raw.tideReports)
+      ? raw.tideReports.filter((r) => isObj(r) && typeof r.title === 'string' && Array.isArray(r.lines)).slice(-12)
+      : [];
+    s.oldEchoes = Array.isArray(raw.oldEchoes) ? raw.oldEchoes.filter((x) => typeof x === 'string').slice(0, 4) : [];
     return s;
   } catch {
     return null;

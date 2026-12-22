@@ -145,7 +145,7 @@ async function main() {
 
   // 标题 → 图志
   await clickSel('.title-nav [data-action="open-codex"]'); await waitFor('window.__QILAN__.modal === "codex"', 6000); await sleep(600);
-  check('标题可开《万卷图志》，5 个页签 / 8 章', (await q('document.querySelectorAll(".codex-tab").length === 5 && document.querySelectorAll(".codex-side .side-link").length === 8')));
+  check('标题可开《万卷图志》，6 个页签 / 8 章', (await q('document.querySelectorAll(".codex-tab").length === 6 && document.querySelectorAll(".codex-side .side-link").length === 8')));
   await shot('20-codex-title.png');
   await clickSel('[data-codex-chapter="island"]'); await sleep(400);
   check('图志可切章且只换正文', (await q('document.querySelector(".cch-titles h2")?.textContent.includes("七窗") && window.__QILAN__.modal === "codex"')));
@@ -173,7 +173,7 @@ async function main() {
   check('3D 世界未降级，WebGL 在运行', (await q('!window.__QILAN__.worldFailed && window.__QILAN__.worldInfo && !window.__QILAN__.worldInfo.fallback')));
   check('七窗图钉全部可见 & 底栏 7 个地点', (await q('document.querySelectorAll(".world-pin:not([hidden])").length === 7 && document.querySelectorAll(".location-dock .dock-loc").length === 7')));
   check('HUD 显示第 1 潮 · 涨潮', (await q('document.querySelector("#clock-phase").textContent.includes("第 1 日") && document.querySelector("#clock-phase").textContent.includes("晨潮") && document.querySelector("#clock-tide").textContent.includes("涨潮")')));
-  check('初始三股潮眼有一空槽 & 手边事 0/4', (await q('window.__QILAN__.state.slots.filter(Boolean).length === 2 && window.__QILAN__.state.stats.lessonsStarted === 0')));
+  check('初始三股潮眼有一空槽 & 案头便笺不显示分母', (await q('window.__QILAN__.state.slots.filter(Boolean).length === 2 && window.__QILAN__.state.stats.lessonsStarted === 0 && document.querySelector(".ss-guide-cap span")?.textContent === "案头便笺" && !document.querySelector(".ss-guide-cap small")?.textContent.includes("/")')));
   await shot('03-island-day.png');
   const t0 = await q('window.__QILAN__.state.phaseT'); await sleep(500); const t1 = await q('window.__QILAN__.state.phaseT');
   check('正常时潮钟在走', t1 > t0);
@@ -190,7 +190,7 @@ async function main() {
   check('选择卷种「星图数理」后，模态按钮启用', (await q('!document.querySelector("[data-action=\\"slot-mode\\"][data-slot=\\"2\\"][data-mode=\\"close\\"]").disabled')));
   await clickSel('[data-action="slot-mode"][data-slot="2"][data-mode="close"]'); await sleep(300);
   check('第三股潮眼 = 星图数理 · 细读', (await q('JSON.stringify(window.__QILAN__.state.slots[2]) === JSON.stringify({track:"stars",mode:"close"})')));
-  check('手边事 1/4（定下三股卷流）', (await q('document.querySelector(".ss-guide-cap small")?.textContent.includes("1 / 4")')));
+  check('定下三股卷流后，案头便笺换成下一件小事且不催分母', (await q('document.querySelector(".ss-guide-cap span")?.textContent === "案头便笺" && !document.querySelector(".ss-guide")?.textContent.includes("/ 4") && document.querySelector(".ss-guide p")?.textContent.includes("学徒")')));
   await shot('23-heart-filled.png');
   await clickSel('.panel-close'); await waitFor('window.__QILAN__.panel === null', 4000); await sleep(450);
   const t2 = await q('window.__QILAN__.state.phaseT'); await sleep(500); const t3 = await q('window.__QILAN__.state.phaseT');
@@ -253,6 +253,7 @@ async function main() {
   await clickSel('.dock-loc[data-location="garden"]');
   await waitFor('window.__QILAN__.panel === "garden"', 12000); await sleep(600); await shot('09-garden.png');
   check('浮根圃有 3 段口述史', (await q('document.querySelectorAll(".oral-card").length === 3')));
+  check('浮根圃新增潮间带下滩入口', (await q('!!document.querySelector(".shore-entry [data-action=\\"enter-shore\\"]") && document.querySelector(".shore-entry")?.textContent.includes("听风滩")')));
   await escape(); await waitFor('window.__QILAN__.panel === null', 3000);
 
   // ── E. 游页 / 夜校来信 / 案头 / 总览 / 小柜 ──────────────────────────────────
@@ -274,13 +275,13 @@ async function main() {
   check('选项后事件入账，潮钟恢复', (await q('window.__QILAN__.modal === null && window.__QILAN__.state.seenEvents.includes("night-school")')));
 
   await clickSel('#btn-desk'); await waitFor('window.__QILAN__.modal === "desk"', 4000); await sleep(400);
-  check('案头显示手边事与馆务手记', (await q('document.querySelectorAll(".guide-list li").length >= 4 && document.querySelectorAll(".note-row").length >= 2')));
+  check('案头显示案头便笺、回声、一页潮报与馆务手记', (await q('document.querySelectorAll(".guide-list li").length >= 4 && document.querySelectorAll(".note-row").length >= 2 && document.querySelectorAll(".tide-report-slip").length >= 1 && document.querySelectorAll(".desk-echo-card").length >= 1 && document.querySelector(".desk-guide")?.textContent.includes("案头便笺")')));
   await shot('25-desk.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('.hud-actions [data-action="open-overview"]'); await waitFor('window.__QILAN__.modal === "overview"', 4000); await sleep(400);
   check('馆势总览 3 条心弦 + 2 栏', (await q('document.querySelectorAll(".ov-pulse").length === 3 && document.querySelectorAll(".ov-card").length >= 4')));
   await shot('26-overview.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('.hud-actions [data-action="open-menu"]'); await waitFor('window.__QILAN__.modal === "menu"', 4000); await sleep(400);
-  check('小柜含暂停潮钟与回标题/重开', (await q('document.querySelectorAll(".menu-item").length >= 5 && document.querySelectorAll(".menu-grid [data-action=\\"toggle-pause\\"]").length === 1')));
+  check('小柜含轻潮开关、暂停潮钟与回标题/重开', (await q('document.querySelectorAll(".menu-item").length >= 6 && document.querySelectorAll(".menu-grid [data-action=\\"toggle-pause\\"]").length === 1 && !!document.querySelector(".menu-grid [data-action=\\"toggle-light\\"]")')));
   await shot('27-menu.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
 
   // 声景手势开关（headless 允许自动播放）
@@ -316,13 +317,75 @@ async function main() {
   await shot('14-ending.png');
   await ev(`(() => { const el = document.querySelector("#ending-screen"); el.scrollTop = el.scrollHeight * 0.52; })()`); await sleep(500); await shot('29-ending-mid.png');
   await ev(`(() => { const el = document.querySelector("#ending-screen"); el.scrollTop = el.scrollHeight; })()`); await sleep(500); await shot('30-ending-bottom.png');
-  await clickSel('#ending-screen [data-action="open-endings"]'); await waitFor('window.__QILAN__.modal === "endings"', 4000); await sleep(400);
+
+  // v1.1：年轮与回声 · 给下一季的信 · 归返笺
+  check('结局页新增年轮、给下一季的信、归返笺', (await q('!!document.querySelector(".ending-chronicle") && document.querySelectorAll(".ec-ring-lines li").length >= 1 && !!document.querySelector("#letter-input") && !!document.querySelector("[data-action=\\"open-return-notes\\"]")')));
+  await ev(`(() => { const el = document.querySelector('#letter-input'); el.value = '下一季也要记得抬头看天；把没读完的那一页读完。'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await clickSel('[data-action="save-letter"]'); await sleep(600);
+  check('给下一季的信写进年轮，并存在本机 meta.chronicle', (await q('window.__QILAN__.meta.chronicle.length === 1 && window.__QILAN__.meta.chronicle[0].letter.text === "下一季也要记得抬头看天；把没读完的那一页读完。"')));
+  await shot('37-ending-yearring.png');
+  await clickSel('[data-action="open-return-notes"]'); await waitFor('window.__QILAN__.modal === "return-notes"', 4000); await sleep(400);
+  check('归返笺 6 选 3：不打卡、不追踪、可先不带', (await q('document.querySelectorAll(".rn-card").length === 3 && document.body.textContent.includes("不必回来汇报") && !!document.querySelector(".return-notes-sheet [data-action=\\"close-modal\\"]")')));
+  await shot('38-return-notes.png');
+  await clickSel('.rn-card'); await sleep(600);
+  check('选一张归返笺 → 写入 meta.returnNotes 与年轮', (await q('window.__QILAN__.meta.returnNotes.length === 1 && window.__QILAN__.meta.returnNotes[0].text.includes("抬头看一次天") && window.__QILAN__.meta.chronicle[0].returnNote?.text === window.__QILAN__.meta.returnNotes[0].text')));
+  await ev(`(() => { const el = document.querySelector('#return-back-input'); el.value = '今天抬头看见一片很淡的云。'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await clickSel('[data-action="save-return-back"]'); await sleep(600);
+  check('归返簿可留一句话（可选、不验证、不排行）', (await q('window.__QILAN__.meta.returnNotes[0].note === "今天抬头看见一片很淡的云。" && window.__QILAN__.meta.chronicle[0].returnNote.note === "今天抬头看见一片很淡的云。"')));
+  await scrollInto('.ending-chronicle'); await sleep(400); await shot('39-ending-chronicle.png');
+  await clickSel('#ending-screen [data-action="open-endings"]'); await waitFor('window.__QILAN__.modal === "endings"', 4000); await sleep(500);
   check('馆运簿已有 1/8 解锁', (await q('document.querySelectorAll(".gallery-card.is-unlocked").length === 1 && document.querySelectorAll(".gallery-card").length === 8')));
-  await shot('31-ending-gallery-after.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
+  check('馆运簿出现年轮与回声：1 圈年轮 + 信 + 归返笺', (await q('document.querySelectorAll(".gallery-chronical .gallery-ring").length === 1 && document.querySelector(".gr-letter")?.textContent.includes("下一季也要记得抬头看天") && document.querySelector(".gr-return")?.textContent.includes("很淡的云")')));
+  await shot('31-ending-gallery-after.png'); await scrollInto('.gallery-chronical'); await sleep(400); await clickSel('.gallery-ring summary'); await sleep(450); await shot('48-gallery-chronicle.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await ev(`(() => { const el = document.querySelector("#ending-screen"); el.scrollTop = el.scrollHeight; })()`); await sleep(300);
   await clickSel('#ending-screen [data-action="continue-after-ending"]'); await waitFor('window.__QILAN__.screen === "game" && window.__QILAN__.modal === null', 8000); await sleep(700);
   check('结局后「继续长潮」回到馆中（长潮第 13 潮）', (await q('window.__QILAN__.state.ended === false && window.__QILAN__.state.phase === 13 && window.__QILAN__.screen === "game"')));
   await shot('32-long-tide.png');
+
+  // ── F2. v1.1 轻潮模式 / 一页潮报 ───────────────────────────────────────────
+  console.log('\nF2. 轻潮模式 · 一页潮报');
+  await clickSel('#btn-light'); await sleep(3400);
+  check('轻潮模式：HUD 资源收起、岛况一行可见、按钮变「看数字」', (await q('window.__QILAN__.lightTide === true && document.body.classList.contains("light-tide") && getComputedStyle(document.querySelector("#hud-resources")).display === "none" && getComputedStyle(document.querySelector("#light-tide-line")).display !== "none" && document.querySelector("#light-tide-text")?.textContent.length > 6 && document.querySelector("#hud-light-label")?.textContent === "看数字"')));
+  await shot('40-light-tide.png');
+  await clickSel('#btn-desk'); await waitFor('window.__QILAN__.modal === "desk"', 4000); await sleep(500);
+  check('案头存有一页潮报（来自真实潮汐差值）', (await q('document.querySelectorAll(".tide-report-slip").length >= 1 && document.querySelector(".tide-report-slip")?.textContent.includes("潮报")')));
+  await shot('41-tide-report.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
+  await clickSel('#btn-light'); await sleep(500);
+  check('看数字：退出轻潮，HUD 资源回来', (await q('window.__QILAN__.lightTide === false && !document.body.classList.contains("light-tide") && getComputedStyle(document.querySelector("#hud-resources")).display !== "none" && document.querySelector("#hud-light-label")?.textContent === "轻潮"')));
+
+  // ── F3. v1.1 潮间带 · 听风滩 · 年轮回声 ─────────────────────────────────────
+  console.log('\nF3. 潮间带 · 听风滩（低潮 / 观察 / 照护 / 涨潮退场 / 图志滩上）');
+  await ev('window.__QILAN__.setPhase(11, 0.2)'); await sleep(300);
+  await ev('window.__QILAN__.openPanel("garden")'); await waitFor('window.__QILAN__.panel === "garden"', 4000); await sleep(500);
+  check('高潮时下滩入口关闭，只留一句潮水未退', (await q('document.querySelector("[data-action=\\"enter-shore\\"]")?.disabled === true && document.querySelector(".shore-entry")?.textContent.includes("潮水未退")')));
+  await clickSel('.panel-close'); await waitFor('window.__QILAN__.panel === null', 3000);
+  await ev('window.__QILAN__.setPhase(12, 0.2)'); await sleep(250);
+  await ev('window.__QILAN__.openPanel("garden")'); await waitFor('window.__QILAN__.panel === "garden"', 4000); await sleep(450);
+  check('低潮时下滩入口可用', (await q('document.querySelector("[data-action=\\"enter-shore\\"]")?.disabled === false && document.querySelector(".shore-entry")?.textContent.includes("潮水正退")')));
+  await clickSel('[data-action="enter-shore"]'); await waitFor('window.__QILAN__.shoreOpen === true', 5000); await sleep(700);
+  check('进入潮间带：全屏纸面潮滩、4 位/件（夜潮）可看、无横向溢出', (await q('!!document.querySelector("#shore-screen") && !document.querySelector("#shore-screen").hidden && document.querySelectorAll(".shore-spot").length === 4 && document.documentElement.scrollWidth <= innerWidth + 1')));
+  await shot('42-shore.png');
+  const insight0 = await q('window.__QILAN__.state.insight');
+  await clickSel('[data-action="shore-observe"]'); await sleep(550);
+  const insight1 = await q('window.__QILAN__.state.insight');
+  check('看一会儿「白扣」：记下 1 页手记，+1 烛思（只此一次；潮钟照走，读数允许微小漂移）', (await q('window.__QILAN__.state.shoreLog.observed.barnacle === 1 && window.__QILAN__.meta.shore.notes.includes("barnacle-1") && document.querySelectorAll(".shore-note").length === 1')) && insight1 - insight0 >= 0.6 && insight1 - insight0 <= 2.0, `insight ${insight0} → ${insight1}`);
+  await clickSel('[data-action="shore-observe"]'); await sleep(550);
+  const insight2 = await q('window.__QILAN__.state.insight');
+  check('再看一会儿：第二页手记，不重复给烛思', (await q('window.__QILAN__.state.shoreLog.observed.barnacle === 2 && window.__QILAN__.meta.shore.notes.includes("barnacle-2") && document.querySelectorAll(".shore-note").length === 2')) && insight2 - insight1 < 0.5, `insight ${insight1} → ${insight2}`);
+  await clickSel('[data-action="shore-item"][data-shore="ray"]'); await sleep(500);
+  await clickSel('[data-action="shore-observe"]'); await sleep(550);
+  check('夜潮的「小页」可观察，并出现轻轻照护的按钮', (await q('window.__QILAN__.state.shoreLog.observed.ray === 1 && !!document.querySelector("[data-action=\\"shore-care\\"]")')));
+  await clickSel('[data-action="shore-care"]'); await sleep(550);
+  check('照护不记在账上：只留下 cared 与手记回音', (await q('window.__QILAN__.state.shoreLog.cared.ray === true && !!document.querySelector(".shore-care")')));
+  await shot('43-shore-observed.png');
+  await ev('window.__QILAN__.setPhase(12, 0.985)'); await sleep(2600);
+  check('潮水涨起时自动回到岸上（不能赖在滩上）', (await q('window.__QILAN__.shoreOpen === false && document.querySelector("#shore-screen").hidden === true && window.__QILAN__.state.phase >= 13')));
+  if ((await q('window.__QILAN__.modal')) === 'event') { await escape(); await sleep(300); }
+  await ev('window.__QILAN__.setPhase(13, 0.15)'); await sleep(300);
+  await clickSel('.hud-actions [data-action="open-codex"]'); await waitFor('window.__QILAN__.modal === "codex"', 5000); await sleep(500);
+  await clickSel('[data-codex-tab="shore"]'); await sleep(500);
+  check('图志「滩上」：3 页手记已开，2 位邻居解锁，其余留白（无完成度分母）', (await q('document.querySelectorAll(".shore-codex-item.is-open").length === 2 && document.querySelectorAll(".shore-codex-item.is-locked").length === 5 && document.querySelector(".shore-codex-head .cv-count b")?.textContent === "3" && !document.querySelector(".shore-codex-head .cv-count")?.textContent.includes("/")')));
+  await shot('44-codex-shore.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
 
   // ── G. 存档 / 离线归馆 ──────────────────────────────────────────────────────
   console.log('\nG. 刷新续玩 · 离线潮息 · 移动端');
@@ -353,15 +416,45 @@ async function main() {
   check('移动端游戏无横向溢出；HUD 资源含文字标签', (await q('document.documentElement.scrollWidth <= 391 && document.querySelectorAll(".res-pill .res-text small").length === 4 && getComputedStyle(document.querySelector(".res-text small")).display !== "none"')));
   check('移动端底栏 7 窗仍可点，图钉隐藏', (await q('document.querySelectorAll(".dock-loc").length === 7 && getComputedStyle(document.querySelector(".pins-layer")).display === "none"')));
   await shot('16-mobile-game.png');
+  await ev('window.__QILAN__.setPhase(12, 0.2)'); await sleep(250);
+  await ev('window.__QILAN__.openPanel("garden")'); await waitFor('window.__QILAN__.panel === "garden"', 5000); await sleep(500);
+  await clickSel('[data-action="enter-shore"]'); await waitFor('window.__QILAN__.shoreOpen === true', 5000); await sleep(700);
+  check('移动端潮间带无横向溢出、卡片可读（夜潮 4 项）', (await q('window.__QILAN__.shoreOpen === true && document.documentElement.scrollWidth <= 391 && document.querySelectorAll(".shore-spot").length === 4 && !!document.querySelector(".shore-card")')));
+  await shot('45-mobile-shore.png');
+  await clickSel('[data-action="shore-back"]'); await sleep(500);
+  await ev('window.__QILAN__.setPhase(13, 0.2)'); await sleep(350);
   await clickSel('.dock-loc[data-location="heart"]'); await waitFor('window.__QILAN__.panel === "heart"', 12000); await sleep(800);
   check('移动端面板为底部抽屉且不溢出', (await q('document.documentElement.scrollWidth <= 391 && document.querySelector(".side-panel").getBoundingClientRect().width > 360')));
   await shot('17-mobile-panel.png'); await clickSel('.panel-close'); await sleep(300);
   await clickSel('.hud-actions [data-action="open-codex"]'); await waitFor('window.__QILAN__.modal === "codex"', 5000); await sleep(700);
-  check('移动端图志可开，横向页签可见', (await q('document.querySelectorAll(".codex-tab").length === 5 && document.documentElement.scrollWidth <= 391')));
+  check('移动端图志可开，横向页签可见（6 个）', (await q('document.querySelectorAll(".codex-tab").length === 6 && document.documentElement.scrollWidth <= 391')));
   await shot('18-mobile-codex.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('.hud-actions [data-action="open-menu"]'); await waitFor('window.__QILAN__.modal === "menu"', 4000); await sleep(400);
   check('移动端小柜无溢出', (await q('document.documentElement.scrollWidth <= 391')));
   await shot('33-mobile-menu.png'); await escape(); await sleep(300);
+
+  // ── G2. 跨季：上一季的信 · 旧物回声 · 永久的潮间手记 ─────────────────────────
+  console.log('\nG2. 跨季年轮：上一季的信 · 旧物回声 · 永久的潮间手记');
+  await send('Emulation.setDeviceMetricsOverride', { width: SHOT_W, height: SHOT_H, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await sleep(700);
+  await clickSel('.hud-actions [data-action="open-menu"]'); await waitFor('window.__QILAN__.modal === "menu"', 5000); await sleep(350);
+  await clickSel('.menu-danger [data-action="new-game"]'); await waitFor('window.__QILAN__.modal === "confirm-new"', 5000); await sleep(350);
+  await clickSel('[data-action="confirm-new"]');
+  await waitFor('window.__QILAN__.modal === "old-letter"', 12000, 'old letter'); await sleep(600);
+  check('新一季开头：上一季的信被带到了案头', (await q('document.body.textContent.includes("下一季也要记得抬头看天") && document.body.textContent.includes("上一季的信")')));
+  await shot('46-old-letter.png');
+  await clickSel('.modal-card [data-action="close-modal"]'); await sleep(600);
+  await waitFor('window.__QILAN__.modal === null', 4000);
+  check('新一季的旧物回声来自上一季结局/旗标，新一季潮报归零', (await q('window.__QILAN__.state.oldEchoes.length >= 1 && window.__QILAN__.state.tideReports.length === 0 && window.__QILAN__.state.phase === 1')));
+  await clickSel('#btn-desk'); await waitFor('window.__QILAN__.modal === "desk"', 5000); await sleep(500);
+  check('案头回声：上一季的信 + 旧物回声', (await q('!!document.querySelector(".desk-echo-card.is-letter") && !!document.querySelector(".desk-echo-card.is-old") && document.querySelector(".desk-echo-card.is-letter")?.textContent.includes("下一季也要记得抬头看天")')));
+  await shot('47-new-season-echoes.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
+  check('跨季保留：潮间带手记 3 页 + 年轮 1 圈', (await q('Array.isArray(window.__QILAN__.meta.shore.notes) && window.__QILAN__.meta.shore.notes.length >= 3 && window.__QILAN__.meta.chronicle.length === 1')));
+  await clickSel('.hud-actions [data-action="open-codex"]'); await waitFor('window.__QILAN__.modal === "codex"', 5000); await sleep(500);
+  await clickSel('[data-codex-tab="shore"]'); await sleep(450);
+  check('新一季图志仍保留上一季的潮间带手记', (await q('document.querySelectorAll(".shore-codex-item.is-open").length === 2 && document.querySelector(".shore-codex-head .cv-count b")?.textContent === "3"')));
+  await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
 
   // ── H. 收尾 ────────────────────────────────────────────────────────────────
   console.log('\nH. 控制台与稳定性');
@@ -369,6 +462,7 @@ async function main() {
   console.log(`  · console warning ${consoleWarns.length} 条`);
   const meta = await q('window.__QILAN__.meta');
   check('馆运簿跨周目保留（≥1 馆运）', Array.isArray(meta.endings) && meta.endings.length >= 1);
+  check('v1.1 跨周目数据已落盘：年轮 / 手记 / 归返笺 / 馆运', Array.isArray(meta.chronicle) && meta.chronicle.length >= 1 && Array.isArray(meta.shore?.notes) && meta.shore.notes.length >= 3 && Array.isArray(meta.returnNotes) && meta.returnNotes.length >= 1);
   await send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {});
   const report = { ranAt: new Date().toISOString(), viewport: { desktop: [SHOT_W, SHOT_H], mobile: [MOBILE_W, MOBILE_H] }, platform: process.platform, chrome: 'headless', node: process.version, checks, failed, consoleErrors, consoleWarns, screenshots: results.map((r) => r.screenshot) };
   writeFileSync(resolve(ROOT, 'docs', 'qa-results.json'), JSON.stringify(report, null, 2));

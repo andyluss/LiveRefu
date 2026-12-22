@@ -16,8 +16,10 @@
 | ![图志](screenshots/12-codex.png) | ![结局](screenshots/14-ending.png) |
 | 留馆 | 手机 · 标题 |
 | ![留馆](screenshots/13-idle.png) | ![手机标题](screenshots/15-mobile-title.png) |
+| 潮间带 · 听风滩 | 年轮与回声 |
+| ![潮间带](screenshots/42-shore.png) | ![年轮](screenshots/39-ending-chronicle.png) |
 
-> 更多截图（36 张）在 [`screenshots/`](screenshots/)，从标题、到馆帖、七窗、信笺、图志、结局、归馆笺到移动端全套都有。
+> 更多截图（48 张）在 [`screenshots/`](screenshots/)，从标题、到馆帖、七窗、信笺、图志、结局、年轮、潮间带、归馆笺到移动端全套都有。
 
 ---
 
@@ -33,7 +35,7 @@ cd lab/worlds/qilan
 
 - 指定端口：`./run.sh 9000` 或 `node serve.mjs 9000`。
 - 首次打开会有约 1 秒的启动幕；点击 **「接住听卷铜环」** → 读到馆帖 → 进入浮岛。
-- 存档在浏览器 `localStorage`（单槽）：`qilan-page-tide-save-v1`；馆运簿与「已看过到馆帖」跨周目保留。想重新开始可在 HUD「菜单 / 小柜」→「重新开始本季」（会先确认）。
+- 存档在浏览器 `localStorage`（单槽）：`qilan-page-tide-save-v1`；馆运簿、年轮与信、归返簿、潮间手记与「已看过到馆帖」跨周目保留。想重新开始可在 HUD「菜单 / 小柜」→「重新开始本季」（会先确认）。
 - 标题页 / HUD 右上角「声景」可开环境音（需要一次点击，浏览器才允许出声）。
 
 ### 操作
@@ -47,7 +49,9 @@ cd lab/worlds/qilan
 | `Esc` | 关弹层 → 关面板 → 退留馆 → 开小柜（只关最上层） |
 | 点顶部潮钟 | 手动暂歇潮钟（再点恢复）；开面板/弹层也会自动暂停 |
 | 「留馆」 | 收起界面，环岛看潮；潮钟照常走；出现归馆笺或未读事件时不打扰，点提示回案前 |
-| 其它 | 顶部「案头」看手边事与馆务手记；「图志」读《万卷图志》；「馆势」看总览；「菜单」暂歇/回标题/重开 |
+| 轻潮 / 看数字 | HUD 里的「轻潮」收起资源与馆势，只留一行「岛况」；再点「看数字」回标准。小柜里也有开关 |
+| 潮间带 · 听风滩 | 午潮 / 夜潮的低潮时，到浮根圃打开「下滩」入口；只看不取，潮水涨起会自动回岸 |
+| 其它 | 顶部「案头」看案头便笺、回声、一页潮报与馆务手记；「图志」读《万卷图志》；「馆势」看总览；「菜单」暂歇/回标题/重开 |
 
 ---
 
@@ -67,7 +71,16 @@ cd lab/worlds/qilan
 | **浮根圃** | 3 段岛上口述史、6 张可拾起的游页；苔婆、阿栎与慢慢长的根。 |
 | **望潮台** | 十二潮之后，在这里举灯主持望潮夜；把这一季的账、人和书念给潮水听，落定 8 个馆运之一。 |
 
-岛南的**听潮埠**是出生点，阿锅的「一勺潮」夜宵摊与去往外岛的船在这里；**万卷图志**（八章 40 条 + 人物志 11 人 + 卷灵 + 年表 + 口述 + 词条搜索）随时可在标题或游戏内翻开——一开始全部可读，不锁内容。
+岛南的**听潮埠**是出生点，阿锅的「一勺潮」夜宵摊与去往外岛的船在这里；**万卷图志**（八章 40 条 + 人物志 11 人 + 卷灵 + 年表 + 口述 + 词条搜索 + 滩上 12 页手记）随时可在标题或游戏内翻开——一开始全部可读，不锁内容。
+
+### v1.1 新自然主义 · 潮间带计划
+
+以 [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) 为理论依据、[`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) 为提案的第一轮改进：
+
+- **潮间带 · 听风滩**：午潮 / 夜潮的低潮时，从浮根圃石阶下滩。5 位非人邻居（小钳、白扣、红碗、灰弦、小页）与 2 件潮水送来的东西；**不捕捉、不投喂、不采集**，只看、等、轻轻帮一下。每季第一眼看邻居各得 1 烛思（上限 5）；共 12 页《潮间手记》进《万卷图志》「滩上」页签并跨季保留。潮水涨起时自动回岸。
+- **年轮与回声**：望潮夜后，把这一季真实发生的事刻成「年轮卡」；可以给下一季留一封最多 120 字的信（仅本机）；下一季开头，这封信与 1–2 条「旧物回声」会回到案头与「回声」区。馆运簿新增「年轮与回声」。
+- **轻潮模式 + 一页潮报**：HUD 一键收起资源与馆势，换成一行「岛况」；点「看数字」随时回来。每潮结束生成三行潮报（案头 →「一页潮报」）；「手边事 0/4」改为不显示分母的「案头便笺」。
+- **归返笺**：结局页可带走一张 6 选 1 的现实小纸条；不打卡、不追踪、不推送；可留一句在本机归返簿。
 
 ### 三位学徒
 
@@ -101,7 +114,8 @@ cd lab/worlds/qilan
 - **财务压力**：初始账净 **−14 贝 / 潮**；第 7 潮起灯油每潮再 +8。可以靠共筹、代工、工造录卷流、入藏流通版、瞬答检窗、调配用度与共阅方案来撑；现金见底会触发债务提醒，借款 4 潮后自动扣 140，违约直接进入「灯熄」结局。
 - **17 封潮笺**（12 封定相 + 条件支线 + 3 封出师答辩），每封三个选项；选择带即时数值 + 长期旗标，改变后续来信与结局。
 - **离线潮息**：离开页面 / 切后台时**潮钟不走、事件不触发、课业不完成**；回来按当前三股卷流折算「潮息」，只收活页 / 烛思 / 阅众，**封顶 8 潮等量、折率 0.6**（约离馆 20 分钟攒满）；≥45 秒才弹《归馆笺》。留馆时页面开着潮钟照常走。
-- **馆运簿**：8 种结局收满后解锁全部卡片；跨周目保留。**《万卷图志》** 8 章 40 条 + 11 位人物 + 3 段口述 + 年表 + 41 词条 + 星体数据，从标题页与游戏内均可读。
+- **馆运簿**：8 种结局收满后解锁全部卡片；跨周目保留；并记录年轮、给下一季的信、归返笺与旧物回声。**《万卷图志》** 8 章 40 条 + 11 位人物 + 3 段口述 + 年表 + 41 词条 + 星体数据 + 滩上 12 页手记，从标题页与游戏内均可读。
+- **轻潮 / 一页潮报 / 年轮**：轻潮收起 HUD 与馆势；每潮一张真实差分潮报；季末年轮 + 信 + 旧物回声；归返笺可带走一张现实小纸条。详见上方「v1.1 新自然主义 · 潮间带计划」。
 - **无外链、无 CDN、无远端字体 / 图片 / 模型**：星球、浮岛、建筑、角色、页鲼、气泡、光点、图标全部程序化生成；声景为 WebAudio 实时合成。
 
 ---
@@ -115,16 +129,16 @@ index.html              标题 / 游戏 / 留馆 / 结局 / 弹层 / 启动幕 �
 src/
   main.js               状态机：标题→游戏→结局→标题；存档/读档；潮钟；离线；声景；事件委托；焦点管理
   styles.css            全部视觉：太阳朋克 × Frutiger Aero；响应式；动画降级
-  content/              世界常量 world.js · 事件 events.js · 学徒 apprentices.js · 卷 volumes.js · 结局 endings.js · 图志 codex.js
-  sim/                  engine.js 纯函数引擎 · selectors.js 速率/账本/提醒 · ending.js 馆运判定 · offline.js 潮息
+  content/              世界常量 world.js · 事件 events.js · 学徒 apprentices.js · 卷 volumes.js · 结局 endings.js · 图志 codex.js · 潮间带 shore.js
+  sim/                  engine.js 纯函数引擎 · selectors.js 速率/账本/提醒 · ending.js 馆运判定 · offline.js 潮息 · chronicle.js 潮报/年轮/回声/归返笺
   three/                worldArt.js 程序化浮岛 · worldStage.js 相机/寻路/输入/图钉投影 · avatar.js 听风裔 · titleScene.js 独立标题场景
-  ui/                   views.js HTML 模板 · codex.js 《万卷图志》 · icons.js 手写 SVG 图标
+  ui/                   views.js HTML 模板 · codex.js 《万卷图志》 · shore.js 潮间带纸面潮滩与手记 · icons.js 手写 SVG 图标
   audio/soundscape.js   WebAudio 环境声
 scripts/                playtest.mjs · qa.mjs · check-content.mjs · shot.mjs
-tests/                  content.test.mjs · sim.test.mjs · playtest.test.mjs（19 项）
-docs/                   world-bible · canon-brief · design-notes · balance-notes · qa-report · qa-results.json · build-contract（历史契约）
+tests/                  content.test.mjs · sim.test.mjs · playtest.test.mjs · chronicle.test.mjs（26 项）
+docs/                   world-bible · canon-brief · design-notes · balance-notes · qa-report · qa-results.json · build-contract（历史契约） · theory/ · proposals/
 vendor/three.module.js  Three.js r187
-screenshots/            QA 生成 36 张最终截图（主流程 34 + WebGL 回退 2）
+screenshots/            QA 生成 48 张最终截图（主流程 46 + WebGL 回退 2）
 ```
 
 - **纯模拟核心**：所有动作返回新 state；`hydrateRun` 做存档清洗；时间由调用方给，单测可完整快进一季。
@@ -141,15 +155,15 @@ screenshots/            QA 生成 36 张最终截图（主流程 34 + WebGL 回�
 ## 测试与验收
 
 ```bash
-npm test            # 19 项：内容结构 / 模拟规则 / 8 馆运通关
+npm test            # 26 项：内容结构 / 模拟规则 / 8 馆运通关 / 潮间带与年轮回声
 npm run playtest    # 8 条确定性策略 → 8 个不同结局（实测 8/8）
-npm run qa          # 自起服务器 + 无头 Chrome 全流程 70 项断言 + 34 张截图 + 0 console error
+npm run qa          # 自起服务器 + 无头 Chrome 全流程 96 项断言 + 46 张截图 + 0 console error
 npm run qa:fallback # 禁用 WebGL 的回退链路 6 项断言 + 2 张截图 + 0 console error
 npm run check       # 内容 / 交付 / 文档自检
 npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 1440 --height 900
 ```
 
-**最近一次验收（2026-12-20）**：`npm test` 19/19 通过；`npm run playtest` 8/8；`npm run qa` **70/70** 通过、34 张截图；`npm run qa:fallback` **6/6** 通过、2 张截图；合计 **36 张截图、0 console error**。证据在 [`docs/qa-results.json`](docs/qa-results.json)、[`docs/qa-fallback-results.json`](docs/qa-fallback-results.json) 与 [`docs/qa-report.md`](docs/qa-report.md)。细节与残余风险（Safari/Firefox、真机触屏、低端 GPU 帧率等）见该报告。
+**最近一次验收（2026-12-22）**：`npm test` 26/26 通过；`npm run playtest` 8/8；`npm run qa` **96/96** 通过、46 张截图；`npm run qa:fallback` **6/6** 通过、2 张截图；合计 **48 张截图、0 console error**。证据在 [`docs/qa-results.json`](docs/qa-results.json)、[`docs/qa-fallback-results.json`](docs/qa-fallback-results.json) 与 [`docs/qa-report.md`](docs/qa-report.md)。细节与残余风险（Safari/Firefox、真机触屏、低端 GPU 帧率等）见该报告。
 
 > 环境：macOS + Node v24.22.1 + Chrome 159 Headless（SwiftShader 软件 WebGL）。`scripts/qa.mjs` 会自己启动静态服务器（默认 8846）与 Chrome，不需要显示器；可用 `QILAN_QA_PORT` / `CHROME` 覆盖。
 
@@ -163,12 +177,12 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/canon-brief.md`](docs/canon-brief.md) | 给内容作者与美术的速查简报 |
 | [`docs/design-notes.md`](docs/design-notes.md) | 设计命题、视觉 / UX / 3D / 架构决策、踩坑与已知边界 |
 | [`docs/balance-notes.md`](docs/balance-notes.md) | **最终数值**：公式、初始状态、行动、学徒、潮息、8 馆运阈值与 8 条通关证据 |
-| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：70 项 QA、19 项单测、缺陷修复表、残余风险 |
+| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：v1.1 的 96 项 QA、26 项单测、v1.0.2 基线、缺陷修复表、残余风险 |
 | [`docs/qa-results.json`](docs/qa-results.json) | 最近一次 QA 的机器可读结果（逐条断言 + 截图清单） |
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
 | [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |
-| [`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) | **《栖澜》新自然主义改进提案 · 潮间带计划**（v0.1，待评审）：潮间带听风滩、年轮与回声、轻潮与一页潮报、归返笺、下一步路线与决策清单 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.0.4） |
+| [`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) | **《栖澜》新自然主义改进提案 · 潮间带计划**（v1.1 已落地）：潮间带听风滩、年轮与回声、轻潮与一页潮报、归返笺；v1.2 候选待定 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.1.0） |
 
 ---
 
@@ -176,7 +190,8 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 
 - 只在 macOS Chrome 无头环境中完成自动化验收；Safari / Firefox / 真机触屏 / 真实听感 / 低端 GPU 帧率未自动覆盖（详见 `docs/qa-report.md` §5）。WebGL 被禁用时的标题与世界回退由 `npm run qa:fallback` 覆盖（进入游戏、七窗侧栏可用；未跑完整一季）。
 - 世界没有物理碰撞与建筑内部；点地寻路是网格 A* + 圆形避让。
-- 单存档槽；新季覆盖旧季，仅馆运簿、已见结局与到馆帖标记跨周目保留。
+- 单存档槽；新季覆盖本季存档，馆运簿、已见结局、年轮与信、归返簿、潮间手记与到馆帖标记跨周目保留；年轮 / 旧信仅存在本机 `localStorage`，不上传。
+- v1.1 的潮间带是「纸面潮间带」全屏场景（非 3D 滩地，3D 留待后续）；轻潮收起 HUD 与馆势，打开具体潮窗仍显示完整细目（点「看数字」回标准模式）。v1.2 提案里的潮心树四季、收灯与余潮、机器年轮、代谢一页尚未实现。
 - 字体使用系统宋体 / 黑体 / 圆体回退；跨平台字形略有差异。
 - 全部美术与声音为程序化 / 合成，无外部素材；Three.js r187 已随仓库 vendored（MIT License）。
 

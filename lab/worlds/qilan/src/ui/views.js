@@ -19,6 +19,11 @@ import {
 } from '../sim/selectors.js';
 import { canStartLesson } from '../sim/engine.js';
 import { ENDING_CRITERIA } from '../sim/ending.js';
+import { shoreEntryHTML } from './shore.js';
+import {
+  chronicalOf, findChronicle, getPrevChronicle, returnNoteChoices, RETURN_NOTE_BY_ID,
+  findReturnNote, buildLiveEchoes, buildYearRingLines, chronicleStats,
+} from '../sim/chronicle.js';
 
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -90,8 +95,8 @@ export function sideStatusHTML(state) {
       </div>
       ${warns.length ? `<div class="ss-warn">${warns.slice(0, 2).map((w) => `<p class="warn-${w.tone}">${icon(w.tone === 'info' ? 'info' : 'warn', 14)}<span>${esc(w.text)}</span></p>`).join('')}</div>` : `<p class="ss-calm">${icon('leaf', 14)} 潮面平稳，灯芯正好。</p>`}
       <div class="ss-guide">
-        <div class="ss-guide-cap"><span>手边事</span><small>${guide.filter((g) => g.done).length} / ${guide.length}</small></div>
-        ${next ? `<p>${icon(GUIDE_ICONS[next.id] || 'spark', 15)} <span>${esc(next.label)}</span></p>` : `<p>${icon('check', 15)} <span>馆笺四事已毕，接下来随潮而行。</span></p>`}
+        <div class="ss-guide-cap"><span>案头便笺</span><small>想做就做，不急</small></div>
+        ${next ? `<p>${icon(GUIDE_ICONS[next.id] || 'spark', 15)} <span>${esc(next.label)}</span></p>` : `<p>${icon('check', 15)} <span>便笺上的事都做过了，喝茶去。</span></p>`}
       </div>
       <div class="ss-keys"><span><kbd>WASD</kbd> 走</span><span><kbd>E</kbd> 进窗</span><span><kbd>拖</kbd> 环视</span><span><kbd>1–7</kbd> 七窗</span></div>
     </div>`;
@@ -374,6 +379,7 @@ function gardenPanel(state, worldFailed = false) {
     : `<div class="loose-row"><span class="loose-mark">${icon('pages', 14)}</span><div><b>${esc(p.title)}</b><small>风把它落在岛上某处，走近发光的纸页，按 E 或点提示拾起。</small></div></div>`).join('');
   return `
     <div class="ph-intro"><p>万卷岛最老的一片园子。纸蕨、育字苔、会发光的大根在这里慢慢长；岛民的口述、歌谣、菜谱与忌讳也在这里被收下。</p><span class="tide-badge">${icon('sprout', 14)} 游页 ${found.size} / ${LOOSE_PAGES.length}</span></div>
+    ${shoreEntryHTML(state)}
     <section class="panel-section">
       <div class="ps-head"><h3>听根 · 岛上的口述</h3><span>坐下来，把耳朵借给风</span></div>
       <div class="oral-list">${ORAL_HISTORIES.map((o, i) => `<details class="oral-card" ${i === 0 ? 'open' : ''}><summary><span class="oral-no">0${i + 1}</span><span><b>${esc(o.title)}</b><small>口述 · ${esc(o.teller || '岛民')}</small></span>${icon('chevronDown', 16)}</summary><div class="oral-body"><p>${esc(o.text)}</p></div></details>`).join('')}</div>
@@ -494,7 +500,7 @@ export function overviewHTML(state) {
         </ul>
       </section>
       <section class="ov-card ov-guide-card">
-        <h3>手边事</h3>
+        <h3>案头便笺</h3>
         <ul class="ov-guide">${guide.map((g) => `<li class="${g.done ? 'is-done' : ''}"><span>${g.done ? icon('check', 14) : icon(GUIDE_ICONS[g.id] || 'spark', 14)}</span><div><b>${esc(g.label)}</b><small>${esc(g.detail)}</small></div></li>`).join('')}</ul>
       </section>
       <section class="ov-card">
@@ -507,16 +513,34 @@ export function overviewHTML(state) {
 }
 
 // ── 案头 ────────────────────────────────────────────────────────────────────
-export function deskHTML(state) {
+export function deskHTML(state, meta = {}) {
   if (!state) return '';
   const guide = guideTasks(state);
   const notes = [...state.notes].slice(-30).reverse();
+  const prev = getPrevChronicle(meta, state);
+  const oldEchoes = Array.isArray(state.oldEchoes) ? state.oldEchoes : [];
+  const live = buildLiveEchoes(state);
+  const reports = [...(state.tideReports || [])].slice(-5).reverse();
+  const hasLetter = !!(prev && prev.letter && prev.letter.text);
+  const hasEchoes = hasLetter || oldEchoes.length || live.length;
   return `<div class="sheet desk-sheet">
     ${sheetHead('案头 · THE LISTENER’S DESK', '信、课记，与还没做完的小事', '潮钟在翻开案头时暂歇。', 'desk')}
     <section class="desk-guide">
-      <div class="ps-head"><h3>手边事</h3><span>${guide.filter((g) => g.done).length} / 4 · 不做完也没关系</span></div>
+      <div class="ps-head"><h3>案头便笺</h3><span>想做的几件小事 · 不做完也没关系</span></div>
       <ul class="guide-list">${guide.map((g) => `<li class="${g.done ? 'is-done' : ''}"><span class="guide-check">${g.done ? icon('check', 15) : icon(GUIDE_ICONS[g.id] || 'spark', 15)}</span><div><b>${esc(g.label)}</b><small>${esc(g.detail)}</small></div></li>`).join('')}</ul>
     </section>
+    ${hasEchoes ? `<section class="desk-echoes" aria-label="回声">
+      <div class="ps-head"><h3>回声</h3><span>上一季留下的，和这一季正在回响的</span></div>
+      <div class="desk-echo-grid">
+        ${hasLetter ? `<article class="desk-echo-card is-letter"><div class="dec-kicker">${icon('quill', 13)} 上一季的信${prev.endingTitle ? ` · ${esc(prev.endingTitle)}` : ''}</div><p>${esc(prev.letter.text)}</p></article>` : ''}
+        ${oldEchoes.map((t) => `<article class="desk-echo-card is-old"><div class="dec-kicker">${icon('spark', 13)} 旧物回声</div><p>${esc(t)}</p></article>`).join('')}
+        ${live.map((x) => `<article class="desk-echo-card"><div class="dec-kicker">${esc(x.kicker)}</div><b>${esc(x.title)}</b><p>${esc(x.text)}</p></article>`).join('')}
+      </div>
+    </section>` : `<section class="desk-echoes" aria-label="回声"><div class="ps-head"><h3>回声</h3><span>这一季还在写</span></div><p class="empty-note">等你做了选择、送了人，或去听风滩坐一会儿，回声会慢慢长出来。</p></section>`}
+    ${reports.length ? `<section class="desk-reports" aria-label="潮报">
+      <div class="ps-head"><h3>一页潮报</h3><span>每潮一张 · 最近 ${reports.length} 期</span></div>
+      <div class="tide-report-list">${reports.map((r) => `<article class="tide-report-slip"><div class="trs-head"><b>${esc(r.title || '一潮')}</b><small>${icon('sun', 12)} 潮报</small></div>${(r.lines || []).map((ln, i) => `<p class="${i === 2 ? 'trs-weather' : ''}">${esc(ln)}</p>`).join('')}</article>`).join('')}</div>
+    </section>` : ''}
     <section class="desk-notes">
       <div class="ps-head"><h3>馆务手记</h3><span>新的在上面 · 共 ${state.notes.length} 条</span></div>
       ${notes.length ? `<ol class="note-list">${notes.map((nt) => `<li class="note-row kind-${esc(nt.kind || 'system')}">
@@ -575,6 +599,8 @@ export function eventResultHTML(ev, opt, state) {
 // ── 馆运簿 ──────────────────────────────────────────────────────────────────
 export function endingsGalleryHTML(meta) {
   const unlocked = new Set(meta?.endings || []);
+  const chron = chronicalOf(meta).slice().reverse();
+  const cs = chronicleStats(meta);
   return `<div class="sheet endings-sheet">
     ${sheetHead('馆运簿 · THE BOOK OF TIDES', '每一季的灯，都会留下一岸', `${unlocked.size} / ${ENDINGS.length} 种馆运已抵达。同一种潮，可以落成很不一样的岸。`, 'moonStars')}
     <div class="ending-gallery">${ENDINGS.map((e) => {
@@ -589,6 +615,20 @@ export function endingsGalleryHTML(meta) {
         <div class="gc-foot">${on ? `${icon('check', 13)} 已收录` : `${icon('lock', 13)} 望潮夜可见分晓`}</div>
       </article>`;
     }).join('')}</div>
+    ${chron.length ? `<section class="gallery-chronical" aria-label="年轮与回声">
+      <div class="gcx-head"><h3>${icon('timeline', 17)} 年轮与回声</h3><span>${cs.seasons} 圈年轮 · ${cs.letters} 封留给下一季的信 · ${cs.returnNotes} 张归返笺</span></div>
+      <p class="gcx-lede">馆运是横向的：这一季长成哪一种季相。年轮是纵向的：这些季相加起来，是你和这座岛一起活过的年头。</p>
+      <div class="gallery-rings">
+        ${chron.map((e) => `<details class="gallery-ring">
+          <summary><span class="gr-no">第 ${e.ringIndex || '?'} 圈</span><b>${esc(e.endingTitle || '未落定的望潮夜')}</b><small>${e.letter?.text ? '有一封给下一季的信' : '没有留信'} · ${e.returnNote?.text ? '带走了一张归返笺' : '没有带走纸条'}</small>${icon('chevronDown', 16)}</summary>
+          <div class="gr-body">
+            <ul class="gr-lines">${(e.lines || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+            ${e.letter?.text ? `<blockquote class="gr-letter"><small>${icon('quill', 12)} 给下一季的信</small><p>${esc(e.letter.text)}</p></blockquote>` : ''}
+            ${e.returnNote?.text ? `<blockquote class="gr-return"><small>${icon('leaf', 12)} 归返笺</small><p>${esc(e.returnNote.text)}</p>${e.returnNote.note ? `<em>「${esc(e.returnNote.note)}」</em>` : ''}</blockquote>` : ''}
+          </div>
+        </details>`).join('')}
+      </div>
+    </section>` : ''}
     <div class="sheet-foot"><button class="btn btn-primary" type="button" data-action="close-modal">合上馆运簿</button></div>
   </div>`;
 }
@@ -602,6 +642,12 @@ export function endingHTML(def, state, meta) {
     return { info, a, text, label: a.graduated ? pathLabel(info.id, a) : '还没出师' };
   });
   const unlocked = new Set(meta?.endings || []);
+  const chron = findChronicle(meta, state.startedAt);
+  const ringNo = chron?.ringIndex || chronicalOf(meta).length || 1;
+  const ringLines = chron?.lines?.length ? chron.lines : buildYearRingLines(state);
+  const letterText = chron?.letter?.text || '';
+  const returnNote = findReturnNote(meta, state.startedAt);
+  const returnBack = returnNote?.note || '';
   return `<div class="ending-paper tone-${esc(def.tone || 'soft')}">
     <header class="ending-top">
       <div class="ending-brand"><span class="hud-seal" aria-hidden="true">栖</span><div><strong>栖澜 <i>·</i> 万卷潮</strong><small>QILAN — THE PAGE TIDE</small></div></div>
@@ -640,13 +686,36 @@ export function endingHTML(def, state, meta) {
           <div class="fate-path">${esc(label)}</div><p>${esc(text)}</p>
         </article>`).join('')}</div>
       </section>
+      <section class="ending-chronicle" aria-label="年轮与回声">
+        <div class="ec-block ec-ring">
+          <div class="ec-heading"><span class="ec-kicker">年轮 · THE RING THAT REMAINS</span><h2>第 ${ringNo} 圈年轮</h2><p>这一季不评分。只有被潮水记住的几件真事。</p></div>
+          <div class="ec-ring-paper">
+            <div class="ec-rings" aria-hidden="true"><span></span><span></span><span></span><b>${ringNo}</b></div>
+            <ul class="ec-ring-lines">${ringLines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <div class="ec-block ec-letter">
+          <div class="ec-heading"><span class="ec-kicker">给下一季的信 · A LETTER TO NEXT TIDE</span><h2>把一句话留给下一季</h2><p>下一季开头，这张旧信纸会出现在案头。可以读，也可以跳过——不读，不影响任何事。</p></div>
+          <textarea id="letter-input" class="ec-letter-input" rows="3" maxlength="120" aria-label="给下一季的信" placeholder="这一季我最后悔的是…… / 下一季的我，请记得……">${esc(letterText)}</textarea>
+          <div class="ec-letter-row"><small>最多 120 字 · 只存在这台设备上 · 下一季开头会读到</small><button class="btn btn-glass btn-small" type="button" data-action="save-letter">${letterText ? '改一改这封信' : '把这句话夹进年轮'}</button></div>
+        </div>
+        <div class="ec-block ec-return">
+          <div class="ec-heading"><span class="ec-kicker">归返笺 · A NOTE TO TAKE HOME</span><h2>带回现实的一张纸条</h2><p>游戏可以在这里结束，但有些事可以带回去。它不改变结局，也不打卡、不追踪。</p></div>
+          ${returnNote ? `<div class="ec-return-chosen">
+            <div class="ec-return-tag">${icon('leaf', 13)} 你带走的字条</div>
+            <p class="ec-return-text">${esc(returnNote.text)}</p>
+            <label class="ec-return-back"><span>如果你做了，愿意的话留一句话（不验证，也不排行）：</span><textarea id="return-back-input" rows="2" maxlength="80" placeholder="比如：今天的云是淡紫色的。">${esc(returnBack)}</textarea></label>
+            <div class="ec-return-row"><small>只存在本机的归返簿里，不发送给任何人。</small><span class="ec-return-btns"><button class="btn btn-glass btn-small" type="button" data-action="open-return-notes">换一张</button><button class="btn btn-primary btn-small" type="button" data-action="save-return-back">${returnBack ? '留在归返簿' : '把这一句留下'}</button></span></div>
+          </div>` : `<div class="ec-return-empty"><button class="btn btn-glass btn-small" type="button" data-action="open-return-notes">${icon('leaf', 14)} 带走一张归返笺 ${icon('arrowRight', 14)}</button><small>一张小纸条，6 选 1。不打卡，不追踪，不回来汇报也没关系。</small></div>`}
+        </div>
+      </section>
       <div class="ending-next"><span class="en-seed-ico">${icon('sprout', 22)}</span><div><b>下一季的种子</b><p>${esc(def.nextSeed || '')}</p></div></div>
       <div class="ending-actions">
         <button class="btn btn-primary btn-hero" type="button" data-action="continue-after-ending">回到馆中 · 继续长潮 ${icon('arrowRight', 18)}</button>
         <button class="btn btn-glass btn-hero" type="button" data-action="new-game">${icon('quill', 17)} 再守一季</button>
         <button class="btn btn-quiet" type="button" data-action="back-title">回标题</button>
       </div>
-      <p class="ending-footnote">${icon('info', 13)} 回到馆中后，长潮仍会继续；望潮台还在，你可以在下一季重新落定一次馆运。</p>
+      <p class="ending-footnote">${icon('info', 13)} 回到馆中后，长潮仍会继续；望潮台还在，你可以在下一季重新落定一次馆运。年轮与信，会留在馆运簿里。</p>
     </main>
   </div>`;
 }
@@ -667,7 +736,7 @@ export function introHTML(meta) {
       <div><span>${icon('quill', 20)}</span><b>育才院</b><small>三位学徒，带她们读完三段课业</small></div>
       <div><span>${icon('cash', 20)}</span><b>青芷账房</b><small>一本现实的账，别让灯熄了</small></div>
     </div>
-    <div class="intro-tip">${icon('info', 15)} 不知道从哪儿开始时，点右上角的 <b>案头</b>，那里有「手边事」。也可以先按住星球拖一拖，看看这座岛。</div>
+    <div class="intro-tip">${icon('info', 15)} 不知道从哪儿开始时，点右上角的 <b>案头</b>，那里有「案头便笺」。低潮时，浮根圃西边的石阶会露出通往听风滩的路。也可以先按住星球拖一拖，看看这座岛。</div>
     <div class="intro-foot"><button class="btn btn-primary btn-hero" type="button" data-action="intro-done" data-autofocus>接过听卷铜环 ${icon('arrowRight', 18)}</button><small>自动存档 · 馆历一一二年 · 大潮季</small></div>
   </div>`;
 }
@@ -690,17 +759,18 @@ export function returnHTML(report) {
   </div>`;
 }
 
-export function menuHTML(state, { paused = false, soundEnabled = false, meta = {} } = {}) {
+export function menuHTML(state, { paused = false, soundEnabled = false, meta = {}, lightTide = false } = {}) {
   const info = phaseInfo(state?.phase || 1, state?.phaseT || 0);
   return `<div class="sheet menu-sheet">
     ${sheetHead('听卷人的小柜 · THE LISTENER’S CABINET', '歇一会儿，或翻翻别的', '翻开小柜时，潮钟会暂歇。', 'desk')}
     <div class="menu-now"><span class="menu-now-seal">${icon('clock', 16)}</span><div><b>${esc(info.fullName)}</b><small>第 ${state?.phase || 1} 潮 · 馆历一一二年大潮季</small></div><span class="menu-now-state">${paused ? '潮钟已暂歇' : '潮水正走'}</span></div>
     <div class="menu-grid">
-      <button class="menu-item" type="button" data-action="open-codex"><span>${icon('book', 20)}</span><div><b>万卷图志</b><small>八章正典、人物志、卷灵、年表与词条</small></div>${icon('right', 15)}</button>
+      <button class="menu-item" type="button" data-action="open-codex"><span>${icon('book', 20)}</span><div><b>万卷图志</b><small>八章正典、人物志、卷灵、年表、滩上与词条</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="open-endings"><span>${icon('moonStars', 20)}</span><div><b>馆运簿</b><small>${(meta.endings || []).length} / 8 种馆运已抵达</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="open-howto"><span>${icon('eye', 20)}</span><div><b>入馆须知</b><small>怎么走、怎么看、怎么把这一季过完</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="toggle-pause"><span>${icon(paused ? 'play' : 'pause', 20)}</span><div><b>${paused ? '继续潮钟' : '暂歇潮钟'}</b><small>${paused ? '让潮水重新走起来' : '把这一秒按住，慢慢想'}</small></div></button>
       <button class="menu-item" type="button" data-action="toggle-sound"><span>${icon(soundEnabled ? 'sound' : 'soundOff', 20)}</span><div><b>声景 · ${soundEnabled ? '开' : '关'}</b><small>水、风、风铃与远处的鸟</small></div></button>
+      <button class="menu-item" type="button" data-action="toggle-light" aria-pressed="${lightTide}"><span>${icon(lightTide ? 'eye' : 'leaf', 20)}</span><div><b>轻潮模式 · ${lightTide ? '开' : '关'}</b><small>${lightTide ? '仪表收在抽屉里；点一下就看数字' : '少看一点数字，多看看岛'}</small></div>${lightTide ? '<span class="menu-on">使用中</span>' : icon('right', 15)}</button>
     </div>
     <div class="menu-danger">
       <button class="btn btn-glass btn-small" type="button" data-action="back-title">${icon('home', 15)} 回到标题</button>
@@ -784,7 +854,38 @@ export function howtoHTML() {
         <p><b>缄默机</b>不是坏人，也不是万能。三缄最稳；共驾更高效但边界会薄；封存省心却会让馆心发凉。<b>账本</b>会真透支：卷贝为负、累计三次入不敷出、借款违约或馆心过低，都可能让望潮夜落进「灯熄了，书还在」。</p>
         <p>进度自动存入本机。刷新后可续守；重开新季会清空本季进度，但留下馆运簿、图志与声景偏好。<b>声景默认关闭</b>，点右上角声景可开。</p>
       </section>
+      <section>
+        <h3><span>07</span> 新自然主义的小事（v1.1）</h3>
+        <p><b>潮间带 · 听风滩</b>：午潮 / 夜潮的低潮时，去浮根圃点「下滩」。只看不取——不捕捉、不投喂、不采集；手记会进图志「滩上」并跨季保留。潮水涨起会自动回岸。</p>
+        <p><b>轻潮</b>：HUD 的「轻潮」收起资源与馆势，只留一行岛况；点「看数字」随时回来。每潮结束会有一张「一页潮报」在案头；「手边事」已改成不催分母的案头便笺。</p>
+        <p><b>年轮与回声</b>：望潮夜后可留一封给下一季的信、带走一张归返笺；下一季开头，信与旧物回声会回到案头。馆运簿里留着每一圈年轮。</p>
+      </section>
     </div>
     <div class="howto-foot"><button class="btn btn-glass" type="button" data-action="open-codex">${icon('book', 16)} 去翻图志</button><button class="btn btn-primary" type="button" data-action="close-modal">知道了，回岛上去 ${icon('arrowRight', 16)}</button></div>
+  </div>`;
+}
+
+// ── v1.1 新自然主义：上一季的信 / 归返笺 ─────────────────────────────────────
+export function oldLetterHTML(prev) {
+  if (!prev || !prev.letter?.text) return '';
+  return `<div class="old-letter-sheet">
+    <div class="ol-eyebrow"><span></span>上一季的信 · A LETTER FROM THE LAST TIDE<span></span></div>
+    <div class="ol-seal" aria-hidden="true">笺</div>
+    <h2 id="sheet-title">上一季的你，<br>留了这一句。</h2>
+    <p class="ol-meta">第 ${Number(prev.ringIndex) || 1} 圈年轮 · ${esc(prev.endingTitle || '未落定的望潮夜')}</p>
+    <blockquote class="ol-letter">${esc(prev.letter.text)}</blockquote>
+    <p class="ol-note">它夹在年轮里，被这一季的潮水带到了案头。可以读，也可以轻轻合上——不读，不影响任何事。</p>
+    <div class="sheet-foot"><button class="btn btn-primary btn-hero" type="button" data-action="close-modal" data-autofocus>把信收进案头 ${icon('arrowRight', 16)}</button><small>想再看时，案头的「回声」里也留着。</small></div>
+  </div>`;
+}
+
+export function returnNotesHTML(choices = []) {
+  return `<div class="return-notes-sheet">
+    <div class="rn-eyebrow"><span></span>归返笺 · A NOTE TO TAKE HOME<span></span></div>
+    <h2 id="sheet-title">带走一张小纸条</h2>
+    <p class="rn-lede">它不会改变结局，也不会被追踪。做了就做了，不做也没关系；不必回来汇报。</p>
+    <div class="rn-grid">${choices.map((n, i) => `<button class="rn-card" type="button" data-action="pick-return-note" data-id="${esc(n.id)}" data-key="return-note-${esc(n.id)}" ${i === 0 ? 'data-autofocus' : ''}><span class="rn-no">0${i + 1}</span><p>${esc(n.text)}</p><span class="rn-arrow">${icon('arrowRight', 16)}</span></button>`).join('')}</div>
+    <p class="rn-note">${icon('leaf', 14)} 纸条只是纸条，不必把它变成待办清单。</p>
+    <div class="sheet-foot"><button class="btn btn-glass" type="button" data-action="close-modal">这次先不带</button></div>
   </div>`;
 }

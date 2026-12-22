@@ -96,6 +96,7 @@
         </div>
       </div>
       <div class="hud-right">
+        <button class="light-tide-line" id="light-tide-line" type="button" data-action="open-overview" aria-label="轻潮岛况，点击打开馆势总览"><span class="lt-ico" data-icon="leaf"></span><span id="light-tide-text">灯油还够，人心安稳，界线还清楚。</span><span class="lt-more">看馆势</span></button>
         <div class="hud-resources" id="hud-resources" aria-label="馆务资源">
           <div class="res-pill tone-leaf" title="活页：纸蕨长出的空白页。校勘、织卷、带读都要用。"><span class="res-ico" data-icon="pages"></span><span class="res-text"><b id="res-pages">36</b><small>活页</small></span></div>
           <div class="res-pill tone-amber" title="烛思：把一段话读进骨头里的那点光。带读、精校与好问题都要用。"><span class="res-ico" data-icon="insight"></span><span class="res-text"><b id="res-insight">18</b><small>烛思</small></span></div>
@@ -106,6 +107,7 @@
           <button class="hud-icon-btn" type="button" data-action="open-desk" id="btn-desk" aria-label="案头：馆笺与笔记"><span class="hi-ico" data-icon="desk"></span><span class="hi-label">案头</span><span class="badge" id="desk-badge" hidden></span></button>
           <button class="hud-icon-btn" type="button" data-action="open-codex" aria-label="万卷图志"><span class="hi-ico" data-icon="book"></span><span class="hi-label">图志</span></button>
           <button class="hud-icon-btn" type="button" data-action="open-overview" aria-label="馆势总览"><span class="hi-ico" data-icon="chart"></span><span class="hi-label">馆势</span></button>
+          <button class="hud-icon-btn" type="button" data-action="toggle-light" id="btn-light" aria-label="打开轻潮模式" aria-pressed="false"><span class="hi-ico" data-icon="leaf"></span><span class="hi-label" id="hud-light-label">轻潮</span></button>
           <button class="hud-icon-btn" type="button" data-action="toggle-sound" id="btn-sound" aria-label="声景开关" aria-pressed="false"><span class="hi-ico" data-icon="sound"></span><span class="hi-label" id="hud-sound-label">声景</span></button>
           <button class="hud-icon-btn" type="button" data-action="open-menu" aria-label="菜单"><span class="hi-ico" data-icon="menu"></span><span class="hi-label">菜单</span></button>
         </div>
@@ -152,6 +154,9 @@
       <div id="panel-content" class="panel-content"></div>
     </aside>
   </div>
+
+  <!-- ── 潮间带 · 听风滩（低潮限定的纸面潮滩） ───────────────────────────── -->
+  <section id="shore-screen" class="shore-screen" aria-label="潮间带 · 听风滩" hidden></section>
 
   <!-- ── 望潮夜 / 馆运结局 ──────────────────────────────────────────────────── -->
   <section id="ending-screen" class="screen ending-screen" aria-label="望潮夜 · 馆运" hidden>

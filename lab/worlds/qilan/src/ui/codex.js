@@ -8,6 +8,7 @@ import {
 import { VOLUMES } from '../content/volumes.js';
 import { TRACKS, TRACK_BY_ID, EDITION_BY_ID, EDITIONS } from '../content/world.js';
 import { icon } from './icons.js';
+import { codexShoreHTML } from './shore.js';
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,6 +20,7 @@ const TABS = [
   { id: 'people', label: '人物志', hint: '岛上来客' },
   { id: 'volumes', label: '卷灵', hint: '藏卷' },
   { id: 'timeline', label: '年表', hint: '馆史与口述' },
+  { id: 'shore', label: '滩上', hint: '潮间手记' },
   { id: 'glossary', label: '词条', hint: '岛上的词' },
 ];
 const PERSON_BY_ID = Object.fromEntries(DOSSIERS.map((d) => [d.id, d]));
@@ -186,7 +188,7 @@ function glossaryHTML() {
 /**
  * 创建图志视图。返回 div 节点（含关闭按钮，onClose 由外面处理）。
  */
-export function createCodexView({ getState = () => null, onClose = () => {}, initialTab = 'chapters', initialChapter = 'planet', initialPerson = 'tang' } = {}) {
+export function createCodexView({ getState = () => null, getMeta = null, meta: initialMeta = null, onClose = () => {}, initialTab = 'chapters', initialChapter = 'planet', initialPerson = 'tang' } = {}) {
   const view = {
     tab: TABS.some((t) => t.id === initialTab) ? initialTab : 'chapters',
     chapter: CHAPTER_BY_ID[initialChapter] ? initialChapter : CODEX_CHAPTERS[0].id,
@@ -194,6 +196,7 @@ export function createCodexView({ getState = () => null, onClose = () => {}, ini
     query: '',
   };
   let state = getState();
+  let meta = initialMeta || {};
 
   const el = document.createElement('div');
   el.className = 'codex-view';
@@ -239,6 +242,7 @@ export function createCodexView({ getState = () => null, onClose = () => {}, ini
   }
   function renderMain({ resetScroll = true } = {}) {
     state = getState();
+    if (getMeta) meta = getMeta();
     if (view.tab === 'chapters') {
       const ch = CHAPTER_BY_ID[view.chapter];
       mainEl.innerHTML = chapterHTML(ch, state);
@@ -249,6 +253,8 @@ export function createCodexView({ getState = () => null, onClose = () => {}, ini
       mainEl.innerHTML = volumesHTML(state);
     } else if (view.tab === 'timeline') {
       mainEl.innerHTML = timelineHTML();
+    } else if (view.tab === 'shore') {
+      mainEl.innerHTML = codexShoreHTML(meta, state);
     } else {
       mainEl.innerHTML = glossaryHTML();
       bindGlossary();

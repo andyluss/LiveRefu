@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-20T06:39:15.623Z",
+  "ranAt": "2026-12-22T05:25:19.147Z",
   "viewport": {
     "desktop": [
       1440,
@@ -42,12 +42,12 @@
     {
       "name": "向右拖星球 → 星球向右自转（地表跟手）",
       "ok": true,
-      "detail": "spin -2.2949 → -0.2304"
+      "detail": "spin -2.2964 → -0.0816"
     },
     {
       "name": "云层基本跟随星球（相对漂移很小）",
       "ok": true,
-      "detail": "cloudDrift 0.00139 → 0.00178; spinΔ 2.06"
+      "detail": "cloudDrift 0.00132 → 0.00168; spinΔ 2.21"
     },
     {
       "name": "拖星球不转整幅画面（viewYaw 仍 ≈0）",
@@ -57,15 +57,15 @@
     {
       "name": "松手后带惯性同向继续转",
       "ok": true,
-      "detail": "spin -0.2304 → 0.5245"
+      "detail": "spin -0.0816 → 0.8813"
     },
     {
       "name": "空白处轻拖仍可环视浮岛（viewYaw 变化）",
       "ok": true,
-      "detail": "viewYaw 0 → -0.0406"
+      "detail": "viewYaw 0 → -0.0407"
     },
     {
-      "name": "标题可开《万卷图志》，5 个页签 / 8 章",
+      "name": "标题可开《万卷图志》，6 个页签 / 8 章",
       "ok": true,
       "detail": ""
     },
@@ -115,7 +115,7 @@
       "detail": ""
     },
     {
-      "name": "初始三股潮眼有一空槽 & 手边事 0/4",
+      "name": "初始三股潮眼有一空槽 & 案头便笺不显示分母",
       "ok": true,
       "detail": ""
     },
@@ -145,7 +145,7 @@
       "detail": ""
     },
     {
-      "name": "手边事 1/4（定下三股卷流）",
+      "name": "定下三股卷流后，案头便笺换成下一件小事且不催分母",
       "ok": true,
       "detail": ""
     },
@@ -215,6 +215,11 @@
       "detail": ""
     },
     {
+      "name": "浮根圃新增潮间带下滩入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "靠近游页出现拾取提示",
       "ok": true,
       "detail": ""
@@ -240,7 +245,7 @@
       "detail": ""
     },
     {
-      "name": "案头显示手边事与馆务手记",
+      "name": "案头显示案头便笺、回声、一页潮报与馆务手记",
       "ok": true,
       "detail": ""
     },
@@ -250,14 +255,14 @@
       "detail": ""
     },
     {
-      "name": "小柜含暂停潮钟与回标题/重开",
+      "name": "小柜含轻潮开关、暂停潮钟与回标题/重开",
       "ok": true,
       "detail": ""
     },
     {
       "name": "声景可由 HUD 手势开启",
       "ok": true,
-      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":1}"
+      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":0}"
     },
     {
       "name": "声景可再关闭",
@@ -295,12 +300,102 @@
       "detail": ""
     },
     {
+      "name": "结局页新增年轮、给下一季的信、归返笺",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "给下一季的信写进年轮，并存在本机 meta.chronicle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "归返笺 6 选 3：不打卡、不追踪、可先不带",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "选一张归返笺 → 写入 meta.returnNotes 与年轮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "归返簿可留一句话（可选、不验证、不排行）",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "馆运簿已有 1/8 解锁",
       "ok": true,
       "detail": ""
     },
     {
+      "name": "馆运簿出现年轮与回声：1 圈年轮 + 信 + 归返笺",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "结局后「继续长潮」回到馆中（长潮第 13 潮）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "轻潮模式：HUD 资源收起、岛况一行可见、按钮变「看数字」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "案头存有一页潮报（来自真实潮汐差值）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "看数字：退出轻潮，HUD 资源回来",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "高潮时下滩入口关闭，只留一句潮水未退",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "低潮时下滩入口可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "进入潮间带：全屏纸面潮滩、4 位/件（夜潮）可看、无横向溢出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "看一会儿「白扣」：记下 1 页手记，+1 烛思（只此一次；潮钟照走，读数允许微小漂移）",
+      "ok": true,
+      "detail": "insight 22.54885024999813 → 23.6070409222192"
+    },
+    {
+      "name": "再看一会儿：第二页手记，不重复给烛思",
+      "ok": true,
+      "detail": "insight 23.6070409222192 → 23.66494234444219"
+    },
+    {
+      "name": "夜潮的「小页」可观察，并出现轻轻照护的按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "照护不记在账上：只留下 cared 与手记回音",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "潮水涨起时自动回到岸上（不能赖在滩上）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "图志「滩上」：3 页手记已开，2 位邻居解锁，其余留白（无完成度分母）",
       "ok": true,
       "detail": ""
     },
@@ -340,17 +435,47 @@
       "detail": ""
     },
     {
+      "name": "移动端潮间带无横向溢出、卡片可读（夜潮 4 项）",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "移动端面板为底部抽屉且不溢出",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "移动端图志可开，横向页签可见",
+      "name": "移动端图志可开，横向页签可见（6 个）",
       "ok": true,
       "detail": ""
     },
     {
       "name": "移动端小柜无溢出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新一季开头：上一季的信被带到了案头",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新一季的旧物回声来自上一季结局/旗标，新一季潮报归零",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "案头回声：上一季的信 + 旧物回声",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "跨季保留：潮间带手记 3 页 + 年轮 1 圈",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新一季图志仍保留上一季的潮间带手记",
       "ok": true,
       "detail": ""
     },
@@ -361,6 +486,11 @@
     },
     {
       "name": "馆运簿跨周目保留（≥1 馆运）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "v1.1 跨周目数据已落盘：年轮 / 手记 / 归返笺 / 馆运",
       "ok": true,
       "detail": ""
     }
@@ -395,13 +525,25 @@
     "14-ending.png",
     "29-ending-mid.png",
     "30-ending-bottom.png",
+    "37-ending-yearring.png",
+    "38-return-notes.png",
+    "39-ending-chronicle.png",
     "31-ending-gallery-after.png",
+    "48-gallery-chronicle.png",
     "32-long-tide.png",
+    "40-light-tide.png",
+    "41-tide-report.png",
+    "42-shore.png",
+    "43-shore-observed.png",
+    "44-codex-shore.png",
     "19-return.png",
     "15-mobile-title.png",
     "16-mobile-game.png",
+    "45-mobile-shore.png",
     "17-mobile-panel.png",
     "18-mobile-codex.png",
-    "33-mobile-menu.png"
+    "33-mobile-menu.png",
+    "46-old-letter.png",
+    "47-new-season-echoes.png"
   ]
 }

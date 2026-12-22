@@ -19,10 +19,20 @@ import {
 } from './content/index.js';
 import { readyForFinale } from './sim/selectors.js';
 import { ENDINGS } from './content/endings.js';
+import {
+  SHORE_BY_ID, SHORE_NOTE_BY_ID, isLowTide, shorePart, shoreAvailable, shoreItemsAt,
+  maxObserveStage, noteIdFor, shoreRewardFor, shoreLogOf,
+} from './content/shore.js';
+import { shoreScreenHTML } from './ui/shore.js';
+import {
+  buildTideReport, withTideReport, withChronicleEntry, findChronicle, getPrevChronicle,
+  buildOldEchoes, returnNoteChoices, RETURN_NOTE_BY_ID, findReturnNote, chronicalOf,
+} from './sim/chronicle.js';
 
 const SAVE_KEY = GAME.saveKey;
 const META_KEY = GAME.metaKey;
 const SOUND_KEY = GAME.soundKey;
+const LIGHT_KEY = 'qilan-light-tide-v1';
 const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -31,7 +41,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const app = {
   screen: 'title',
   state: null,
-  meta: { version: 1, endings: [], runCount: 0, introSeen: false },
+  meta: { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [] },
   modal: null,
   panelLoc: null,
   panelReturn: null,
@@ -62,6 +72,11 @@ const app = {
   booted: false,
   sound: null,
   endingTimeout: 0,
+  lightTide: false,
+  shoreOpen: false,
+  shoreActive: null,
+  shoreReturn: null,
+  oldLetterShownFor: null,
 };
 
 const els = {};
@@ -81,7 +96,7 @@ function fmtMMSS(sec) {
 }
 function esc(s) { return V.esc(s); }
 
-function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false }; }
+function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [] }; }
 function loadMeta() {
   const m = readJSON(META_KEY);
   const base = defaultMeta();
@@ -89,8 +104,14 @@ function loadMeta() {
   base.endings = Array.isArray(m.endings) ? [...new Set(m.endings.filter((id) => ENDING_IDS.includes(id)))] : [];
   base.runCount = Number.isFinite(m.runCount) ? Math.max(0, Math.floor(m.runCount)) : 0;
   base.introSeen = !!m.introSeen;
+  // v1.1：跨季年轮 / 潮间带手记 / 归返簿；旧 meta 自动补空，不丢已有数据。
+  base.chronicle = Array.isArray(m.chronicle) ? m.chronicle.filter((e) => e && typeof e === 'object' && e.start !== undefined).slice(-60) : [];
+  base.shore = { notes: Array.isArray(m.shore?.notes) ? [...new Set(m.shore.notes.filter((id) => SHORE_NOTE_BY_ID[id]))] : [] };
+  base.returnNotes = Array.isArray(m.returnNotes) ? m.returnNotes.filter((n) => n && typeof n.text === 'string').slice(-60) : [];
   return base;
 }
+function readLightPref() { try { return localStorage.getItem(LIGHT_KEY) === '1'; } catch { return false; } }
+function saveLightPref() { try { localStorage.setItem(LIGHT_KEY, app.lightTide ? '1' : '0'); } catch { /* ignore */ } }
 function saveMeta() { writeJSON(META_KEY, app.meta); }
 function loadSaved() {
   const raw = readJSON(SAVE_KEY);
@@ -112,6 +133,206 @@ function flashSaveDot() {
   el.classList.remove('show');
   void el.offsetWidth;
   el.classList.add('show');
+}
+
+// ── v1.1 新自然主义：轻潮 / 潮报 / 年轮与回声 / 归返笺 / 潮间带 ─────────────
+
+function lightSummaryFor(s) {
+  const warns = S.stateWarnings(s);
+  if (warns.some((w) => w.tone === 'danger')) return { text: '灯下有些事，点开看一眼。', tone: 'warn' };
+  const parts = [];
+  if (s.cash < 0) parts.push('账上见了底'); else if (s.cash < 30) parts.push('灯油钱有点紧'); else parts.push('灯油还够');
+  if (s.trust >= 64) parts.push('人心向暖'); else if (s.trust >= 50) parts.push('人心安稳'); else parts.push('人心有些散');
+  if (s.boundary >= 60) parts.push('界线还清楚'); else if (s.boundary >= 48) parts.push('界线在变薄'); else parts.push('界线薄了');
+  if (s.morale >= 62) parts.push('灯下很暖'); else if (s.morale >= 45) parts.push('灯下还好'); else parts.push('灯下有点凉');
+  return { text: parts.join('，') + '。', tone: warns.length ? 'warn' : 'calm' };
+}
+function updateLightUI() {
+  document.body.classList.toggle('light-tide', !!app.lightTide);
+  const btn = $('#btn-light');
+  if (btn) {
+    btn.setAttribute('aria-pressed', app.lightTide ? 'true' : 'false');
+    btn.setAttribute('aria-label', app.lightTide ? '看数字：退出轻潮模式' : '打开轻潮模式：收起仪表');
+    btn.title = app.lightTide ? '看数字（退出轻潮）' : '轻潮：少看数字，多看看岛';
+  }
+  const lbl = $('#hud-light-label'); if (lbl) lbl.textContent = app.lightTide ? '看数字' : '轻潮';
+  const line = els.lightTideLine;
+  if (line && app.state) {
+    const sum = lightSummaryFor(app.state);
+    line.classList.toggle('is-warn', sum.tone === 'warn');
+    setText(els.lightTideText, sum.text);
+  }
+}
+function toggleLight() {
+  app.lightTide = !app.lightTide;
+  saveLightPref();
+  updateLightUI();
+  updateHud();
+  if (app.modal?.type === 'menu') openMenu();
+  toastMsg(app.lightTide ? '轻潮：仪表收进抽屉，岛放大一点。点「看数字」随时回来。' : '看数字：仪表回来了。', 'info');
+  if (app.sound?.isEnabled()) app.sound.page?.();
+}
+function showTideReportToast(report) {
+  if (!els.toastRoot || !report) return;
+  const el = document.createElement('div');
+  el.className = 'toast tide-toast';
+  el.dataset.toastId = String(++toastSeq);
+  el.innerHTML = `<div class="tt-head"><span><b>${esc(report.title)}</b><small>一页潮报</small></span><span class="tt-ico">${icon('sun', 16)}</span></div>${(report.lines || []).map((ln, i) => `<p class="${i === 2 ? 'tt-weather' : ''}">${esc(ln)}</p>`).join('')}`;
+  els.toastRoot.appendChild(el);
+  while (els.toastRoot.children.length > 4) els.toastRoot.firstElementChild.remove();
+  setTimeout(() => { el.classList.add('is-out'); setTimeout(() => el.remove(), 320); }, 5200);
+}
+function rerenderEnding({ focusSel = null } = {}) {
+  if (app.screen !== 'ending' || !app.state) return;
+  const def = ENDINGS.find((e) => e.id === app.state.endingId) || ENDINGS[0];
+  const winY = window.scrollY || 0;
+  const sc = els.endingScreen?.scrollTop || 0;
+  els.endingContent.innerHTML = V.endingHTML(def, app.state, app.meta);
+  mountIcons(els.endingContent);
+  window.scrollTo(0, winY);
+  if (els.endingScreen) els.endingScreen.scrollTop = sc;
+  if (focusSel) requestAnimationFrame(() => { try { els.endingContent.querySelector(focusSel)?.focus({ preventScroll: true }); } catch { /* ignore */ } });
+}
+function maybeShowOldLetter() {
+  if (app.screen !== 'game' || app.modal || app.idle || app.panelLoc || !app.state || app.state.ended) return;
+  if (app.oldLetterShownFor === app.state.startedAt) return;
+  const prev = getPrevChronicle(app.meta, app.state);
+  if (!prev?.letter?.text) return;
+  app.oldLetterShownFor = app.state.startedAt;
+  openModal({ type: 'old-letter', label: '上一季的信', html: V.oldLetterHTML(prev), dismissible: true, className: 'modal-old-letter' });
+}
+function openReturnNoteModal() {
+  openModal({ type: 'return-notes', label: '归返笺', html: V.returnNotesHTML(returnNoteChoices(app.meta)), dismissible: true, className: 'modal-return-notes' });
+}
+function syncReturnNoteToChronicle(note) {
+  app.meta.chronicle = chronicalOf(app.meta).map((e) => e.start === app.state.startedAt ? { ...e, returnNote: note ? { ...note } : null } : e);
+}
+function pickReturnNote(id) {
+  const def = RETURN_NOTE_BY_ID[id];
+  if (!def || !app.state) return;
+  const prev = findReturnNote(app.meta, app.state.startedAt);
+  const note = { start: app.state.startedAt, endingId: app.state.endingId, cardId: def.id, text: def.text, note: prev?.note || '', at: Date.now() };
+  app.meta.returnNotes = Array.isArray(app.meta.returnNotes) ? app.meta.returnNotes.filter((n) => n.start !== app.state.startedAt) : [];
+  app.meta.returnNotes.push(note);
+  syncReturnNoteToChronicle(note);
+  saveMeta();
+  closeAnyModal({ silent: true, skipAfter: true });
+  rerenderEnding({ focusSel: '#return-back-input' });
+  toastMsg('纸条带上了。做不做，都不必回来汇报。', 'good');
+}
+function saveReturnBack() {
+  if (!app.state) return;
+  const ta = $('#return-back-input');
+  const noteTxt = (ta?.value || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  const note = findReturnNote(app.meta, app.state.startedAt);
+  if (!note) return;
+  note.note = noteTxt;
+  app.meta.returnNotes = (app.meta.returnNotes || []).map((n) => n.start === app.state.startedAt ? { ...n, note: noteTxt } : n);
+  syncReturnNoteToChronicle({ ...note, note: noteTxt });
+  saveMeta();
+  rerenderEnding({ focusSel: '#return-back-input' });
+  toastMsg(noteTxt ? '这一句留在归返簿里了。' : '空着也很好。', 'good');
+}
+function saveLetter() {
+  if (!app.state) return;
+  const ta = $('#letter-input');
+  const text = (ta?.value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  let found = false;
+  app.meta.chronicle = chronicalOf(app.meta).map((e) => {
+    if (e.start !== app.state.startedAt) return e;
+    found = true;
+    return { ...e, letter: { text, prompt: '', at: Date.now() } };
+  });
+  if (!found) return;
+  saveMeta();
+  rerenderEnding({ focusSel: '#letter-input' });
+  toastMsg(text ? '这句话夹进了年轮。下一季开头，它会出现在案头。' : '信纸留空了。也没关系。', text ? 'good' : 'info');
+}
+
+function renderShore({ focusKey = null } = {}) {
+  if (!app.shoreOpen || !app.state || !els.shoreScreen) return;
+  els.shoreScreen.innerHTML = shoreScreenHTML(app.state, app.meta, { activeId: app.shoreActive });
+  mountIcons(els.shoreScreen);
+  requestAnimationFrame(() => {
+    let target = focusKey ? els.shoreScreen.querySelector(`[data-key="${focusKey}"]`) : null;
+    if (!target && app.shoreActive) target = els.shoreScreen.querySelector(`[data-key="shore-spot-${app.shoreActive}"]`);
+    if (!target) target = els.shoreScreen.querySelector('#shore-title');
+    try { target?.focus({ preventScroll: true }); } catch { /* ignore */ }
+  });
+  updateShoreTide();
+}
+function updateShoreTide() {
+  if (!app.shoreOpen || !app.state) return;
+  const el = els.shoreScreen?.querySelector('#shore-remain');
+  if (!el) return;
+  const remain = Math.max(0, Math.ceil((1 - app.state.phaseT) * PHASE_SECONDS));
+  setText(el, `${String(Math.floor(remain / 60)).padStart(2, '0')}:${String(remain % 60).padStart(2, '0')}`);
+}
+function openShore() {
+  if (!app.state || app.screen !== 'game' || app.modal) return false;
+  if (!isLowTide(app.state.phase)) { toastMsg('潮水还没退。等午潮或夜潮，石阶才会露出来。', 'info'); return false; }
+  app.shoreReturn = app.panelReturn || document.activeElement;
+  if (app.panelLoc) closePanel({ silent: true });
+  if (app.idle) exitIdle({ silent: true });
+  app.shoreOpen = true;
+  app.shoreActive = null;
+  if (els.shoreScreen) els.shoreScreen.hidden = false;
+  document.body.classList.add('shore-open');
+  renderShore();
+  syncStageInput(); updatePinsVisibility(); updatePrompt(); updateDock();
+  if (app.sound?.isEnabled()) app.sound.page?.();
+  return true;
+}
+function closeShore({ silent = false } = {}) {
+  if (!app.shoreOpen) return;
+  app.shoreOpen = false;
+  app.shoreActive = null;
+  if (els.shoreScreen) { els.shoreScreen.hidden = true; els.shoreScreen.innerHTML = ''; }
+  document.body.classList.remove('shore-open');
+  syncStageInput(); updatePinsVisibility(); updatePrompt(); updateDock(); updateHud();
+  const ret = app.shoreReturn;
+  app.shoreReturn = null;
+  if (!silent) {
+    if (ret && ret.isConnected && ret.getClientRects().length > 0) { try { ret.focus({ preventScroll: true }); } catch { /* ignore */ } }
+    else { try { $('#world-canvas')?.focus({ preventScroll: true }); } catch { /* ignore */ } }
+  }
+}
+function observeShore(id, key = '') {
+  if (!app.shoreOpen || !app.state) return;
+  const it = SHORE_BY_ID[id];
+  if (!it || !shoreAvailable(it, app.state.phase)) { renderShore(); return; }
+  const log = shoreLogOf(app.state);
+  const prev = Number(log.observed[id]) || 0;
+  const stage = prev + 1;
+  if (stage > maxObserveStage(it)) return;
+  const next = clone(app.state);
+  next.shoreLog = { observed: { ...(next.shoreLog?.observed || {}), [id]: stage }, cared: { ...(next.shoreLog?.cared || {}) } };
+  const gained = shoreRewardFor(it) && stage === 1;
+  if (gained) next.insight = Number(next.insight) + 1;
+  app.state = next;
+  const nid = noteIdFor(id, stage);
+  app.meta.shore = app.meta.shore || { notes: [] };
+  if (!app.meta.shore.notes.includes(nid)) app.meta.shore.notes.push(nid);
+  saveMeta(); saveState();
+  app.shoreActive = id;
+  renderShore({ focusKey: key || `shore-spot-${id}` });
+  updateHud();
+  if (app.sound?.isEnabled()) app.sound.page?.();
+  toastMsg(gained ? '记下了一页手记，也得了一点烛思。' : '手记又多了一页。', 'good');
+}
+function careShore(id, key = '') {
+  if (!app.shoreOpen || !app.state) return;
+  const it = SHORE_BY_ID[id];
+  const log = shoreLogOf(app.state);
+  if (!it?.care || (Number(log.observed[id]) || 0) < 1 || log.cared[id]) return;
+  const next = clone(app.state);
+  next.shoreLog = { observed: { ...(next.shoreLog?.observed || {}) }, cared: { ...(next.shoreLog?.cared || {}), [id]: true } };
+  app.state = next;
+  saveState();
+  app.shoreActive = id;
+  renderShore({ focusKey: key || `shore-spot-${id}` });
+  if (app.sound?.isEnabled()) app.sound.chime?.('soft');
+  toastMsg('你轻轻做过一件事。它不记在账上，只留在滩上。', 'info');
 }
 
 // ── 声音 ────────────────────────────────────────────────────────────────────
@@ -175,6 +396,7 @@ function updateSoundMood() {
 
 // ── 屏幕与标题 ──────────────────────────────────────────────────────────────
 function setScreen(next) {
+  if (app.shoreOpen) closeShore({ silent: true });
   app.screen = next;
   document.body.dataset.screen = next;
   els.titleScreen.hidden = next !== 'title';
@@ -373,7 +595,10 @@ async function startNewRun() {
   app.slotEdit = null;
   app.atelierTrack = 'nature';
   app.unread = 1;
+  const prevChronicle = chronicalOf(app.meta).slice(-1)[0] || null;
   app.state = E.createRun(Date.now());
+  app.state.oldEchoes = buildOldEchoes(prevChronicle);
+  app.oldLetterShownFor = null;
   app.meta.runCount = (app.meta.runCount || 0) + 1;
   saveMeta();
   saveState();
@@ -384,6 +609,7 @@ async function startNewRun() {
   } else {
     toastMsg('新的一季，潮水重新漫上来。', 'info');
     maybeOpenEvent();
+    maybeShowOldLetter();
   }
 }
 function showEndingScreen(state) {
@@ -393,6 +619,8 @@ function showEndingScreen(state) {
   const def = ENDINGS.find((e) => e.id === id) || ENDINGS[0];
   if (!app.meta.endings.includes(id)) { app.meta.endings.push(id); saveMeta(); }
   app.state = state;
+  app.meta = withChronicleEntry(app.meta, state);
+  saveMeta();
   cancelWalk();
   closeAnyModal({ silent: true, skipAfter: true });
   closePanel({ silent: true });
@@ -512,6 +740,7 @@ function openCodex(initialTab = 'chapters', initialChapter = 'planet') {
   let st = app.state; // 标题页也可以使用已存在的归档（但不要改成续玩）
   const view = createCodexView({
     getState: () => app.state,
+    getMeta: () => app.meta,
     meta: app.meta,
     initialTab, initialChapter,
     onClose: () => closeAnyModal(),
@@ -525,11 +754,11 @@ function openOverview() { openModal({ type: 'overview', label: '馆势总览', h
 function openDesk() {
   if (!app.state) return;
   app.unread = 0; updateHud();
-  openModal({ type: 'desk', label: '案头', html: V.deskHTML(app.state), dismissible: true, wide: true, className: 'modal-desk' });
+  openModal({ type: 'desk', label: '案头', html: V.deskHTML(app.state, app.meta), dismissible: true, wide: true, className: 'modal-desk' });
 }
 function openMenu() {
   if (!app.state) return;
-  openModal({ type: 'menu', label: '听卷人的小柜', html: V.menuHTML(app.state, { paused: app.paused, soundEnabled: soundOn(), meta: app.meta }), dismissible: true, className: 'modal-menu' });
+  openModal({ type: 'menu', label: '听卷人的小柜', html: V.menuHTML(app.state, { paused: app.paused, soundEnabled: soundOn(), meta: app.meta, lightTide: app.lightTide }), dismissible: true, className: 'modal-menu' });
 }
 function openIntro() {
   openModal({ type: 'intro', label: '到馆帖', html: V.introHTML(app.meta), dismissible: false, backdropClose: false, className: 'modal-intro' });
@@ -572,7 +801,7 @@ function handlePins(anchors) {
   applyPins();
 }
 function canShowPins() {
-  return app.screen === 'game' && !app.modal && !app.panelLoc && !app.idle && !app.worldFailed;
+  return app.screen === 'game' && !app.modal && !app.panelLoc && !app.idle && !app.shoreOpen && !app.worldFailed;
 }
 function applyPins() {
   if (!app.pinEls.size) return;
@@ -595,11 +824,11 @@ function ensurePins() {
 }
 function syncStageInput() {
   if (!app.worldStage?.ok) return;
-  const enabled = app.screen === 'game' && !app.modal && !app.panelLoc && !app.idle;
+  const enabled = app.screen === 'game' && !app.modal && !app.panelLoc && !app.idle && !app.shoreOpen;
   app.worldStage.setInputEnabled?.(enabled);
 }
 function updatePrompt() {
-  const show = app.screen === 'game' && app.nearby && !app.modal && !app.panelLoc && !app.idle && !app.walkingTo && !app.worldFailed;
+  const show = app.screen === 'game' && app.nearby && !app.modal && !app.panelLoc && !app.idle && !app.shoreOpen && !app.walkingTo && !app.worldFailed;
   if (!show) {
     els.interactionPrompt.hidden = true;
     app.lastPromptKey = '';
@@ -858,6 +1087,7 @@ const ACTIONS = {
     if (app.pendingReport) { const r = app.pendingReport; app.pendingReport = null; openReturn(r); }
     else { afterModalClosed(); }
     updateHud();
+    maybeShowOldLetter();
   },
   'close-panel-nofocus': () => closePanel(),
   'slot-edit': (el) => {
@@ -926,6 +1156,16 @@ const ACTIONS = {
   'back-title': () => { goTitle(); },
   'event-option': (el) => { resolveEventOption(el.dataset.option); },
   'menu-pause': () => togglePause(),
+  'toggle-light': () => toggleLight(),
+  'enter-shore': () => { if (openShore()) { renderShore(); } },
+  'shore-back': () => closeShore(),
+  'shore-item': (el) => { app.shoreActive = el.dataset.shore; renderShore({ focusKey: el.dataset.key }); },
+  'shore-observe': (el) => observeShore(el.dataset.shore, `shore-spot-${el.dataset.shore}`),
+  'shore-care': (el) => careShore(el.dataset.shore, `shore-spot-${el.dataset.shore}`),
+  'save-letter': () => saveLetter(),
+  'open-return-notes': () => openReturnNoteModal(),
+  'pick-return-note': (el) => pickReturnNote(el.dataset.id),
+  'save-return-back': () => saveReturnBack(),
   'close-toast': () => {},
 };
 
@@ -964,6 +1204,19 @@ function onDocumentKeydown(e) {
       } else if (active === last || !card?.contains(active)) {
         e.preventDefault(); first.focus();
       }
+    }
+    return;
+  }
+  if (app.shoreOpen) {
+    if (e.key === 'Escape') { e.preventDefault(); closeShore(); return; }
+    if (e.key === 'Tab') {
+      const focusables = focusableIn(els.shoreScreen);
+      if (!focusables.length) { e.preventDefault(); return; }
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) { if (active === first || !els.shoreScreen?.contains(active)) { e.preventDefault(); last.focus(); } }
+      else if (active === last || !els.shoreScreen?.contains(active)) { e.preventDefault(); first.focus(); }
+      return;
     }
     return;
   }
@@ -1083,6 +1336,8 @@ function updateHud() {
   const badge = $('#desk-badge');
   if (badge) { badge.hidden = app.unread <= 0; setText(badge, app.unread > 99 ? '99+' : app.unread); }
   if (app.worldStage?.ok) app.worldStage.setClock?.(s.phase, s.phaseT);
+  updateLightUI();
+  updateShoreTide();
   updateSideStatus();
   updateDock();
   updateIdleHud();
@@ -1123,14 +1378,24 @@ function simTick() {
   const beforeSeq = before.noteSeq || 0;
   let next;
   try { next = E.advance(before, dt); } catch (err) { console.error('[qilan] tick failed:', err); return; }
+  let tideReport = null;
+  if (next.phase !== beforePhase) {
+    tideReport = buildTideReport(before, next);
+    if (tideReport) next = withTideReport(next, tideReport);
+  }
   app.state = next;
+  if (app.shoreOpen && next.phase !== beforePhase && !isLowTide(next.phase)) {
+    closeShore({ silent: true });
+    toastMsg('潮水涨回来了。你把湿了的手记页夹进书里，回到岸上。', 'info');
+  }
   const newNotes = next.notes.filter((n) => (n.seq || 0) > beforeSeq);
   if (newNotes.length) handleNewNotes(newNotes);
   const nowSlot = phaseInfo(next.phase, next.phaseT).slot;
   if (next.phase !== beforePhase) {
     app.lastSideHTML = '';
     if (!app.idle && !next.activeEvent) {
-      toastMsg(`潮钟 · ${phaseInfo(next.phase, 0).fullName}`, 'info');
+      if (app.lightTide && tideReport) showTideReportToast(tideReport);
+      else toastMsg(`潮钟 · ${phaseInfo(next.phase, 0).fullName}`, 'info');
     }
     if (nowSlot !== beforeSlot) updateSoundMood();
     if (app.idle) updateIdleHud();
@@ -1218,6 +1483,7 @@ function cacheEls() {
     'btn-desk', 'btn-sound', 'hud-sound-label', 'desk-badge', 'side-status', 'interaction-prompt', 'location-dock',
     'idle-btn', 'idle-hud', 'idle-clock', 'idle-sub', 'idle-resources', 'idle-ticker', 'idle-alert', 'toast-root',
     'panel-root', 'side-panel', 'panel-content', 'modal-root', 'boot-veil',
+    'shore-screen', 'light-tide-line', 'light-tide-text', 'btn-light', 'hud-light-label',
   ];
   for (const id of ids) els[toCamel(id)] = document.getElementById(id);
   els.pinsLayer = document.getElementById('pins-layer');
@@ -1244,6 +1510,8 @@ function toCamel(id) { return id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())
 
 function init() {
   cacheEls();
+  app.lightTide = readLightPref();
+  document.body.classList.toggle('light-tide', app.lightTide);
   app.meta = loadMeta();
   app.state = loadSaved();
   mountIcons(document);
@@ -1266,6 +1534,7 @@ function init() {
 
   initSound();
   updateSoundUI();
+  updateLightUI();
   setScreen('title');
   initTitleStage();
   updateTitle();
@@ -1289,6 +1558,9 @@ function makeDebugHandle() {
     get panel() { return app.panelLoc; },
     get idle() { return app.idle; },
     get paused() { return app.paused; },
+    get lightTide() { return app.lightTide; },
+    get shoreOpen() { return app.shoreOpen; },
+    get shoreActive() { return app.shoreActive; },
     get nearby() { return app.nearby ? { ...app.nearby } : null; },
     get walkingTo() { return app.walkingTo; },
     get meta() { return clone(app.meta); },
@@ -1311,6 +1583,11 @@ function makeDebugHandle() {
     interact: () => handleInteract(),
     advance: (seconds) => debugAdvance(seconds),
     setPhase: (phase, phaseT = 0) => debugSetPhase(phase, phaseT),
+    toggleLight: () => toggleLight(),
+    openShore: () => openShore(),
+    closeShore: () => closeShore({ silent: true }),
+    observeShore: (id) => observeShore(id),
+    careShore: (id) => careShore(id),
     closeModal: () => closeAnyModal({ silent: true, skipAfter: true }),
     openPanel: (id) => openPanel(id),
     closePanel: () => closePanel({ silent: true }),
@@ -1335,6 +1612,7 @@ function debugSetPhase(phase, phaseT = 0) {
   s.phaseT = Math.max(0, Math.min(0.99, Number(phaseT) || 0));
   if (s.phase >= 7) s.energyHike = true;
   app.state = s;
+  if (app.shoreOpen && !isLowTide(s.phase)) closeShore({ silent: true });
   saveState();
   refreshAll();
   return true;
@@ -1345,8 +1623,14 @@ function debugAdvance(seconds) {
   let guard = 0;
   while (left > 0 && guard++ < 100) {
     if (app.state.ended) break;
-    const next = E.advance(app.state, left);
+    const before = app.state;
+    let next = E.advance(app.state, left);
+    if (next.phase !== before.phase) {
+      const r = buildTideReport(before, next);
+      if (r) next = withTideReport(next, r);
+    }
     app.state = next;
+    if (app.shoreOpen && next.phase !== before.phase && !isLowTide(next.phase)) closeShore({ silent: true });
     left = 0;
     if (next.activeEvent) break;
   }

@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.0.2 · 2026-12-20  
+> v1.1.0 · 2026-12-22  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -80,7 +80,7 @@ scripts/               shot / playtest / check-content / qa
 tests/                 content / sim / playtest
 docs/                  world-bible / canon-brief / build-contract / design-notes / balance-notes / qa-report / qa-results.json
 vendor/three.module.js  Three.js r187（离线随附）
-screenshots/            QA 生成的 34 张最终截图
+screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallback 2）
 ```
 
 关键决策：
@@ -126,3 +126,70 @@ screenshots/            QA 生成的 34 张最终截图
 - 声音完全程序化（WebAudio），无音乐；首次需要手势开启。headless 只验证状态与无异常，听感由实现者在真机检查。
 - WebGL 被禁用时的回退由独立的 `npm run qa:fallback` 覆盖（6 项断言：标题 CSS fallback、启动幕、到馆帖、CSS 浮岛、七窗底栏、潮心馆面板；0 console error，仅 1 条降级 warn）。未在回退模式跑完整一季，仍不是主路径的等价替代。
 - 字体使用系统宋体/黑体（Songti SC / PingFang SC 等），非 macOS 会退到对应系统的 serif/sans；未内嵌字体。
+
+
+---
+
+## 12. v1.1 新自然主义：潮间带计划的实现笔记
+
+> 2026-12-22 · 依据 [`docs/theory/new-naturalism.md`](theory/new-naturalism.md) 与 [`docs/proposals/new-naturalism-improvement.md`](proposals/new-naturalism-improvement.md) 落地。  
+> 核心约束：**不加新货币、不加第八扇窗、不改变 8 馆运阈值与大多数原有数值**；v1.1 只在潮间带给一点点烛思（见 `balance-notes` §9）。
+
+### 12.1 落地的四件事
+
+1. **潮间带 · 听风滩**（`src/content/shore.js` · `src/ui/shore.js` · `main.js`）
+   - **纸面潮间带**，不是 3D 滩地：全屏 `#shore-screen`，手绘 SVG 潮滩 + HTML 热点 + 手记侧栏；保留原 3D 岛与七窗不动。低潮 = 午潮 / 夜潮，复用 `phaseInfo` / `DAY_PARTS.tide`，不新增时间系统。
+   - 入口在浮根圃面板的 `shoreEntryHTML()`；高潮禁用并写「潮水未退」，低潮显示「下滩」；另有 `openShore()` 守卫。低潮时全屏潮滩中显示 4 位/件（夜潮：白扣、灰弦、小页、湿页；午潮：小钳、白扣、红碗、湿页、海玻璃）的可用热点，**不显示不属于此刻的邻居**（SVG 里的红碗/小页/海玻璃也按可用性隐藏）。
+   - **不采集**：没有捕捉 / 投喂 / 图鉴完成度 / 新货币。5 位邻居 + 2 件潮水送来的东西；每项 1–2 页手记，共 12 页。观察第一眼：`state.shoreLog.observed[id] = 1`，邻居 +1 烛思（每季最多 5），手记 ID 写进 `meta.shore.notes`（跨季永久）；第二眼只解锁第二页，不再给烛思。照护动作（小钳 / 红碗 / 小页）只记 `shoreLog.cared`，不动任何数值。
+   - 潮钟在滩上照常走（它本来就不是弹层）；`simTick` 发现相位变高（低潮 → 高潮）时 `closeShore({silent:true})` + 温和提示；`debugSetPhase` 做同样一致性清理。`canShowPins` / `updatePrompt` / `syncStageInput` 都避开 `shoreOpen`。Esc 退出、Tab 焦点陷阱、`aria-label`、返回后焦点归还。
+   - 图志新增第六个页签「滩上」（`codex.js` + `codexShoreHTML`）：`unlockedShoreNoteIds(meta, state)` = `meta.shore.notes` ∪ 本季 `state.shoreLog`；只显示已见页，未见的留白；页首只写「N 页手记已成」而不写 `/ 12` 的分母。标题页也能开（无 state 时全留白）。
+   - 旧档兼容：`state.shoreLog`、`meta.shore` 缺失回退空；`hydrateRun` 清洗未知 id、夹取 stage（见 `tests/chronicle.test.mjs`）。
+
+2. **年轮与回声**（`src/sim/chronicle.js` · `views.js` · `main.js`）
+   - `buildYearRingLines(state)`：从 `flags`（deal* / nightSchool* / flood* / loan*）、`robotPolicy`、出师名单、藏卷数、`shoreLog` 观察总数、`endingId` 生成 3–6 行；**不写没发生的事**。没有可用事件时给一句朴素的「你按时添了灯油……」。
+   - `withChronicleEntry(meta, state)` 以 `state.startedAt` 为键幂等写入 `meta.chronicle`；`showEndingScreen` 先做这一步再渲染。条目保存 `ringIndex`（第几圈）、`endingTitle`、`lines`、`letter`、`returnNote`、`flags`、`shoreNotes`、`endedAt`。
+   - 结局页在「他们后来」与「下一季的种子」之间插入 `.ending-chronicle`：年轮卡、给下一季的信（≤120 字、本地）、归返笺；`saveLetter()` 直接更新 `meta.chronicle` 并 `rerenderEnding()`（保留滚动与焦点）。
+   - 下一季 `startNewRun()` 用上一份年轮生成 `state.oldEchoes = buildOldEchoes(prev)`（结局 + 旗标，1–2 条）；在 `introSeen` 时开场显示 `old-letter` 弹层（`maybeShowOldLetter()`，每季只自动弹一次，`app.oldLetterShownFor`）；「案头 → 回声」同时保留上一季的信、旧物回声与本季的真实事件回声（`buildLiveEchoes`）。跳过信不影响任何流程。
+   - 馆运簿 `endingsGalleryHTML` 增加「年轮与回声」：`<details>` 按圈展开年轮行、信与归返笺；`chronicleStats` 提供圈数 / 信数 / 归返笺数。
+   - **不调用 AI**：全部模板化、确定性、可测试。
+
+3. **轻潮模式 + 一页潮报**
+   - `app.lightTide` 读取 `localStorage['qilan-light-tide-v1']`；HUD `#btn-light` / 小柜 `toggle-light` 都可开关；`body.light-tide` 只收起 `.hud-resources`、`.side-status`，显示一行 `#light-tide-line` 岛况（按钮打开「馆势」）与新的「看数字」出口。**打开具体潮窗时仍显示完整细目**——这是本轮对提案「面板数字折叠」的收束：只把常驻仪表收起，不把决策信息藏掉；想完全看数字点「看数字」回标准即可。 
+   - 每潮相位切换时在 `simTick` / `debugAdvance` 用 `before` / `after` 差值构造 `buildTideReport`（三行：长出什么 / 谁在忙 / 岛上的天气），`withTideReport` 保留最近 12 期到 `state.tideReports`；案头新增「一页潮报」。真实 `simTick` 相位切换且开了轻潮、且没有新事件弹层时，`showTideReportToast()` 显示一张三行纸报；`debugAdvance` 只存不弹（QA 可读状态）。 
+   - **文案去分母**：侧栏「手边事 0/4」→「案头便笺 · 想做就做，不急」；案头与总览去掉 `/ 4`；完成不再计比例，引导仍按原 `guideTasks` 逻辑。QA 在 C / E 段检查。
+
+4. **归返笺**
+   - `content` 在 `chronicle.js`：`RETURN_NOTES` 6 张；`returnNoteChoices(meta)` 按 `runCount` 轮换（每季 3 张、稳定、六季覆盖全部 6 张）；`meta.returnNotes` 存 `{start, endingId, cardId, text, note, at}`，同时回写 `meta.chronicle[].returnNote`，供馆运簿显示。
+   - 结局页 `.ec-return`：未选时 `open-return-notes` 弹 3 选 1（`.rn-card`）；选后显示字条 + 可选回写 textarea（≤80 字）+「留在归返簿」；「换一张」可重选。**不验证、不排行、不发送、不推送**。
+
+### 12.2 数据模型（新增字段）
+
+| 存储 | 字段 | 说明 |
+| --- | --- | --- |
+| `state` | `shoreLog: { observed: {id: 1\|2}, cared: {id: true} }` | 本季潮间带进度；`hydrateRun` 清洗 |
+| `state` | `tideReports: Report[]`（最多 12） | 每潮 `{phase,title,lines,part,partName,at}` |
+| `state` | `oldEchoes: string[]`（≤4） | 新季开场旧物回声；`createRun` 默认空 |
+| `meta` | `chronicle: Entry[]` | 每季一条，`start` 幂等；含年轮、信、归返笺 |
+| `meta` | `shore: { notes: string[] }` | 跨季永久手记 ID；只接受 `SHORE_NOTE_BY_ID` 合法 id |
+| `meta` | `returnNotes: Note[]` | 归返簿；支持回写 |
+| `localStorage` | `qilan-light-tide-v1` | 轻潮偏好（`'1'`/`'0'`） |
+
+- 未改 `SAVE_VERSION`：旧档缺字段全部用空值补；`tests/chronicle.test.mjs` 覆盖旧档 / 非法字段。
+- 新季 `startNewRun` 不再清空 `meta`；`meta.endings` 照旧；`runCount` +1；`meta.chronicle` 保留历史。
+
+### 12.3 取舍与已知边界
+
+- **纸面优先**：提案的推荐是先用纸面潮间带验证玩法；v1.1 未新建 3D 滩地。全屏 SVG 潮滩 + 手记侧栏可同时用于 WebGL 正常与 fallback。
+- **不加数值循环**：潮间带只有每季最多 5 烛思的一次性第一眼奖励；无法通过刷手记获得更多。照护没有数值，不会让「帮它」变成功利操作。
+- **不碰 v1.2**：潮心树四季、收灯与余潮、机器年轮、代谢一页都未实现；「长潮无限」的问题保持原样等待下一轮。
+- **旧物回声**只在下一季案头与「回声」里出现，不注入事件流、不占信件；旧信只在开新季时自动弹一次，刷新不会重复弹。案头始终能读。
+- **轻潮范围**：只收起 HUD/馆势，潮窗细目保留；打开面板时潮钟暂歇。无障碍 / fallback 仍可进入潮间带（从浮根圃面板）。
+- **未验证**：Safari/Firefox、真机触屏、低端 GPU、小屏（<360px）潮间带；QA 用 390×844 + 1440×900。
+
+### 12.4 v1.1 验收摘要
+
+- `npm test` → **26 / 26**（新增 `tests/chronicle.test.mjs` 7 项：潮间带规则、潮报、年轮、旧物回声、归返笺、hydrate、旧档）。
+- `npm run playtest` → **8 / 8**，与 v1.0.2 相同（数值阈值未改）。
+- `npm run qa` → **96 / 96**、**46 张截图**、0 console error、0 console warning（在 v1.0.2 的 70 项基础上重写/更名 6 项、新增 26 项）。
+- `npm run qa:fallback` → **6 / 6**、2 张截图；总截图 **48 张**。
+- 新增截图：`37-ending-yearring`、`38-return-notes`、`39-ending-chronicle`、`40-light-tide`、`41-tide-report`、`42-shore`、`43-shore-observed`、`44-codex-shore`、`45-mobile-shore`、`46-old-letter`、`47-new-season-echoes`、`48-gallery-chronicle`。
