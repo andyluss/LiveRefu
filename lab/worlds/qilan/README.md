@@ -146,7 +146,7 @@ src/
   audio/soundscape.js   WebAudio 环境声
 scripts/                playtest.mjs · qa.mjs · check-content.mjs · shot.mjs
 tests/                  content.test.mjs · sim.test.mjs · playtest.test.mjs · chronicle.test.mjs · phenology.test.mjs · v12-extras.test.mjs（33 项）
-docs/                   world-bible · canon-brief · design-notes · balance-notes · qa-report · qa-results.json · build-contract（历史契约） · theory/ · proposals/
+docs/                   world-bible · canon-brief · design-notes · balance-notes · qa-report · qa-results.json · build-contract（历史契约） · theory/ · proposals/ · prototypes/
 vendor/three.module.js  Three.js r187
 screenshots/            QA 生成 50 张最终截图（主流程 48 + WebGL 回退 2）
 ```
@@ -192,8 +192,10 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
 | [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |
 | [`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) | **《栖澜》新自然主义改进提案 · 潮间带计划**（v1.1 + v1.2 已全部落地）：潮间带听风滩、年轮与回声、轻潮、归返笺、潮心树四季、岛脉、机器年轮、收灯与余潮、残页回浆 |
-| [`docs/proposals/mainline-gameplay-directions.md`](docs/proposals/mainline-gameplay-directions.md) | **主线玩法方向提案 · 让「好玩」长在万卷馆的土里**（v0.1，待选型）：A《校书有灵》/ B《补页成图》/ C《错页疑云》/ D《一池一世界》/ E《万卷茶席》五个方向，对比、推荐、MVP 与拍板清单 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.2.2） |
+| [`docs/proposals/mainline-gameplay-directions.md`](docs/proposals/mainline-gameplay-directions.md) | **主线玩法方向提案 · 让「好玩」长在万卷馆的土里**（v0.1，**已选型 B → A → D**）：A《校书有灵》/ B《补页成图》/ C《错页疑云》/ D《一池一世界》/ E《万卷茶席》五个方向，对比、推荐、MVP 与拍板清单 |
+| [`docs/proposals/buye-design.md`](docs/proposals/buye-design.md) | **《补页成图》玩法设计稿 v0.1**（主线 B 先行验证）：5×5 卷面、十二潮、两点墨、10 套互文、留白、卷评、接入方案、验证标准与待确认问题 |
+| [`docs/prototypes/buye-prototype.html`](docs/prototypes/buye-prototype.html) | **《补页成图》可点击验证原型**（独立单页，零依赖）：系统 / 浅色 / 深色三态；预览见 [中盘](docs/prototypes/buye-preview.png) / [结卷](docs/prototypes/buye-finish.png) |
+| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.2.3） |
 
 ---
 
