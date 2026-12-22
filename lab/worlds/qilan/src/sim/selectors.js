@@ -44,6 +44,10 @@ export function robotFactor(state) {
 export function robotLevel(state, id) {
   return state.robots?.[id] ?? 1;
 }
+/** v1.2 机器年轮：这一潮是否轮休（同一 id 且同一 phase 才生效；下一潮回岗）。 */
+export function isRobotResting(state, id) {
+  return !!state?.robotRest && state.robotRest.id === id && state.robotRest.phase === state.phase;
+}
 
 export function slotPreview(state, slot) {
   if (!slot) return null;
@@ -55,7 +59,7 @@ export function slotPreview(state, slot) {
   const mf = 0.8 + clamp(state.morale, 0, 100) * 0.004;
   const active = isRobotActive(state);
   const coPilot = state.robotPolicy === 'copilot';
-  const yanMul = active ? 1 + 0.07 * robotLevel(state, 'yan') * (coPilot ? 1.25 : 1) : 1;
+  const yanMul = active && !isRobotResting(state, 'yan') ? 1 + 0.07 * robotLevel(state, 'yan') * (coPilot ? 1.25 : 1) : 1;
   let pages = 5.5 * mode.pagesMul * volMul * mf;
   if (info.tide === 'up') pages *= 1.2;
   pages *= yanMul;
@@ -82,6 +86,9 @@ export function computeEffects(state) {
   const active = isRobotActive(state);
   const coPilot = state.robotPolicy === 'copilot';
   const factor = active ? (coPilot ? 1.25 : 1) : 0;
+  const yanRested = isRobotResting(state, 'yan');
+  const yeRested = isRobotResting(state, 'ye');
+  const tingRested = isRobotResting(state, 'ting');
 
   let pages = 0, insight = 0, readers = 0, trust = 0, boundary = 0, morale = 0, craft = 0;
   const slots = (state.slots || []).map((slot) => slotPreview(state, slot));
@@ -92,7 +99,7 @@ export function computeEffects(state) {
   }
 
   // 机器：听贝给阅众；砚龟的活页已在槽位里乘过；页蛾影响修缮费。
-  if (active) readers += 0.4 * robotLevel(state, 'ting') * (coPilot ? 1.25 : 1);
+  if (active && !tingRested) readers += 0.4 * robotLevel(state, 'ting') * (coPilot ? 1.25 : 1);
 
   // 共阅方案
   const access = ACCESS_BY_ID[state.accessPolicy] || ACCESS_BY_ID.gift;
@@ -134,7 +141,7 @@ export function computeEffects(state) {
   const craftRounded = Math.round(craft);
   const income = state.grant + accessIncome + craftRounded + deal;
 
-  const yeReduction = active ? 3 * robotLevel(state, 'ye') * (coPilot ? 1.25 : 1) : 0;
+  const yeReduction = active && !yeRested ? 3 * robotLevel(state, 'ye') * (coPilot ? 1.25 : 1) : 0;
   const repair = Math.max(1, Math.round(10 - yeReduction));
   const budget = state.budgetMode === 'lean' ? -9 : state.budgetMode === 'ample' ? 12 : 0;
   const energy = state.energyHike ? 8 : 0;
@@ -158,7 +165,7 @@ export function computeEffects(state) {
     phaseInfo: info,
     rates: { pages, insight, readers, trust, boundary, morale },
     slots,
-    robot: { active, policy: state.robotPolicy, factor, yanFactor: active ? 1 + 0.07 * robotLevel(state, 'yan') * (coPilot ? 1.25 : 1) : 1, yeReduction, tingBonus: active ? 0.4 * robotLevel(state, 'ting') * (coPilot ? 1.25 : 1) : 0 },
+    robot: { active, policy: state.robotPolicy, factor, resting: { yan: yanRested, ye: yeRested, ting: tingRested }, yanFactor: active && !yanRested ? 1 + 0.07 * robotLevel(state, 'yan') * (coPilot ? 1.25 : 1) : 1, yeReduction, tingBonus: active && !tingRested ? 0.4 * robotLevel(state, 'ting') * (coPilot ? 1.25 : 1) : 0 },
     cash: {
       grant: state.grant, access: accessIncome, craft: craftRounded, deal,
       income, base, staff, repair, budget, energy, expenses, net,

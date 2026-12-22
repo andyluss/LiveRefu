@@ -78,6 +78,8 @@ const app = {
   shoreActive: null,
   shoreReturn: null,
   oldLetterShownFor: null,
+  nightWatch: false,
+  nightWatchReturn: null,
 };
 
 const els = {};
@@ -208,6 +210,39 @@ function openReturnNoteModal() {
 function openTreeWhisper() {
   if (!app.state) return;
   openModal({ type: 'tree-whisper', label: '听树', html: V.treeWhisperHTML(app.state), dismissible: true, className: 'modal-tree-whisper' });
+}
+
+function openConfirmCloseSeason() {
+  if (!app.state) return;
+  openModal({ type: 'confirm-close-season', label: '收灯过冬', html: V.confirmCloseSeasonHTML(app.state), dismissible: true, className: 'modal-confirm' });
+}
+function enterNightWatch() {
+  if (!app.state || app.nightWatch) return;
+  app.nightWatchReturn = app.modal?.returnFocus || document.activeElement;
+  if (app.modal) closeAnyModal({ silent: true, skipAfter: true });
+  if (app.panelLoc) closePanel({ silent: true });
+  app.nightWatch = true;
+  document.body.classList.add('night-watch-open');
+  if (els.nightWatchScreen) {
+    els.nightWatchScreen.hidden = false;
+    els.nightWatchScreen.innerHTML = V.nightWatchHTML();
+    mountIcons(els.nightWatchScreen);
+  }
+  syncStageInput(); updatePrompt(); updatePinsVisibility(); updateDock();
+  requestAnimationFrame(() => { try { els.nightWatchScreen?.querySelector('#night-watch-title')?.focus({ preventScroll: true }); } catch { /* ignore */ } });
+}
+function exitNightWatch({ silent = false } = {}) {
+  if (!app.nightWatch) return;
+  app.nightWatch = false;
+  document.body.classList.remove('night-watch-open');
+  if (els.nightWatchScreen) { els.nightWatchScreen.hidden = true; els.nightWatchScreen.innerHTML = ''; }
+  syncStageInput(); updatePrompt(); updatePinsVisibility(); updateHud();
+  const ret = app.nightWatchReturn; app.nightWatchReturn = null;
+  if (!silent) {
+    if (ret && ret.isConnected && ret.getClientRects().length > 0) { try { ret.focus({ preventScroll: true }); } catch { /* ignore */ } }
+    else if (app.screen === 'ending') { try { document.querySelector('#ending-screen [data-action="enter-night-watch"]')?.focus({ preventScroll: true }); } catch { /* ignore */ } }
+    else { try { $('#world-canvas')?.focus({ preventScroll: true }); } catch { /* ignore */ } }
+  }
 }
 function syncReturnNoteToChronicle(note) {
   app.meta.chronicle = chronicalOf(app.meta).map((e) => e.start === app.state.startedAt ? { ...e, returnNote: note ? { ...note } : null } : e);
@@ -402,6 +437,7 @@ function updateSoundMood() {
 // ── 屏幕与标题 ──────────────────────────────────────────────────────────────
 function setScreen(next) {
   if (app.shoreOpen) closeShore({ silent: true });
+  if (app.nightWatch) exitNightWatch({ silent: true });
   app.screen = next;
   document.body.dataset.screen = next;
   els.titleScreen.hidden = next !== 'title';
@@ -650,7 +686,7 @@ async function continueAfterEnding() {
   await enterGame({ fresh: false });
   refreshAll();
   maybeOpenEvent();
-  toastMsg('灯还亮着。长潮继续，望潮台也还在。', 'info');
+  toastMsg('灯还亮着。余下三潮，慢慢收尾；之后可去望潮台收灯过冬。', 'info');
 }
 
 // ── 弹层管理 ────────────────────────────────────────────────────────────────
@@ -806,7 +842,7 @@ function handlePins(anchors) {
   applyPins();
 }
 function canShowPins() {
-  return app.screen === 'game' && !app.modal && !app.panelLoc && !app.idle && !app.shoreOpen && !app.worldFailed;
+  return app.screen === 'game' && !app.modal && !app.panelLoc && !app.idle && !app.shoreOpen && !app.nightWatch && !app.worldFailed;
 }
 function applyPins() {
   if (!app.pinEls.size) return;
@@ -829,11 +865,11 @@ function ensurePins() {
 }
 function syncStageInput() {
   if (!app.worldStage?.ok) return;
-  const enabled = app.screen === 'game' && !app.modal && !app.panelLoc && !app.idle && !app.shoreOpen;
+  const enabled = app.screen === 'game' && !app.modal && !app.panelLoc && !app.idle && !app.shoreOpen && !app.nightWatch;
   app.worldStage.setInputEnabled?.(enabled);
 }
 function updatePrompt() {
-  const show = app.screen === 'game' && app.nearby && !app.modal && !app.panelLoc && !app.idle && !app.shoreOpen && !app.walkingTo && !app.worldFailed;
+  const show = app.screen === 'game' && app.nearby && !app.modal && !app.panelLoc && !app.idle && !app.shoreOpen && !app.nightWatch && !app.walkingTo && !app.worldFailed;
   if (!show) {
     els.interactionPrompt.hidden = true;
     app.lastPromptKey = '';
@@ -1172,6 +1208,16 @@ const ACTIONS = {
   'pick-return-note': (el) => pickReturnNote(el.dataset.id),
   'save-return-back': () => saveReturnBack(),
   'listen-tree': () => openTreeWhisper(),
+  'close-season': () => {
+    if (!app.state || !(app.screen === 'ending' || (app.state.phase > SEASON_PHASES && app.state.flags?.finaleHeld))) { toastMsg('望潮夜还没落定；先去望潮台把这一季念给潮水听。', 'info'); return; }
+    openConfirmCloseSeason();
+  },
+  'confirm-close-season': () => { closeAnyModal({ silent: true, skipAfter: true }); closePanel({ silent: true }); startNewRun(); },
+  'enter-night-watch': () => enterNightWatch(),
+  'exit-night-watch': () => exitNightWatch(),
+  'rest-robot': (el) => { const r = ROBOT_BY_ID[el.dataset.robot]; panelMutate((s) => E.restRobot(s, el.dataset.robot), { focusKey: el.dataset.key, chime: 'soft', toast: `${r?.name || '缄默机'}轮休一潮；这一潮它不工作。` }); },
+  'mend-scrap': (el) => panelMutate((s) => E.mendScrap(s), { focusKey: el.dataset.key, chime: 'success', toast: '残页回浆：+2 活页，+1 馆心。' }),
+  'mend-book': (el) => panelMutate((s) => E.mendBook(s), { focusKey: el.dataset.key, chime: 'success', toast: '旧书修好了：+2 馆心，+1 公信。' }),
   'close-toast': () => {},
 };
 
@@ -1210,6 +1256,19 @@ function onDocumentKeydown(e) {
       } else if (active === last || !card?.contains(active)) {
         e.preventDefault(); first.focus();
       }
+    }
+    return;
+  }
+  if (app.nightWatch) {
+    if (e.key === 'Escape') { e.preventDefault(); exitNightWatch(); return; }
+    if (e.key === 'Tab') {
+      const focusables = focusableIn(els.nightWatchScreen);
+      if (!focusables.length) { e.preventDefault(); return; }
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) { if (active === first || !els.nightWatchScreen?.contains(active)) { e.preventDefault(); last.focus(); } }
+      else if (active === last || !els.nightWatchScreen?.contains(active)) { e.preventDefault(); first.focus(); }
+      return;
     }
     return;
   }
@@ -1294,7 +1353,8 @@ function updateIdleHud() {
   const s = app.state;
   const info = phaseInfo(s.phase, s.phaseT);
   setText($('#idle-clock'), info.fullName);
-  setText($('#idle-sub'), `${info.overtime ? '长潮 · 十二潮已满' : `第 ${Math.min(s.phase, SEASON_PHASES)} / ${SEASON_PHASES} 潮`} · ${info.tideName}（${info.tideHint}）· ${info.weather}。`);
+  const idleStage = info.overtime ? (s.afterglow > 0 ? `长潮 · 余潮 ${s.afterglow} / 3` : s.flags?.finaleHeld ? '长潮 · 余潮已尽' : '长潮 · 十二潮已满') : `第 ${Math.min(s.phase, SEASON_PHASES)} / ${SEASON_PHASES} 潮`;
+  setText($('#idle-sub'), `${idleStage} · ${info.tideName}（${info.tideHint}）· ${info.weather}。`);
   const res = `<span>${icon('pages', 15)} <b>${Math.floor(s.pages)}</b> 活页</span><span>${icon('insight', 15)} <b>${Math.floor(s.insight)}</b> 烛思</span><span>${icon('readers', 15)} <b>${Math.floor(s.readers)}</b> 阅众</span><span>${icon('cash', 15)} <b>${Math.round(s.cash)}</b> 卷贝</span><span>${icon('boundary', 15)} 边界 <b>${Math.round(s.boundary)}</b></span>`;
   if (res !== app.lastIdleHTML) { app.lastIdleHTML = res; $('#idle-resources').innerHTML = res; }
   const notes = s.notes.slice(-4).reverse();
@@ -1326,7 +1386,13 @@ function updateHud() {
   setText(els.clockPhase, info.fullName);
   setText(els.clockTide, `${info.tideName} · ${info.tideHint}`);
   setText(els.clockRemain, fmtMMSS(info.remain));
-  setText(els.clockSub, info.overtime ? `长潮 · 已满十二潮 · ${hold || '可去望潮台'}` : `第 ${info.phase} / ${SEASON_PHASES} 潮${hold ? ` · ${hold}` : ''}`);
+  let clockSub = `第 ${info.phase} / ${SEASON_PHASES} 潮${hold ? ` · ${hold}` : ''}`;
+  if (info.overtime) {
+    if (s.afterglow > 0) clockSub = `长潮 · 余潮 ${s.afterglow} / 3${hold ? ` · ${hold}` : ''}`;
+    else if (s.flags?.finaleHeld) clockSub = `长潮 · 余潮已尽 · ${hold || '可去望潮台收灯'}`;
+    else clockSub = `长潮 · 已满十二潮 · ${hold || '可去望潮台'}`;
+  }
+  setText(els.clockSub, clockSub);
   setText(els.clockWeather, hold ? hold : `${phenoForPhase(s.phase).name} · ${info.weather}`);
   const pct = Math.round(Math.min(100, Math.max(0, (1 - s.phaseT) * 100)));
   if (els.clockBarFill && els.clockBarFill.style.width !== `${pct}%`) els.clockBarFill.style.width = `${pct}%`;
@@ -1365,7 +1431,7 @@ function refreshAll(skipPanel = false) {
 }
 // ── 潮钟：每 180ms 推进一步；面板/弹层/暂停时停；留馆时继续 ───────────────────
 function canAdvance() {
-  return !!app.state && app.screen === 'game' && !app.state.ended && !app.paused && !app.modal && !app.state.activeEvent && (app.idle || !app.panelLoc);
+  return !!app.state && app.screen === 'game' && !app.state.ended && !app.paused && !app.modal && !app.state.activeEvent && !app.nightWatch && (app.idle || !app.panelLoc);
 }
 function simTick() {
   const now = performance.now();
@@ -1427,6 +1493,9 @@ function handleNewNotes(newNotes) {
       toastMsg(n.title === '十二潮已满' ? '十二潮已满：可去望潮台主持望潮夜。' : '灯油调价了：第 7 潮起每潮多支 8 贝。', n.title === '十二潮已满' ? 'good' : 'warn');
       if (app.sound?.isEnabled()) app.sound.chime?.(n.title === '十二潮已满' ? 'success' : 'warning');
     }
+    else if (n.kind === 'system' && n.title === '余潮已尽') { toastMsg('余潮已尽：去望潮台「收灯过冬」，或留馆守夜。', 'gold'); if (app.sound?.isEnabled()) app.sound.chime?.('soft'); }
+    else if (n.kind === 'system' && n.title === '潮水送来一页残页') { toastMsg('潮水送来一页残页：去浮根圃可以回浆。', 'info'); }
+    else if (n.kind === 'system' && n.title === '一册旧书受潮了') { toastMsg('一册旧书受潮了：去织卷坊可以修一修。', 'info'); }
   }
   updateHud();
 }
@@ -1489,7 +1558,7 @@ function cacheEls() {
     'btn-desk', 'btn-sound', 'hud-sound-label', 'desk-badge', 'side-status', 'interaction-prompt', 'location-dock',
     'idle-btn', 'idle-hud', 'idle-clock', 'idle-sub', 'idle-resources', 'idle-ticker', 'idle-alert', 'toast-root',
     'panel-root', 'side-panel', 'panel-content', 'modal-root', 'boot-veil',
-    'shore-screen', 'light-tide-line', 'light-tide-text', 'btn-light', 'hud-light-label',
+    'shore-screen', 'light-tide-line', 'light-tide-text', 'btn-light', 'hud-light-label', 'night-watch-screen',
   ];
   for (const id of ids) els[toCamel(id)] = document.getElementById(id);
   els.pinsLayer = document.getElementById('pins-layer');
@@ -1565,6 +1634,7 @@ function makeDebugHandle() {
     get idle() { return app.idle; },
     get paused() { return app.paused; },
     get lightTide() { return app.lightTide; },
+    get nightWatch() { return app.nightWatch; },
     get shoreOpen() { return app.shoreOpen; },
     get shoreActive() { return app.shoreActive; },
     get nearby() { return app.nearby ? { ...app.nearby } : null; },
@@ -1592,6 +1662,8 @@ function makeDebugHandle() {
     toggleLight: () => toggleLight(),
     openShore: () => openShore(),
     closeShore: () => closeShore({ silent: true }),
+    enterNightWatch: () => enterNightWatch(),
+    exitNightWatch: () => exitNightWatch({ silent: true }),
     observeShore: (id) => observeShore(id),
     careShore: (id) => careShore(id),
     closeModal: () => closeAnyModal({ silent: true, skipAfter: true }),

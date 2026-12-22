@@ -1,6 +1,6 @@
 # 平衡笔记 · 最终数值与馆运路线
 
-> 适用版本：v1.2.0（2026-12-22；v1.0.0 的阈值与数值未改，新增见 §9 / §10）  
+> 适用版本：v1.2.1（2026-12-22；v1.0.0 的阈值与数值未改，新增见 §9 / §10 / §11）  
 > 唯一事实来源：`src/content/world.js`（常量）、`src/sim/selectors.js`（速率与账本）、`src/sim/engine.js`（结算）、`src/sim/ending.js`（馆运）、`src/sim/offline.js`（潮息）。  
 > `docs/build-contract.md` 是首版施工契约，其中旧数值已被本文与代码覆盖。改动平衡后必须同步更新 `tests/sim.test.mjs`、`tests/playtest.test.mjs` 与本文。
 
@@ -217,3 +217,21 @@ cash = round2(cash + 净)
 - **岛脉 · 代谢一页**：`islandPulseHTML(state)` 读 `computeEffects(state)` 与 `state` 当前值（`fx.rates` / `fx.cash` / `readers` / `trust` / `morale` / 学徒 / 藏卷），只读展示，无按钮、无点击效果。
 - **未新增**：资源、货币、状态字段、存档迁移、事件选项、结局阈值。`SAVE_VERSION` 仍为 1；v1.1.1 → v1.2.0 无数据迁移。
 - **验证**：`npm test` 29/29（新增 `phenology.test.mjs` 3 项）；`playtest` 8/8 与 v1.0.2 相同；QA 101/101（+5 条 UI 断言）；对数值零影响。
+
+
+---
+
+## 11. v1.2 完成：机器年轮 / 余潮 / 残页回浆的数值
+
+> 规则来源：`src/sim/engine.js`（`restRobot` / `continueAfterEnding` / `finishPhase` / `mendScrap` / `mendBook`）、`src/sim/selectors.js`（`isRobotResting`）。`npm run playtest` 仍 **8 / 8**，8 条原策略均未改。
+
+- **机器轮休**（`restRobot`，每潮至多一台；封存时不能轮休）：
+  - 当潮该机器效果关闭：砚龟 → 三股潮眼活页加成回到 ×1；页蛾 → 修缮提存回到 10 贝（不减 3×限位×共驾）；听贝 → 阅众加成归零（共驾 ×1.25 也不计）。其它政策 / 馆心 / 边界规则不变。
+  - 只在翻出一页**新**旧日志时 **馆心 +1**（每台 2 页，一季最多 6 次）；日志已翻完后再轮休没有馆心，只休息。无轮休费用、无额外扣分。
+  - 下一潮自动回岗（`finishPhase` 清 `robotRest`）；`isRobotResting` 只在 `robotRest.phase === state.phase` 时生效。
+  - 旧日志按潮次也可自动解锁：`atPhase` 4 / 9 左右（各台略有 4/5/9/10 差异）；提前轮休可提前翻页，不能重复领取。
+- **余潮**（`continueAfterEnding`）：`afterglow = 3`。之后每完成一潮 `afterglow - 1`；到 0 时推一条「余潮已尽」便笺。**没有数值奖励 / 惩罚**；0 后仍可继续长潮、收灯或守夜。再次举办望潮夜会重置为 0（`holdFinale`）。
+- **残页回浆**（`mendScrap`，浮根圃）：消耗 **1 残页 + 1 烛思** → **+2 活页、+1 馆心**；不产卷贝。
+- **旧书修补**（`mendBook`，织卷坊）：消耗 **1 旧书 + 2 活页 + 1 烛思** → **+2 馆心、+1 公信**。
+- **残页 / 旧书供给**：新季初始各 1；第 4、8 潮各送 1 残页（上限 3），第 7、11 潮各送 1 旧书（上限 2）。只作可选小循环；不进入资源栏，不影响结局阈值。
+- **测试 / QA**：`tests/v12-extras.test.mjs` 4 项（总 33）；QA 111 / 111、48 张主流程截图 + 2 fallback = 50。`playtest` 8/8 不变；8 馆运阈值未改。

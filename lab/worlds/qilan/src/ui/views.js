@@ -15,11 +15,12 @@ import { ENDINGS, ENDING_FATES } from '../content/endings.js';
 import {
   computeEffects, stateWarnings, guideTasks, eventOptionChips, optionForState,
   fmt1, fmtDelta, volumeCount, graduatedCount, trackVolumeCount, trackVolumeBonus,
-  readyForFinale, endingSignals, apprenticeStatus, robotUpgradeInfo,
+  readyForFinale, endingSignals, apprenticeStatus, robotUpgradeInfo, isRobotResting,
 } from '../sim/selectors.js';
 import { canStartLesson } from '../sim/engine.js';
 import { ENDING_CRITERIA } from '../sim/ending.js';
 import { PHENOLOGIES, phenoForPhase, phenoLabel, treeWhisper } from '../content/phenology.js';
+import { robotAge, unlockedRobotLogs, questionJar } from '../content/robotYears.js';
 import { shoreEntryHTML } from './shore.js';
 import {
   chronicalOf, findChronicle, getPrevChronicle, returnNoteChoices, RETURN_NOTE_BY_ID,
@@ -52,8 +53,8 @@ export function formatElapsed(sec) {
 }
 
 const GUIDE_ICONS = { slots: 'spark', lesson: 'quill', volume: 'scroll', loose: 'pages' };
-const NOTE_LABELS = { system: '馆务', event: '来信', lesson: '课记', volume: '入藏', page: '游页', defense: '出师', finale: '望潮夜', idle: '归馆笺' };
-const NOTE_ICONS = { system: 'info', event: 'desk', lesson: 'quill', volume: 'scroll', page: 'pages', defense: 'flag', finale: 'moonStars', idle: 'waves' };
+const NOTE_LABELS = { system: '馆务', event: '来信', lesson: '课记', volume: '入藏', page: '游页', defense: '出师', finale: '望潮夜', idle: '归馆笺', robot: '缄默机' };
+const NOTE_ICONS = { system: 'info', event: 'desk', lesson: 'quill', volume: 'scroll', page: 'pages', defense: 'flag', finale: 'moonStars', idle: 'waves', robot: 'boundary' };
 
 // ── 小部件 ──────────────────────────────────────────────────────────────────
 function pulseBar(label, value, tone) {
@@ -293,6 +294,7 @@ function atelierPanel(state, ui) {
         }).join('')}</div>
       </article>`;
     }).join('')}</div>
+    ${bookMendHTML(state)}
     ${state.pages < 11 ? `<div class="hint-banner">${icon('info', 16)}<span>活页还不太够。可以回潮心馆调一调读法，或等下一潮。</span></div>` : ''}
     <div class="panel-note">${icon('info', 13)} 每一卷入藏都会为同卷种提供永久 +12% 潮眼加成；入藏的版本会影响当刻的烛思、阅众、卷贝或馆心，也会被记进图志的「卷灵」。</div>`;
 }
@@ -349,6 +351,9 @@ function ledgerPanel(state) {
 function quietPanel(state) {
   const coPilot = state.robotPolicy === 'copilot';
   const sealed = state.robotPolicy === 'sealed';
+  const restingId = state.robotRest && state.robotRest.phase === state.phase ? state.robotRest.id : null;
+  const jar = questionJar(state);
+  const jarCount = jar.filter((q) => q.collected).length;
   return `
     <div class="ph-intro"><p>三台受控的缄默机在这里充电、归架、补纸、检索。它们只做窄任务，每一条日志都要人复核。三缄不是捆住机器的绳，是递给人的扶手。</p><span class="tide-badge">${icon('boundary', 14)} 人机边界 ${n0(state.boundary)}</span></div>
     <section class="panel-section">
@@ -360,16 +365,49 @@ function quietPanel(state) {
       <div class="robot-list">${ROBOTS.map((r) => {
         const lv = state.robots[r.id] || 1;
         const up = robotUpgradeInfo(state, r.id);
-        return `<article class="robot-card ${sealed ? 'is-sealed' : ''}" style="--rc:${r.color}">
+        const isRest = restingId === r.id;
+        const otherRest = !!restingId && !isRest;
+        const logs = unlockedRobotLogs(state, r.id);
+        const openLogs = logs.filter((l) => l.unlocked);
+        const lockedN = logs.length - openLogs.length;
+        return `<article class="robot-card ${sealed ? 'is-sealed' : ''} ${isRest ? 'is-resting' : ''}" style="--rc:${r.color}">
           <div class="robot-head"><div class="robot-badge">${esc(r.glyph)}</div><div class="robot-title"><span class="robot-code">${esc(r.code)}</span><h3>${esc(r.name)} <small>${esc(r.en)}</small></h3><div class="robot-role">${esc(r.role)}</div></div><div class="robot-lv" aria-label="限位等级 ${lv} / 3">${[1, 2, 3].map((i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}<small>限位 ${lv} / 3</small></div></div>
           <p class="robot-desc">${esc(r.desc)}</p>
-          <div class="robot-effect"><span>${sealed ? '封存中，效果静默' : esc(r.effect(lv, coPilot))}</span><em>“${esc(r.limit)}”</em></div>
-          <div class="robot-foot"><span class="robot-usage">三缄：不代答 · 不擅断 · 不越夜</span>${up.maxed ? `<span class="maxed">限位器已到最高档</span>` : `<button class="btn btn-glass btn-small" type="button" data-action="upgrade-robot" data-robot="${r.id}" data-key="upgrade-${r.id}" ${up.canAfford ? '' : 'disabled'}>升级限位器 · ${up.cost.cash} 贝 + ${up.cost.insight} 烛思</button>`}</div>
+          <div class="robot-effect"><span>${sealed ? '封存中，效果静默' : isRest ? '轮休中 · 这一潮只休息，不工作' : esc(r.effect(lv, coPilot))}</span><em>“${esc(r.limit)}”</em></div>
+          <div class="robot-years"><div class="ry-head"><span>机龄 ${robotAge(state)} 潮</span><small>旧日志 ${openLogs.length} / ${logs.length} 页${isRest ? ' · 轮休中' : ''}</small></div>${openLogs.map((l) => `<div class="ry-log"><b>${esc(l.title)}</b><p>${esc(l.text)}</p></div>`).join('')}${lockedN ? `<p class="ry-locked">${icon('lock', 12)} 还有 ${lockedN} 页旧日志没翻出来：再守几潮，或让它轮休一潮。</p>` : ''}</div>
+          <div class="robot-foot"><span class="robot-usage">三缄：不代答 · 不擅断 · 不越夜</span><span class="robot-btns"><button class="btn btn-glass btn-small" type="button" data-action="rest-robot" data-robot="${r.id}" data-key="rest-${r.id}" ${sealed || isRest || otherRest ? 'disabled' : ''}>${isRest ? '轮休中 · 下一潮回岗' : otherRest ? '这潮已有一台在歇' : '让它轮休一潮'}</button>${up.maxed ? `<span class="maxed">限位器已到最高档</span>` : `<button class="btn btn-glass btn-small" type="button" data-action="upgrade-robot" data-robot="${r.id}" data-key="upgrade-${r.id}" ${up.canAfford ? '' : 'disabled'}>升级限位器 · ${up.cost.cash} 贝 + ${up.cost.insight} 烛思</button>`}</span></div>
         </article>`;
       }).join('')}</div>
     </section>
+    <section class="panel-section robot-jar" aria-label="听贝的问题罐">
+      <div class="ps-head"><h3>听贝的问题罐</h3><span>${jarCount} 个答不上来的问题 · 不代答，只收着</span></div>
+      <div class="jar-list">${jar.filter((q) => q.collected).map((q, i) => `<blockquote class="jar-q"><span>${i + 1}</span><p>“${esc(q.text)}”</p></blockquote>`).join('') || '<p class="empty-note">问题罐还是空的。听贝要再听几潮，才敢把答不上来的问题留下来。</p>'}</div>
+      <p class="panel-note">${icon('info', 13)} 它不替你答。答不上来的问题被留在罐里；问题比答案值得收着。</p>
+    </section>
     <div class="panel-note">${icon('info', 13)} 三缄：边界每潮 +0.5；共驾：机器效果 ×1.25，边界每潮 −1.8；封存：机器不生效，边界 +0.9、馆心 −0.4。事件会因你如何用它们而改变走向。</div>
     <blockquote class="panel-quote">“界线不是墙，是扶手。”<cite>—— 闻砚，缄默库门楣</cite></blockquote>`;
+}
+
+// ── v1.2 代谢小循环：残页回浆 / 旧书修补 ──────────────────────────────────
+function scrapMendHTML(state) {
+  const m = state.mending || { scraps: 0, mendedScraps: 0 };
+  const has = (m.scraps || 0) > 0;
+  const can = has && state.insight >= 1;
+  return `<section class="panel-section mending mending-scrap" aria-label="残页回浆">
+    <div class="ps-head"><h3>残页回浆</h3><span>${has ? `潮水在石缝里留下 ${m.scraps} 页残页` : '潮水暂时没再送来残页'}</span></div>
+    <p class="mending-line">被浪泡软的旧页，字迹还认得一半。泡软、抄清、重新抄进纸里——它又长出两页新活页。${m.mendedScraps ? `本季已回浆 ${m.mendedScraps} 页。` : ''}</p>
+    <div class="mending-row"><span class="action-meta">−1 烛思 → +2 活页 · +1 馆心 · 案头多一笔手记</span><button class="btn btn-glass btn-small" type="button" data-action="mend-scrap" data-key="mend-scrap" ${can ? '' : 'disabled'}>${has ? (state.insight >= 1 ? '把残页抄回新纸' : '烛思不够 · 先去读一页') : '等下一回潮水'}</button></div>
+  </section>`;
+}
+function bookMendHTML(state) {
+  const m = state.mending || { books: 0, mendedBooks: 0 };
+  const has = (m.books || 0) > 0;
+  const can = has && state.pages >= 2 && state.insight >= 1;
+  return `<section class="panel-section mending mending-book" aria-label="旧书修补">
+    <div class="ps-head"><h3>旧书修补</h3><span>${has ? `窗边放着 ${m.books} 册受潮的旧书` : '暂时没有受潮的旧书'}</span></div>
+    <p class="mending-line">掀开鼓起来的书页，一页页垫上吸水纸。书没有变新；它只是又可以被借走了。${m.mendedBooks ? `本季已修好 ${m.mendedBooks} 册。` : ''}</p>
+    <div class="mending-row"><span class="action-meta">−2 活页 · −1 烛思 → +2 馆心 · +1 公信 · 案头多一笔手记</span><button class="btn btn-glass btn-small" type="button" data-action="mend-book" data-key="mend-book" ${can ? '' : 'disabled'}>${has ? (state.pages < 2 ? '活页不够 · 先留一页给它' : state.insight < 1 ? '烛思不够 · 先慢下来' : '把它修回架上') : '等下一回潮水'}</button></div>
+  </section>`;
 }
 
 // ── 浮根圃 ──────────────────────────────────────────────────────────────────
@@ -390,6 +428,7 @@ function gardenPanel(state, worldFailed = false) {
       <div class="loose-list">${looseRows}</div>
       ${worldFailed ? `<div class="hint-banner">${icon('info', 16)}<span>3D 浮岛暂时没有加载。若你愿意，可以先从风里拾一张：<button class="btn btn-glass btn-small" type="button" data-action="fallback-collect" data-key="fallback-collect" ${found.size >= LOOSE_PAGES.length ? 'disabled' : ''}>代拾一张游页</button></span></div>` : ''}
     </section>
+    ${scrapMendHTML(state)}
     <blockquote class="panel-quote">“一棵草的名字被人叫对了，它就不算白长。”<cite>—— 苔婆</cite></blockquote>`;
 }
 
@@ -404,6 +443,7 @@ function terracePanel(state) {
   ];
   return `
     <div class="ph-intro"><p>岛的最北端，半圈白栏伸向海面。站在这里能看见潮水在岛下换气。十二潮满后，你要在这里主持望潮夜：把这一季的账、人和书，面向潮水念一遍，馆运便有了名字。</p><span class="tide-badge">${icon('moonStars', 14)} ${ready ? '十二潮已满 · 可主持望潮夜' : `还要走 ${Math.max(1, SEASON_PHASES - state.phase + 1)} 潮`}</span></div>
+    ${ready && state.flags.finaleHeld ? `<p class="afterglow-line">${icon('moon', 14)} ${state.afterglow > 0 ? `余潮还剩 ${state.afterglow} 潮；慢慢收尾，不必着急。` : '余潮已尽。可以去望潮台「收灯过冬」，也可以继续留馆守夜。'}</p>` : ''}
     ${ready ? `<div class="finale-ready"><div class="fr-mark">${icon('moonStars', 30)}</div><div><h3>潮心树的叶子已经亮过了</h3><p>十二潮走完了。你可以现在上望潮台举灯，也可以继续在长潮里把没做完的事做完——望潮夜会一直等你。</p></div></div>`
       : `<div class="finale-progress"><div class="fp-row"><span>十二潮的进度</span><b>第 ${Math.min(state.phase, SEASON_PHASES)} / ${SEASON_PHASES} 潮</b></div><div class="fp-bar"><i style="width:${Math.min(100, ((Math.min(state.phase, SEASON_PHASES) - 1 + state.phaseT) / SEASON_PHASES) * 100)}%"></i></div><p>等最后一潮的灯落下，望潮台的铜铃会自己响。别急，潮水不催人。</p></div>`}
     <section class="panel-section">
@@ -415,8 +455,10 @@ function terracePanel(state) {
       <button class="btn ${ready ? 'btn-primary' : 'btn-disabled'} btn-wide" type="button" data-action="hold-finale" data-key="hold-finale" ${ready ? '' : 'disabled'}>${ready ? `主持望潮夜 ${icon('moonStars', 18)}` : `十二潮未满 · 还差 ${Math.max(1, SEASON_PHASES - state.phase + 1)} 潮`}</button>
       <button class="btn btn-glass" type="button" data-action="enter-idle" data-key="terrace-idle">${icon('moon', 16)} 留馆听一会儿潮</button>
       <button class="btn btn-quiet" type="button" data-action="open-endings" data-key="terrace-endings">翻翻馆运簿 ${icon('book', 15)}</button>
+      ${ready && state.flags.finaleHeld ? `<button class="btn btn-glass" type="button" data-action="close-season" data-key="terrace-close">${icon('leaf', 16)} 收灯过冬</button>` : ''}
+      ${ready ? `<button class="btn btn-glass" type="button" data-action="enter-night-watch" data-key="terrace-night-watch">${icon('moonStars', 16)} 守夜</button>` : ''}
     </div>
-    <p class="panel-note">${icon('info', 13)} 落定馆运后可选择「回到馆中」继续长潮；也可以「再守一季」，馆运簿会留下你抵达过的每一岸。</p>
+    <p class="panel-note">${icon('info', 13)} 落定馆运后可回到馆中，余下三潮慢慢收尾；之后可「收灯过冬」开新一季，或「守夜」静静看一会儿。馆运簿会留下你抵达过的每一岸。</p>
     <blockquote class="panel-quote">“潮水不催人，它只是按时回来。”<cite>—— 闻溪</cite></blockquote>`;
 }
 
@@ -746,11 +788,12 @@ export function endingHTML(def, state, meta) {
       </section>
       <div class="ending-next"><span class="en-seed-ico">${icon('sprout', 22)}</span><div><b>下一季的种子</b><p>${esc(def.nextSeed || '')}</p></div></div>
       <div class="ending-actions">
-        <button class="btn btn-primary btn-hero" type="button" data-action="continue-after-ending">回到馆中 · 继续长潮 ${icon('arrowRight', 18)}</button>
-        <button class="btn btn-glass btn-hero" type="button" data-action="new-game">${icon('quill', 17)} 再守一季</button>
+        <button class="btn btn-primary btn-hero" type="button" data-action="continue-after-ending">回到馆中 · 余下三潮 ${icon('arrowRight', 18)}</button>
+        <button class="btn btn-glass btn-hero" type="button" data-action="close-season">${icon('leaf', 17)} 收灯过冬</button>
+        <button class="btn btn-glass btn-hero" type="button" data-action="enter-night-watch">${icon('moonStars', 17)} 守夜</button>
         <button class="btn btn-quiet" type="button" data-action="back-title">回标题</button>
       </div>
-      <p class="ending-footnote">${icon('info', 13)} 回到馆中后，长潮仍会继续；望潮台还在，你可以在下一季重新落定一次馆运。年轮与信，会留在馆运簿里。</p>
+      <p class="ending-footnote">${icon('info', 13)} 回到馆中后，余下三潮可以慢慢收尾；之后去望潮台「收灯过冬」，或留馆守夜——潮水不催你。年轮与信，会留在馆运簿里。</p>
     </main>
   </div>`;
 }
@@ -802,6 +845,7 @@ export function menuHTML(state, { paused = false, soundEnabled = false, meta = {
     <div class="menu-grid">
       <button class="menu-item" type="button" data-action="open-codex"><span>${icon('book', 20)}</span><div><b>万卷图志</b><small>八章正典、人物志、卷灵、年表、滩上与词条</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="open-endings"><span>${icon('moonStars', 20)}</span><div><b>馆运簿</b><small>${(meta.endings || []).length} / 8 种馆运已抵达</small></div>${icon('right', 15)}</button>
+      <button class="menu-item" type="button" data-action="enter-night-watch"><span>${icon('moon', 20)}</span><div><b>守夜</b><small>不推进潮钟、不产出；只是看一会儿海、树与灯</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="open-howto"><span>${icon('eye', 20)}</span><div><b>入馆须知</b><small>怎么走、怎么看、怎么把这一季过完</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="toggle-pause"><span>${icon(paused ? 'play' : 'pause', 20)}</span><div><b>${paused ? '继续潮钟' : '暂歇潮钟'}</b><small>${paused ? '让潮水重新走起来' : '把这一秒按住，慢慢想'}</small></div></button>
       <button class="menu-item" type="button" data-action="toggle-sound"><span>${icon(soundEnabled ? 'sound' : 'soundOff', 20)}</span><div><b>声景 · ${soundEnabled ? '开' : '关'}</b><small>水、风、风铃与远处的鸟</small></div></button>
@@ -823,6 +867,16 @@ export function confirmNewHTML(state) {
     <p>你现在走到 <b>${esc(info.fullName)}</b>（第 ${state?.phase || 1} 潮）。重新开季会清走这一季的潮钟、藏卷、学徒课业与账本。</p>
     <p class="confirm-keep">${icon('check', 14)} 馆运簿、图志与声景偏好会留下。${icon('check', 14)} 已经走过的岸，不会消失。</p>
     <div class="confirm-actions"><button class="btn btn-glass btn-hero" type="button" data-action="close-modal" data-autofocus>再想想</button><button class="btn btn-primary btn-hero" type="button" data-action="confirm-new">${icon('waves', 17)} 重新开一季</button></div>
+  </div>`;
+}
+
+export function confirmCloseSeasonHTML(state) {
+  return `<div class="confirm-sheet close-season-confirm">
+    <div class="confirm-seal" aria-hidden="true">${icon('leaf', 32)}</div>
+    <h2 id="sheet-title">把灯收起来，过冬？</h2>
+    <p>这一季已经走完了。收灯不是结束，是把这一季折进年轮：账、人、书与潮水，都留在馆运簿里。</p>
+    <p class="confirm-keep">${icon('check', 14)} 年轮、给下一季的信、归返笺与听风滩手记都会留下。${icon('check', 14)} 开季时会先读到上一季夹在案头的信。</p>
+    <div class="confirm-actions"><button class="btn btn-glass btn-hero" type="button" data-action="close-modal" data-autofocus>再守一会儿</button><button class="btn btn-primary btn-hero" type="button" data-action="confirm-close-season">${icon('leaf', 17)} 收灯过冬 · 开新一季</button></div>
   </div>`;
 }
 
@@ -939,5 +993,32 @@ export function treeWhisperHTML(state) {
     <p class="tw-detail">${esc(w.detail)}</p>
     <p class="tw-note">${icon('leaf', 14)} 树不评判你的账本，也不催你还未做的决定。它只是刚好长在这里。</p>
     <div class="sheet-foot"><button class="btn btn-primary btn-hero" type="button" data-action="close-modal" data-autofocus>把手放回口袋 ${icon('arrowRight', 16)}</button><small>想再听时，案头的「岛历 · 四候」里也留着「听树」。</small></div>
+  </div>`;
+}
+
+
+// ── 守夜（v1.2）：不推进潮钟的纯观看模式 ─────────────────────────────────────
+export function nightWatchHTML() {
+  const stars = [[90, 100, 1.7], [186, 64, 1.0], [286, 122, 1.4], [390, 72, 1.1], [470, 152, 1.3], [560, 56, 1.6], [650, 106, 1.0], [746, 66, 1.4], [860, 118, 1.2], [936, 54, 1.8], [1010, 140, 1.1], [1110, 86, 1.4], [80, 210, 1.0], [240, 196, 1.2], [430, 226, 1.0], [590, 200, 1.4], [780, 234, 1.0], [950, 212, 1.1], [1080, 250, 1.3]];
+  const fire = [[270, 610, 1.0], [520, 650, .8], [760, 594, 1.1], [900, 648, .8], [1120, 602, 1.0]];
+  return `<div class="nw-sky" aria-hidden="true">
+    <span class="nw-moon"></span>
+    <svg class="nw-stars" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMin slice">${stars.map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f5ffdf" opacity="${.3 + (i % 4) * .15}"/>`).join('')}</svg>
+    <svg class="nw-land" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMax slice">
+      <defs><radialGradient id="nw-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff2b8" stop-opacity=".62"/><stop offset="1" stop-color="#fff2b8" stop-opacity="0"/></radialGradient><linearGradient id="nw-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b3944"/><stop offset="1" stop-color="#041f2d"/></linearGradient></defs>
+      <path d="M0 292 C 170 252 300 286 450 304 C 606 324 730 286 900 302 C 1024 312 1112 296 1200 282 L1200 360 L0 360Z" fill="url(#nw-hill)"/>
+      <path d="M549 300 C 552 242 562 206 586 182 L 588 118 C 590 94 604 82 624 80 C 648 80 664 96 666 122 L 668 182 C 696 210 706 250 708 300Z" fill="#062b35"/>
+      <g fill="#0a3a3c"><circle cx="628" cy="104" r="52"/><circle cx="576" cy="132" r="36"/><circle cx="682" cy="134" r="34"/><circle cx="600" cy="72" r="30"/><circle cx="654" cy="62" r="27"/></g>
+      <g fill="#ffe9a5"><circle cx="594" cy="182" r="3.3"/><circle cx="636" cy="198" r="2.6"/><circle cx="668" cy="172" r="2.4"/><circle cx="560" cy="224" r="2.2"/><circle cx="700" cy="238" r="2.4"/></g>
+      <g fill="url(#nw-glow)"><circle cx="596" cy="180" r="22"/><circle cx="638" cy="196" r="18"/><circle cx="666" cy="170" r="16"/><circle cx="560" cy="222" r="15"/><circle cx="700" cy="236" r="16"/></g>
+      <g fill="#ffe9a5" opacity=".9"><circle cx="300" cy="300" r="2.3"/><circle cx="380" cy="294" r="1.6"/><circle cx="880" cy="302" r="2"/><circle cx="960" cy="294" r="1.6"/><circle cx="1040" cy="302" r="1.8"/></g>
+      <g opacity=".85">${fire.map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${18 * r}" fill="url(#nw-glow)" opacity=".55"/><circle cx="${x}" cy="${y}" r="${2.4 * r}" fill="#fff3ba"/>`).join('')}</g>
+    </svg>
+  </div>
+  <div class="nw-copy">
+    <div class="nw-eyebrow">守夜 · NIGHT WATCH</div>
+    <h2 id="night-watch-title" tabindex="-1">潮钟停在这一页。</h2>
+    <p>海还在，树还在，灯也还亮着。<br>什么都不用做；想坐多久就坐多久。</p>
+    <button class="btn btn-glass btn-hero" type="button" data-action="exit-night-watch" data-autofocus>回到灯下 ${icon('arrowRight', 16)}</button>
   </div>`;
 }

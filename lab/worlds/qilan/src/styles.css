@@ -1890,3 +1890,48 @@ body.light-tide .toast-info { background: linear-gradient(180deg, #fbfffb, #e6f9
   .ip-node b { order: 1; }
   .ip-node em { order: 2; margin-left: auto; }
 }
+
+/* ── v1.2 机器年轮 / 问题罐 / 残页回浆 / 旧书修补 / 守夜 / 余潮 ───────────── */
+.robot-card.is-resting { border-color: color-mix(in srgb, var(--rc) 40%, white); background: color-mix(in srgb, var(--rc) 9%, rgba(255,255,250,.7)); }
+.robot-years { margin: 9px 0 2px; padding: 9px 10px 8px; border-radius: 13px; background: rgba(255, 255, 249, 0.55); border: 1px dashed rgba(15, 102, 100, 0.17); }
+.ry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
+.ry-head span { font-family: var(--font-round); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: #50746c; }
+.ry-head small { font-size: 8.5px; color: #8a9e95; }
+.ry-log { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(15, 102, 100, 0.08); }
+.ry-log b { display: block; font-family: var(--font-display); font-size: 11.5px; color: #35605a; }
+.ry-log p { margin: 2px 0 0; font-family: var(--font-display); font-size: 11px; line-height: 1.8; color: #56716a; }
+.ry-locked { display: flex; align-items: flex-start; gap: 4px; margin: 6px 0 0; font-size: 9px; line-height: 1.55; color: #8c9f97; }
+.ry-locked .ico { flex: none; margin-top: 2px; }
+.robot-btns { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+.robot-foot { flex-wrap: wrap; row-gap: 5px; }
+.jar-list { display: flex; flex-direction: column; gap: 6px; margin-top: 7px; }
+.jar-q { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 9px 11px; border-radius: 13px; background: linear-gradient(160deg, rgba(244, 252, 255, 0.8), rgba(246, 255, 248, 0.68)); border: 1px solid rgba(90, 143, 208, 0.18); }
+.jar-q > span { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-family: var(--font-round); font-size: 8.5px; color: #4e759b; background: rgba(90, 143, 208, 0.12); }
+.jar-q p { margin: 0; font-family: var(--font-display); font-size: 12.5px; line-height: 1.75; color: #365b6b; }
+.mending-line { font-size: 11.5px; line-height: 1.75; color: #55746c; margin: 0 0 8px; }
+.mending-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mending { background: linear-gradient(160deg, rgba(253, 251, 240, 0.6), rgba(241, 252, 246, 0.45)); border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 18px; padding: 12px 13px 11px; }
+.afterglow-line { display: flex; align-items: center; gap: 5px; margin: 0 0 9px; padding: 8px 11px; border-radius: 12px; font-size: 11px; color: #5d553f; background: rgba(255, 249, 230, 0.78); border: 1px solid rgba(237, 214, 159, 0.46); }
+
+/* 守夜：纯观看，不推进潮钟 */
+.night-watch-screen { position: fixed; inset: 0; z-index: 95; overflow: hidden; display: flex; align-items: center; justify-content: center; background: radial-gradient(75% 65% at 72% 30%, #1b5560 0%, #0c3347 42%, #061e2f 100%); color: #f7fbef; text-align: center; }
+.night-watch-screen[hidden] { display: none !important; }
+.nw-sky { position: absolute; inset: 0; pointer-events: none; }
+.nw-stars { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .8; }
+.nw-moon { position: absolute; top: 12%; right: 17%; width: 108px; height: 108px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fffff0 0%, #e6f8d9 55%, #bbdfcd 100%); box-shadow: 0 0 70px 30px rgba(199, 241, 221, 0.26), 0 0 170px 80px rgba(170, 226, 208, 0.12); }
+.nw-land { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 52%; }
+.nw-copy { position: relative; z-index: 2; max-width: 620px; padding: 24px 28px; margin-top: -8vh; text-shadow: 0 2px 18px rgba(1, 18, 30, 0.65); }
+.nw-eyebrow { font-family: var(--font-round); font-size: 9px; font-weight: 700; letter-spacing: 0.36em; opacity: .72; }
+.nw-copy h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 4.5vw, 52px); letter-spacing: 0.08em; color: #fafff0; margin: 10px 0 10px; outline: none; }
+.nw-copy p { font-family: var(--font-display); font-size: clamp(15px, 1.6vw, 18px); line-height: 1.9; color: #eaf9ef; opacity: .9; margin: 0 0 22px; }
+.nw-copy .btn { border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.12); color: #f8ffef; box-shadow: 0 10px 30px rgba(0, 20, 30, 0.3); }
+.nw-copy .btn:hover { background: rgba(255, 255, 255, 0.2); }
+body.night-watch-open .toast-root { bottom: 30px; }
+@media (max-width: 760px) {
+  .nw-moon { width: 70px; height: 70px; top: 10%; right: 12%; }
+  .nw-copy { padding: 18px 18px; margin-top: -14vh; }
+  .nw-copy h2 { font-size: 30px; }
+  .nw-copy p { font-size: 14px; }
+  .robot-btns { justify-content: flex-start; }
+  .mending-row { align-items: flex-start; }
+}

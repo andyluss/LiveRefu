@@ -20,6 +20,7 @@ import {
 } from './selectors.js';
 import { resolveEnding } from './ending.js';
 import { SHORE_BY_ID, maxObserveStage } from '../content/shore.js';
+import { ROBOT_LOG_BY_ID, nextRobotLog } from '../content/robotYears.js';
 
 export const SAVE_VERSION = 1;
 
@@ -92,6 +93,11 @@ export function createRun(now = 0) {
     shoreLog: { observed: {}, cared: {} },
     tideReports: [],
     oldEchoes: [],
+    // v1.2：机器年轮 / 余潮 / 残页与旧书
+    robotRest: null,
+    robotLogs: [],
+    afterglow: 0,
+    mending: { scraps: 1, books: 1, mendedScraps: 0, mendedBooks: 0 },
 
     seenEvents: [],
     activeEvent: null,
@@ -112,7 +118,7 @@ export function createRun(now = 0) {
 
     stats: {
       lessonsStarted: 0, lessonsDone: 0, volumesCurated: 0, pagesCollected: 0,
-      eventsResolved: 0, finalesHeld: 0, totalPagesEarned: 0,
+      eventsResolved: 0, finalesHeld: 0, totalPagesEarned: 0, robotRested: 0, mendedScraps: 0, mendedBooks: 0,
     },
     ended: false,
     endingId: null,
@@ -425,6 +431,25 @@ function finishPhase(s, { offline = false } = {}) {
       text: '潮心树的叶子齐齐亮了一瞬。十二潮走完了，你可以去望潮台主持望潮夜；也可以继续留在长潮里，把没做完的事做完。',
     });
   }
+  // v1.2：下一潮回岗；余潮递减；残页与旧书随潮水送来（有上限，不催人）。
+  s.robotRest = null;
+  if (s.afterglow > 0) {
+    s.afterglow -= 1;
+    if (s.afterglow === 0) {
+      pushNote(s, {
+        kind: 'system', tone: 'gold', title: '余潮已尽',
+        text: '三潮余韵走完了。灯还亮着——可以去望潮台「收灯过冬」，也可以继续留馆守夜。树不催你。',
+      });
+    }
+  }
+  if ((newPhase === 4 || newPhase === 8) && s.mending.scraps < 3) {
+    s.mending.scraps += 1;
+    pushNote(s, { kind: 'system', tone: 'info', title: '潮水送来一页残页', text: '一页被浪泡软的旧纸卡在浮根圃的石缝里，字迹还认得一半。回浆，或者先让它躺在那里。' });
+  }
+  if ((newPhase === 7 || newPhase === 11) && s.mending.books < 2) {
+    s.mending.books += 1;
+    pushNote(s, { kind: 'system', tone: 'info', title: '一册旧书受潮了', text: '不知谁把一册旧书落在了窗边。书页鼓起来，像在轻轻喘气；去织卷坊修一修，还能读。' });
+  }
   checkEvents(s);
 }
 
@@ -529,6 +554,58 @@ export function upgradeRobot(state, id) {
     kind: 'system', tone: 'good', title: `${r.name} · 限位器升到 ${lvl + 1} 级`,
     text: lvl + 1 >= 3 ? '闻砚把最后一道铜环扣上：“再往上就没有刻度了。剩下的，靠人看着。”' : '铜环又紧了一扣。机器做窄事的本事更稳了一点。',
   });
+  checkEvents(s);
+  return s;
+}
+
+export function restRobot(state, id) {
+  const s = clone(state);
+  const r = ROBOT_BY_ID[id];
+  if (!r) fail('BAD_ROBOT', `没有这台缄默机：${id}`);
+  if (s.robotPolicy === 'sealed') fail('ROBOT_SEALED', '三台缄默机都封存着。先让它们回到岗位，再说轮休。');
+  if (s.robotRest && s.robotRest.phase === s.phase) {
+    fail('ROBOT_REST_BUSY', s.robotRest.id === id ? `${r.name}这一潮已经在轮休了。` : '这一潮已经有一台机器在轮休了；让它们一台一台来。');
+  }
+  const log = nextRobotLog(s, id);
+  s.robotRest = { id, phase: s.phase };
+  let unlocked = null;
+  if (log && !s.robotLogs.includes(log.id)) { s.robotLogs.push(log.id); unlocked = log; }
+  if (unlocked) applyDelta(s, { morale: 1 });
+  s.stats.robotRested = (s.stats.robotRested || 0) + 1;
+  pushNote(s, {
+    kind: 'robot', tone: 'info', title: `${r.name} · 轮休一潮`,
+    text: unlocked ? `${unlocked.title}：${unlocked.text}` : `${r.name}把工具放回架子上，安静地待了一潮。这一潮它不工作，也不打扰谁。`,
+  });
+  checkEvents(s);
+  return s;
+}
+
+export function mendScrap(state) {
+  const s = clone(state);
+  if (!s.mending || s.mending.scraps < 1) fail('NO_SCRAP', '眼下没有待回浆的残页。等潮水送来，或先去听风滩坐一会儿。');
+  if (s.insight < 1) fail('NO_INSIGHT', '回浆要一点烛思；先去读一页书，或等灯下安静下来。');
+  s.mending.scraps -= 1;
+  s.insight -= 1;
+  s.mending.mendedScraps += 1;
+  s.stats.mendedScraps = (s.stats.mendedScraps || 0) + 1;
+  applyDelta(s, { pages: 2, morale: 1 });
+  pushNote(s, { kind: 'system', tone: 'good', title: '残页回浆 · 又长回两页', text: '把残页泡软、抄清、重新抄进纸里。浮根圃的苔把最后一角慢慢舔平——两页新的活页，从旧纸里长回来。' });
+  checkEvents(s);
+  return s;
+}
+
+export function mendBook(state) {
+  const s = clone(state);
+  if (!s.mending || s.mending.books < 1) fail('NO_BOOK', '眼下没有受潮的旧书。等潮水送来，或先去窗边看看。');
+  if (s.pages < 2) fail('NO_PAGES', '修一册旧书要 2 页底纸。');
+  if (s.insight < 1) fail('NO_INSIGHT', '修书要一点烛思；先让自己慢下来。');
+  s.mending.books -= 1;
+  s.pages -= 2;
+  s.insight -= 1;
+  s.mending.mendedBooks += 1;
+  s.stats.mendedBooks = (s.stats.mendedBooks || 0) + 1;
+  applyDelta(s, { morale: 2, trust: 1 });
+  pushNote(s, { kind: 'system', tone: 'good', title: '旧书修补 · 又是一册能读的书', text: '掀开受潮的书页，一页页垫上吸水纸。书没有变新；它只是又可以被借走了。织卷坊的窗边多了一点旧纸的味道。' });
   checkEvents(s);
   return s;
 }
@@ -672,6 +749,7 @@ export function holdFinale(state) {
   if (!ENDING_IDS.includes(id)) fail('BAD_ENDING', `未知馆运：${id}`);
   s.endingId = id;
   s.ended = true;
+  s.afterglow = 0;
   s.flags.finaleHeld = true;
   s.stats.finalesHeld = (s.stats.finalesHeld || 0) + 1;
   pushNote(s, { kind: 'finale', tone: 'gold', title: '望潮夜', text: `你在望潮台把这一季的账、人和书念给潮水听。潮水退去时，馆运有了名字：${id}。` });
@@ -682,7 +760,8 @@ export function continueAfterEnding(state) {
   const s = clone(state);
   if (!s.ended) fail('NOT_ENDED', '眼下并没有落定的望潮夜。');
   s.flags.finaleHeld = true;
-  pushNote(s, { kind: 'system', tone: 'info', title: '回到馆中 · 继续长潮', text: '望潮夜散场了，灯还亮着。你收好铜环，把门重新推开——有些事可以慢慢再长。' });
+  s.afterglow = 3;
+  pushNote(s, { kind: 'system', tone: 'info', title: '回到馆中 · 余下三潮', text: '望潮夜散场了，灯还亮着。余下三潮，慢慢把没收尾的事收一收；之后可以去望潮台「收灯过冬」，或者继续守夜。' });
   s.ended = false;
   s.endingId = null;
   return s;
@@ -810,6 +889,20 @@ export function hydrateRun(raw) {
       ? raw.tideReports.filter((r) => isObj(r) && typeof r.title === 'string' && Array.isArray(r.lines)).slice(-12)
       : [];
     s.oldEchoes = Array.isArray(raw.oldEchoes) ? raw.oldEchoes.filter((x) => typeof x === 'string').slice(0, 4) : [];
+    // v1.2 新字段：旧档回退空；轮休 / 余潮 / 残页与旧书都清洗
+    s.robotRest = (isObj(raw.robotRest) && ['yan', 'ye', 'ting'].includes(raw.robotRest.id) && isInt(raw.robotRest.phase) && raw.robotRest.phase >= 1)
+      ? { id: raw.robotRest.id, phase: raw.robotRest.phase } : null;
+    s.robotLogs = Array.isArray(raw.robotLogs) ? [...new Set(raw.robotLogs.filter((id) => ROBOT_LOG_BY_ID[id]))] : [];
+    s.afterglow = isInt(raw.afterglow) ? clamp(raw.afterglow, 0, 3) : 0;
+    const rm = isObj(raw.mending) ? raw.mending : {};
+    s.mending = {
+      scraps: isInt(rm.scraps) ? clamp(rm.scraps, 0, 3) : 0,
+      books: isInt(rm.books) ? clamp(rm.books, 0, 2) : 0,
+      mendedScraps: isInt(rm.mendedScraps) ? Math.max(0, rm.mendedScraps) : 0,
+      mendedBooks: isInt(rm.mendedBooks) ? Math.max(0, rm.mendedBooks) : 0,
+    };
+    // 旧档没有 mending 字段：给一点初始手尾，等同新季（仅当两个 key 都缺）
+    if (!isObj(raw.mending)) s.mending = { scraps: 1, books: 1, mendedScraps: 0, mendedBooks: 0 };
     return s;
   } catch {
     return null;

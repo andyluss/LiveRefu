@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.2.0 · 2026-12-22  
+> v1.2.1 · 2026-12-22  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -217,3 +217,13 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **未改**：`engine.js`、`selectors.js`、`offline.js`、`ending.js` 与所有数值阈值；`SAVE_VERSION` 不变；没有新存档字段。`balance-notes` §10 记录「不加任何数值」。
 - **测试 / QA**：新增 `tests/phenology.test.mjs` 3 项（29 项总单测）；QA 新增 5 项（101 项）：回芽候 HUD / 3D `pheno=0`、岛脉 4 节点、长潮 `眠根候` / `pheno=3`、新一季案头四候、听树；新增截图 `49-tree-whisper.png`（主流程 47 张 + fallback 2 = 49）。
 - **留待下一程**：机器年轮（旧日志 / 问题罐 / 轮休）、收灯与余潮（余潮 3 潮 + 守夜）、代谢小动作（残页回浆 / 旧书修补）；本轮未实现。
+
+
+### 12.7 v1.2 完成：机器年轮 · 余潮与守夜 · 残页回浆（2026-12-22）
+
+- **机器年轮**：新 `src/content/robotYears.js`：`ROBOT_LOGS`（3 台 × 2 页）、`ROBOT_QUESTIONS`（5 个按潮次 1/4/6/9/11 听见）、`unlockedRobotLogs` / `questionJar` / `robotAge` / `nextRobotLog`。`E.restRobot(s,id)`（每潮只一台、封存不可、下一潮回岗；仅翻出新日志时馆心 +1；`stats.robotRested`）；`E.isRobotResting` 接入 `slotPreview` / `computeEffects`（停砚龟的活页乘数 / 页蛾的修缮减免 / 听贝的阅众加成）。`state.robotRest` / `robotLogs` 有默认与 hydrate 清洗；`finishPhase` 清 `robotRest`。`quietPanel` 每卡新增「机龄 / 旧日志 / 轮休按钮」，下方新增「听贝的问题罐」；`NOTE_LABELS` 增加 `robot`。
+- **余潮 / 收灯 / 守夜**：`state.afterglow`；`continueAfterEnding` 设 3；`finishPhase` 每潮 −1，到 0 推「余潮已尽」便笺；`holdFinale` 重置为 0。HUD `#clock-sub` / 留馆副题显示 `余潮 n / 3` 或「余潮已尽」。结局页动作换成「回到馆中 · 余下三潮」「收灯过冬」「守夜」「回标题」；望潮台（`flags.finaleHeld` 后）也有「收灯过冬」「守夜」。`close-season` 只开 `confirm-close-season` 确认弹层，`confirm-close-season` 才 `startNewRun`（年轮/信/手记照常留下，旧信照常弹出）。**守夜**：`#night-watch-screen` 全屏覆盖（`V.nightWatchHTML()`：星、月、岛与树影、萤火、文案 + 返回），`app.nightWatch` 使 `canAdvance` 返回 false、隐藏 prompt / 图钉、stage 输入关闭；Esc / Tab 焦点陷阱；从结局页、望潮台或小柜的「守夜」进入；`setScreen` 强制退出。
+- **残页回浆 / 旧书修补**：`state.mending = { scraps, books, mendedScraps, mendedBooks }`（新季 1/1）；`finishPhase` 在 4、8 潮送残页（上限 3），7、11 潮送旧书（上限 2）并推便笺；`E.mendScrap`（−1 残页 −1 烛思 → +2 活页 +1 馆心）、`E.mendBook`（−1 旧书 −2 活页 −1 烛思 → +2 馆心 +1 公信）；`gardenPanel` / `atelierPanel` 各插入 `.mending` 段与按钮；`handleNewNotes` 为送页 / 送书 / 余潮便笺 toast。
+- **兼容**：`SAVE_VERSION` 仍为 1；hydrate 清洗 `robotRest` / `robotLogs` / `afterglow` / `mending`；旧档缺少 `mending` 时补初始 1/1（与 idempotent hydrate 一致）；没有其它 schema 变更。
+- **测试**：`tests/v12-extras.test.mjs` 4 项（总 33）：机器年轮内容、轮休效果与回岗、余潮递減与重置、修补成本与潮水供给 + hydrate 清洗；QA 新增 10 项（总 111）覆盖问题罐、轮休、两处修补、结局按钮 / 收灯确认 / 余潮 3→2、守夜不推进潮钟与退出；新增 `50-night-watch.png`（主流程 48 + fallback 2 = 50）。
+- **未做 / 持续注意**：没有新增资源、货币、结局条件；`afterglow` 是软引导（到 0 不强制收灯 / 仍可长潮）；收灯的“开新一季”由确认弹层触发，QA 只验证到确认弹层与取消，未在自动化里实际完成一次「收灯→新季」点击（`startNewRun` 路径由 G2 的 menu new-game 覆盖）；机器轮休 / 修补是可选机制，不强制。

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-22T05:46:32.046Z",
+  "ranAt": "2026-12-22T06:01:28.978Z",
   "viewport": {
     "desktop": [
       1440,
@@ -42,12 +42,12 @@
     {
       "name": "向右拖星球 → 星球向右自转（地表跟手）",
       "ok": true,
-      "detail": "spin -2.2934 → -0.6178"
+      "detail": "spin -2.296 → -0.0672"
     },
     {
       "name": "云层基本跟随星球（相对漂移很小）",
       "ok": true,
-      "detail": "cloudDrift 0.00146 → 0.00198; spinΔ 1.68"
+      "detail": "cloudDrift 0.00134 → 0.00169; spinΔ 2.23"
     },
     {
       "name": "拖星球不转整幅画面（viewYaw 仍 ≈0）",
@@ -57,12 +57,12 @@
     {
       "name": "松手后带惯性同向继续转",
       "ok": true,
-      "detail": "spin -0.6178 → -0.2335"
+      "detail": "spin -0.0672 → 0.9108"
     },
     {
       "name": "空白处轻拖仍可环视浮岛（viewYaw 变化）",
       "ok": true,
-      "detail": "viewYaw 0 → -0.0405"
+      "detail": "viewYaw 0 → -0.0406"
     },
     {
       "name": "标题可开《万卷图志》，6 个页签 / 8 章",
@@ -162,7 +162,7 @@
     {
       "name": "WASD 可在岛上走动",
       "ok": true,
-      "detail": "{\"x\":0,\"z\":4.29} → {\"x\":2.69,\"z\":4.29}"
+      "detail": "{\"x\":0,\"z\":4.32} → {\"x\":2.79,\"z\":4.32}"
     },
     {
       "name": "游戏内图志不遮死 HUD 操作（有独立关闭）",
@@ -176,6 +176,11 @@
     },
     {
       "name": "《潮间带手记》以共读版入藏",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "旧书修补：−2 活页 · −1 烛思 → +2 馆心 · +1 公信",
       "ok": true,
       "detail": ""
     },
@@ -215,12 +220,32 @@
       "detail": ""
     },
     {
+      "name": "听贝的问题罐：第 1 潮已听见 1 个问题",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "砚龟轮休一潮：+1 馆心，旧日志 yan-1 解锁，robotRest 写入 state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "轮休后卡片显示「轮休中」，旧日志可读",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "浮根圃有 3 段口述史",
       "ok": true,
       "detail": ""
     },
     {
       "name": "浮根圃新增潮间带下滩入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "残页回浆：−1 烛思 → +2 活页 · +1 馆心",
       "ok": true,
       "detail": ""
     },
@@ -272,7 +297,7 @@
     {
       "name": "声景可由 HUD 手势开启",
       "ok": true,
-      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":4}"
+      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":1}"
     },
     {
       "name": "声景可再关闭",
@@ -306,6 +331,11 @@
     },
     {
       "name": "结局页有标题、账本数字、学徒去向、再来一季按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "结局页新增：余下三潮 / 收灯过冬 / 守夜",
       "ok": true,
       "detail": ""
     },
@@ -345,7 +375,12 @@
       "detail": ""
     },
     {
-      "name": "结局后「继续长潮」回到馆中（长潮第 13 潮）",
+      "name": "收灯过冬确认：年轮与信会留下，可再想想",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "结局后「回到馆中 · 余下三潮」（第 13 潮，afterglow 3）",
       "ok": true,
       "detail": ""
     },
@@ -370,6 +405,16 @@
       "detail": ""
     },
     {
+      "name": "守夜：不推进潮钟、不产出，只留海、树与灯",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "守夜可随时退出，回到灯下",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "高潮时下滩入口关闭，只留一句潮水未退",
       "ok": true,
       "detail": ""
@@ -387,12 +432,12 @@
     {
       "name": "看一会儿「白扣」：记下 1 页手记，+1 烛思（只此一次；潮钟照走，读数允许微小漂移）",
       "ok": true,
-      "detail": "insight 22.516562155555157 → 23.563285672220292"
+      "detail": "insight 20.559284284440334 → 21.617089289996652"
     },
     {
       "name": "再看一会儿：第二页手记，不重复给烛思",
       "ok": true,
-      "detail": "insight 23.563285672220292 → 23.621103533331404"
+      "detail": "insight 21.617089289996652 → 21.674997139997032"
     },
     {
       "name": "夜潮的「小页」可观察，并出现轻轻照护的按钮",
@@ -406,6 +451,11 @@
     },
     {
       "name": "潮水涨起时自动回到岸上（不能赖在滩上）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "余潮随潮汐递减：涨潮回岸后剩 2 潮",
       "ok": true,
       "detail": ""
     },
@@ -558,6 +608,7 @@
     "32-long-tide.png",
     "40-light-tide.png",
     "41-tide-report.png",
+    "50-night-watch.png",
     "42-shore.png",
     "43-shore-observed.png",
     "44-codex-shore.png",
