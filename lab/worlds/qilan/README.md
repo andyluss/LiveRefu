@@ -191,8 +191,9 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/qa-results.json`](docs/qa-results.json) | 最近一次 QA 的机器可读结果（逐条断言 + 截图清单） |
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
 | [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |
-| [`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) | **《栖澜》新自然主义改进提案 · 潮间带计划**（v1.1 已落地）：潮间带听风滩、年轮与回声、轻潮与一页潮报、归返笺；v1.2 候选待定 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.2.1） |
+| [`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) | **《栖澜》新自然主义改进提案 · 潮间带计划**（v1.1 + v1.2 已全部落地）：潮间带听风滩、年轮与回声、轻潮、归返笺、潮心树四季、岛脉、机器年轮、收灯与余潮、残页回浆 |
+| [`docs/proposals/mainline-gameplay-directions.md`](docs/proposals/mainline-gameplay-directions.md) | **主线玩法方向提案 · 让「好玩」长在万卷馆的土里**（v0.1，待选型）：A《校书有灵》/ B《补页成图》/ C《错页疑云》/ D《一池一世界》/ E《万卷茶席》五个方向，对比、推荐、MVP 与拍板清单 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.2.2） |
 
 ---
 
