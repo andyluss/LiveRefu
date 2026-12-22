@@ -735,7 +735,7 @@ body.idle-mode .hud-top, body.idle-mode .side-status, body.idle-mode .location-d
 #modal-root:not([hidden]) { pointer-events: auto; }
 .modal-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .modal-backdrop { position: absolute; inset: 0; background: radial-gradient(70% 70% at 50% 35%, rgba(7, 68, 71, 0.32), rgba(4, 48, 53, 0.52)); backdrop-filter: blur(8px) saturate(0.95); -webkit-backdrop-filter: blur(8px) saturate(0.95); animation: fade-in 0.25s ease both; }
-.modal-shell { position: relative; z-index: 1; width: min(620px, 94vw); max-height: min(88dvh, 880px); display: flex; outline: none; animation: modal-in 0.32s var(--ease) both; }
+.modal-shell { position: relative; z-index: 1; width: min(800px, 94vw); max-height: min(88dvh, 880px); display: flex; outline: none; animation: modal-in 0.32s var(--ease) both; }
 .modal-shell.is-wide { width: min(1020px, 95vw); }
 .modal-card { width: 100%; max-height: min(88dvh, 880px); overflow-y: auto; overflow-x: hidden; border-radius: 28px; background: linear-gradient(165deg, rgba(253, 255, 249, 0.985), rgba(238, 254, 248, 0.97) 55%, rgba(255, 249, 232, 0.98)); border: 1px solid rgba(255, 255, 255, 0.96); box-shadow: 0 36px 110px rgba(2, 43, 49, 0.5), inset 0 1px 0 #fff; scrollbar-width: thin; scrollbar-color: rgba(15, 102, 100, 0.25) transparent; }
 .modal-card::-webkit-scrollbar { width: 8px; } .modal-card::-webkit-scrollbar-thumb { background: rgba(15, 102, 100, 0.22); border-radius: 99px; }
