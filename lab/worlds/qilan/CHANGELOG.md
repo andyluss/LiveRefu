@@ -3,6 +3,31 @@
 > 实验区项目自记；时间取东八区。世界与设计细节见 `README.md` 与 `docs/`。
 
 
+## [1.2.0] - 2026-12-22 13:47 · v1.2 第一程：潮心树四季 · 物候历 · 听树 · 岛脉
+
+### 新增
+
+- **潮心树四季**（`src/content/phenology.js`）：12 潮分四候——回芽候 1–3 / 润叶候 4–6 / 垂露候 7–9 / 眠根候 10–12（长潮停在眠根候）。每候有叶色、物候句与 3 句树语；没有新增任何数值、资源、状态字段或结局条件。
+- **3D 树冠换季**：`worldArt.buildHeart` 暴露 6 种叶材质；`createWorldArt` 按 `phase` 给叶色 / 自发光做四档 tint（`PHENO_LEAF_TINTS`）；`worldStage.getDebug().pheno` 暴露 stage；其它灯光、雾、模型与产出不变。
+- **HUD 物候**：顶部天气行加候名前缀（如「回芽候 · 薄雾初开」「眠根候 · …」）；长潮显示眠根候。
+- **案头「岛历 · 四候」**：四格候卡（当前高亮）、本候一句、`听树` 按钮；`phenologyHTML(state)` 插在案头便笺后。
+- **听树**：`treeWhisper(state)` + `.modal-tree-whisper` 弹层；本候 3 句树语按潮数轮换取 2 句，附本候 detail 与「树不评判」注记；可从案头或留馆 `.idle-listen` 打开。纯叙事，无增益。
+- **岛脉 · 代谢一页**：`islandPulseHTML(state)` 插入馆势总览：潮心树 → 育才院 / 织卷坊 → 共阅 / 读者 → 青芷账房四节点 + 真实收支 / 藏卷 / 出师 / 在读课业 / 现银；只读，无按钮、无写入。
+- `tests/phenology.test.mjs` 3 项（四候无空档 / 历与进度 / 树语无数字承诺）；QA 新增 5 项（101 项），截图 `49-tree-whisper.png`（总 49：主流程 47 + fallback 2）。
+
+### 变更
+
+- `package.json` 1.1.1 → **1.2.0**；`SAVE_VERSION` 仍为 1，无新存档字段 / 无迁移。
+- `docs/design-notes.md` §12.6、`docs/balance-notes.md` §10、`docs/qa-report.md`、`docs/world-bible.md`、README、提案实施回执同步。
+- 未实现、留待下一程：**机器年轮**（旧日志 / 问题罐 / 轮休）、**收灯与余潮**（3 潮余韵 + 守夜）、**残页回浆 / 旧书修补**。
+
+### Verification
+
+- `npm test` → **29 / 29**（新增 phenology 3 项）。
+- `npm run playtest` → **8 / 8**，与 v1.0.2 相同。
+- `npm run qa` → **101 / 101**、47 张截图、0 console error、0 console warning；`npm run qa:fallback` → 6 / 6、2 张；共 **49 张截图**。
+- `npm run check` → 通过；3D 叶色 stage 0 / 3 与 HUD / 案头 / 听树 / 岛脉均经 QA 验证。
+
 ## [1.1.1] - 2026-12-22 13:42 · 听风滩美术精修：昼夜双景、邻居插画与潮滩细节
 
 ### 新增

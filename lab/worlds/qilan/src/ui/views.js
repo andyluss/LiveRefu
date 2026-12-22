@@ -19,6 +19,7 @@ import {
 } from '../sim/selectors.js';
 import { canStartLesson } from '../sim/engine.js';
 import { ENDING_CRITERIA } from '../sim/ending.js';
+import { PHENOLOGIES, phenoForPhase, phenoLabel, treeWhisper } from '../content/phenology.js';
 import { shoreEntryHTML } from './shore.js';
 import {
   chronicalOf, findChronicle, getPrevChronicle, returnNoteChoices, RETURN_NOTE_BY_ID,
@@ -508,11 +509,44 @@ export function overviewHTML(state) {
         <ul class="ov-notes">${[...state.notes].slice(-4).reverse().map((nt) => `<li><small>${esc(nt.phaseLabel || '')} · ${esc(NOTE_LABELS[nt.kind] || '馆务')}</small><b>${esc(nt.title)}</b></li>`).join('') || '<li class="empty">还没有笔记。</li>'}</ul>
       </section>
     </div>
+    ${islandPulseHTML(state)}
     <div class="sheet-foot"><button class="btn btn-primary" type="button" data-action="close-modal">合上总览</button></div>
   </div>`;
 }
 
+// ── 岛脉 · 代谢一页（v1.2）─────────────────────────────────────────────────
+export function islandPulseHTML(state) {
+  if (!state) return '';
+  const fx = computeEffects(state);
+  const access = ACCESS_POLICIES.find((p) => p.id === state.accessPolicy);
+  return `<section class="island-pulse" aria-label="岛脉 · 代谢一页">
+    <div class="ip-head"><div><div class="ip-kicker">岛脉 · THE ISLAND’S METABOLISM</div><h3>这一季，什么在流动</h3></div><span>每潮实际值 · 不含潮息</span></div>
+    <div class="ip-flow">
+      <div class="ip-node ip-node-tree"><span class="ip-glyph" aria-hidden="true">树</span><small>潮心树 · 三股潮眼</small><b>${fmtDelta(fx.rates.pages)} 活页</b><em>${fmtDelta(fx.rates.insight)} 烛思 · ${fmtDelta(fx.rates.readers)} 阅众 / 潮</em></div>
+      <div class="ip-arrow" aria-hidden="true">→</div>
+      <div class="ip-node ip-node-hall"><span class="ip-glyph" aria-hidden="true">育</span><small>育才院 · 织卷坊</small><b>${graduatedCount(state)} 人出师</b><em>${volumeCount(state)} 卷入藏 · ${state.apprentices ? Object.values(state.apprentices).filter((a) => a.task).length : 0} 程课业在读</em></div>
+      <div class="ip-arrow" aria-hidden="true">→</div>
+      <div class="ip-node ip-node-readers"><span class="ip-glyph" aria-hidden="true">阅</span><small>共阅 · ${esc(access?.name || '共阅')}</small><b>${Math.round(state.readers)} 位读者</b><em>公信 ${Math.round(state.trust)} · 馆心 ${Math.round(state.morale)}</em></div>
+      <div class="ip-arrow" aria-hidden="true">→</div>
+      <div class="ip-node ip-node-ledger"><span class="ip-glyph" aria-hidden="true">账</span><small>青芷账房 · 再回到灯与根</small><b>${fmtDelta(fx.cash.net)} 贝 / 潮</b><em>收入 ${fx.cash.income} · 支出 ${fx.cash.expenses} · 现 ${Math.round(state.cash)} 贝</em></div>
+    </div>
+    <div class="ip-foot"><p><b>落下来的</b>：纸屑、旧页与灯灰被页蛾、纸蕨与潮水带回土里；读过的书、离开的人与长过的枝，成为下一季的年轮。</p><p><b>眼下要紧的</b>：${esc(stateWarnings(state)[0]?.text || '潮面平稳，灯芯正好。')}</p></div>
+  </section>`;
+}
+
 // ── 案头 ────────────────────────────────────────────────────────────────────
+// ── 岛历 · 四候（v1.2）──────────────────────────────────────────────────────
+export function phenologyHTML(state) {
+  if (!state) return '';
+  const cur = phenoForPhase(state.phase);
+  const cells = PHENOLOGIES.map((p) => `<div class="pheno-cell ${p.id === cur.id ? 'is-now' : ''}" style="--pc:${p.color}"><span class="pheno-glyph" aria-hidden="true">${esc(p.glyph)}</span><b>${esc(p.name)}</b><small>${esc(p.label)}</small></div>`).join('');
+  return `<section class="desk-phenology" aria-label="岛历 · 四候">
+    <div class="ps-head"><h3>岛历 · 四候</h3><span>现在 · ${esc(phenoLabel(state.phase))}</span></div>
+    <div class="pheno-strip">${cells}</div>
+    <p class="pheno-line">${esc(cur.line)} <button class="btn btn-glass btn-small pheno-listen" type="button" data-action="listen-tree">${icon('leaf', 14)} 听树</button></p>
+  </section>`;
+}
+
 export function deskHTML(state, meta = {}) {
   if (!state) return '';
   const guide = guideTasks(state);
@@ -529,6 +563,7 @@ export function deskHTML(state, meta = {}) {
       <div class="ps-head"><h3>案头便笺</h3><span>想做的几件小事 · 不做完也没关系</span></div>
       <ul class="guide-list">${guide.map((g) => `<li class="${g.done ? 'is-done' : ''}"><span class="guide-check">${g.done ? icon('check', 15) : icon(GUIDE_ICONS[g.id] || 'spark', 15)}</span><div><b>${esc(g.label)}</b><small>${esc(g.detail)}</small></div></li>`).join('')}</ul>
     </section>
+    ${phenologyHTML(state)}
     ${hasEchoes ? `<section class="desk-echoes" aria-label="回声">
       <div class="ps-head"><h3>回声</h3><span>上一季留下的，和这一季正在回响的</span></div>
       <div class="desk-echo-grid">
@@ -887,5 +922,22 @@ export function returnNotesHTML(choices = []) {
     <div class="rn-grid">${choices.map((n, i) => `<button class="rn-card" type="button" data-action="pick-return-note" data-id="${esc(n.id)}" data-key="return-note-${esc(n.id)}" ${i === 0 ? 'data-autofocus' : ''}><span class="rn-no">0${i + 1}</span><p>${esc(n.text)}</p><span class="rn-arrow">${icon('arrowRight', 16)}</span></button>`).join('')}</div>
     <p class="rn-note">${icon('leaf', 14)} 纸条只是纸条，不必把它变成待办清单。</p>
     <div class="sheet-foot"><button class="btn btn-glass" type="button" data-action="close-modal">这次先不带</button></div>
+  </div>`;
+}
+
+
+// ── 听树 · 树语（v1.2 潮心树四季）────────────────────────────────────────────
+export function treeWhisperHTML(state) {
+  const w = treeWhisper(state);
+  const p = w.pheno;
+  return `<div class="tree-whisper-sheet" style="--pc:${p.color}">
+    <div class="tw-eyebrow"><span></span>听树 · LISTEN TO THE HEART TREE<span></span></div>
+    <div class="tw-seal" aria-hidden="true">${esc(p.glyph)}</div>
+    <div class="tw-kicker">${esc(w.label)}</div>
+    <h2 id="sheet-title">${esc(p.name)}的潮心树</h2>
+    <blockquote class="tw-lines"><p>“${esc(w.lines[0])}”</p><p>“${esc(w.lines[1])}”</p></blockquote>
+    <p class="tw-detail">${esc(w.detail)}</p>
+    <p class="tw-note">${icon('leaf', 14)} 树不评判你的账本，也不催你还未做的决定。它只是刚好长在这里。</p>
+    <div class="sheet-foot"><button class="btn btn-primary btn-hero" type="button" data-action="close-modal" data-autofocus>把手放回口袋 ${icon('arrowRight', 16)}</button><small>想再听时，案头的「岛历 · 四候」里也留着「听树」。</small></div>
   </div>`;
 }

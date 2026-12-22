@@ -700,6 +700,7 @@ export function createWorldStage(canvas, options = {}) {
         idleMode, inputEnabled, nearby: nearby ? { type: nearby.type, id: nearby.id } : null,
         frames: frameCount, render: { calls: info.render.calls, triangles: info.render.triangles },
         phase: clockPhase, phaseT: +clockT.toFixed(2),
+        pheno: art.getPheno?.() ?? null,
         rays: art.getRays?.() ?? 0,
       };
     }

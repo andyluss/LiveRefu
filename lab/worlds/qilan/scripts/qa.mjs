@@ -173,6 +173,7 @@ async function main() {
   check('3D 世界未降级，WebGL 在运行', (await q('!window.__QILAN__.worldFailed && window.__QILAN__.worldInfo && !window.__QILAN__.worldInfo.fallback')));
   check('七窗图钉全部可见 & 底栏 7 个地点', (await q('document.querySelectorAll(".world-pin:not([hidden])").length === 7 && document.querySelectorAll(".location-dock .dock-loc").length === 7')));
   check('HUD 显示第 1 潮 · 涨潮', (await q('document.querySelector("#clock-phase").textContent.includes("第 1 日") && document.querySelector("#clock-phase").textContent.includes("晨潮") && document.querySelector("#clock-tide").textContent.includes("涨潮")')));
+  check('潮心树四季：第 1 潮 · 回芽候，3D 叶色 stage 0', (await q('document.querySelector("#clock-weather")?.textContent.includes("回芽候") && window.__QILAN__.worldInfo?.pheno === 0')));
   check('初始三股潮眼有一空槽 & 案头便笺不显示分母', (await q('window.__QILAN__.state.slots.filter(Boolean).length === 2 && window.__QILAN__.state.stats.lessonsStarted === 0 && document.querySelector(".ss-guide-cap span")?.textContent === "案头便笺" && !document.querySelector(".ss-guide-cap small")?.textContent.includes("/")')));
   await shot('03-island-day.png');
   const t0 = await q('window.__QILAN__.state.phaseT'); await sleep(500); const t1 = await q('window.__QILAN__.state.phaseT');
@@ -279,6 +280,7 @@ async function main() {
   await shot('25-desk.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('.hud-actions [data-action="open-overview"]'); await waitFor('window.__QILAN__.modal === "overview"', 4000); await sleep(400);
   check('馆势总览 3 条心弦 + 2 栏', (await q('document.querySelectorAll(".ov-pulse").length === 3 && document.querySelectorAll(".ov-card").length >= 4')));
+  check('岛脉 · 代谢一页：4 个循环节点 + 真实收支', (await q('document.querySelectorAll(".island-pulse .ip-node").length === 4 && document.querySelector(".island-pulse")?.textContent.includes("青芷账房") && document.querySelector(".island-pulse")?.textContent.includes("活页") && document.querySelector(".island-pulse")?.textContent.includes("支出")')));
   await shot('26-overview.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('.hud-actions [data-action="open-menu"]'); await waitFor('window.__QILAN__.modal === "menu"', 4000); await sleep(400);
   check('小柜含轻潮开关、暂停潮钟与回标题/重开', (await q('document.querySelectorAll(".menu-item").length >= 6 && document.querySelectorAll(".menu-grid [data-action=\\"toggle-pause\\"]").length === 1 && !!document.querySelector(".menu-grid [data-action=\\"toggle-light\\"]")')));
@@ -344,6 +346,7 @@ async function main() {
 
   // ── F2. v1.1 轻潮模式 / 一页潮报 ───────────────────────────────────────────
   console.log('\nF2. 轻潮模式 · 一页潮报');
+  check('长潮进入眠根候，3D 叶色 stage 3', (await q('window.__QILAN__.worldInfo?.pheno === 3 && document.querySelector("#clock-weather")?.textContent.includes("眠根候")')));
   await clickSel('#btn-light'); await sleep(3400);
   check('轻潮模式：HUD 资源收起、岛况一行可见、按钮变「看数字」', (await q('window.__QILAN__.lightTide === true && document.body.classList.contains("light-tide") && getComputedStyle(document.querySelector("#hud-resources")).display === "none" && getComputedStyle(document.querySelector("#light-tide-line")).display !== "none" && document.querySelector("#light-tide-text")?.textContent.length > 6 && document.querySelector("#hud-light-label")?.textContent === "看数字"')));
   await shot('40-light-tide.png');
@@ -449,7 +452,11 @@ async function main() {
   check('新一季的旧物回声来自上一季结局/旗标，新一季潮报归零', (await q('window.__QILAN__.state.oldEchoes.length >= 1 && window.__QILAN__.state.tideReports.length === 0 && window.__QILAN__.state.phase === 1')));
   await clickSel('#btn-desk'); await waitFor('window.__QILAN__.modal === "desk"', 5000); await sleep(500);
   check('案头回声：上一季的信 + 旧物回声', (await q('!!document.querySelector(".desk-echo-card.is-letter") && !!document.querySelector(".desk-echo-card.is-old") && document.querySelector(".desk-echo-card.is-letter")?.textContent.includes("下一季也要记得抬头看天")')));
-  await shot('47-new-season-echoes.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
+  check('新一季案头「岛历 · 四候」：四候齐全，此刻回芽候', (await q('document.querySelectorAll(".desk-phenology .pheno-cell").length === 4 && document.querySelector(".desk-phenology .pheno-cell.is-now b")?.textContent === "回芽候"')));
+  await shot('47-new-season-echoes.png');
+  await clickSel('.desk-phenology [data-action="listen-tree"]'); await waitFor('window.__QILAN__.modal === "tree-whisper"', 4000); await sleep(500);
+  check('听树：树语来自回芽候，只说不评分的句子', (await q('document.body.textContent.includes("回芽候") && document.querySelectorAll(".tw-lines p").length === 2 && document.querySelector(".tw-note")?.textContent.includes("树不评判")')));
+  await shot('49-tree-whisper.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   check('跨季保留：潮间带手记 3 页 + 年轮 1 圈', (await q('Array.isArray(window.__QILAN__.meta.shore.notes) && window.__QILAN__.meta.shore.notes.length >= 3 && window.__QILAN__.meta.chronicle.length === 1')));
   await clickSel('.hud-actions [data-action="open-codex"]'); await waitFor('window.__QILAN__.modal === "codex"', 5000); await sleep(500);
   await clickSel('[data-codex-tab="shore"]'); await sleep(450);

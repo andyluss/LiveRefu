@@ -1,8 +1,8 @@
-# QA 验收报告 · v1.1.0
+# QA 验收报告 · v1.2.0
 
 > 验收时间：2026-12-22（Asia/Shanghai）  
 > 环境：macOS（本机），Node **v24.22.1**，Google Chrome **159.0.8154.108** Headless（SwiftShader 软件 WebGL，`--enable-unsafe-swiftshader --force-color-profile=srgb`），DPR 1（桌面）/ DPR 2（移动端模拟）。  
-> 原始证据：`docs/qa-results.json`（96 项断言逐条结果、截图清单、console 日志）、`screenshots/`（48 张最终截图）、`docs/balance-notes.md` §7（8 条通关策略）。
+> 原始证据：`docs/qa-results.json`（101 项断言逐条结果、截图清单、console 日志）、`screenshots/`（49 张最终截图）、`docs/balance-notes.md` §7（8 条通关策略）。
 
 ---
 
@@ -10,13 +10,13 @@
 
 | 验收项 | 命令 | 结果 |
 | --- | --- | --- |
-| 内容 + 模拟 + 通关单测 | `npm test` | **26 / 26 通过**（content 7、sim 11、playtest 1、chronicle 7），0 fail，约 0.45 s |
+| 内容 + 模拟 + 通关单测 | `npm test` | **29 / 29 通过**（content 7、sim 11、playtest 1、chronicle 7、phenology 3），0 fail |
 | 8 馆运通关 | `npm run playtest` | **8 / 8 条策略命中目标结局，8 个不同馆运全部可达**；`holdFinale` 均成功 |
-| 真实浏览器全流程 | `npm run qa` | **96 / 96 项断言通过，46 张截图，0 console error，0 console warning**；`docs/qa-results.json` 已写入 |
+| 真实浏览器全流程 | `npm run qa` | **101 / 101 项断言通过，47 张截图，0 console error，0 console warning**；`docs/qa-results.json` 已写入 |
 | WebGL 禁用回退链 | `npm run qa:fallback` | **6 / 6 项断言通过，2 张截图，0 console error**；`docs/qa-fallback-results.json` 已写入 |
 | 内容/交付自检 | `npm run check` | 通过（详见 `scripts/check-content.mjs` 输出） |
 | 语法 | `node --check` 全部 `src/**/*.js` | 通过 |
-| 视觉验收 | 逐张目视 1440×900 与 390×844 关键截图 | 通过：标题、到馆帖、浮岛、五窗+两窗、信笺、图志、留馆、结局、年轮、潮间带、归馆笺、归返笺、移动端 |
+| 视觉验收 | 逐张目视 1440×900 与 390×844 关键截图 | 通过：标题、到馆帖、浮岛、五窗+两窗、信笺、图志、留馆、结局、年轮、潮间带、归馆笺、归返笺、听树、移动端 |
 
 > **没有在自动化中覆盖的部分**：Safari/Firefox、真机触屏、真实听感、低端 GPU 帧率；WebGL 回退只覆盖到进入游戏与七窗面板，未跑完整一季（见 §2.3 / §5）。
 
@@ -29,22 +29,22 @@
 | 区段 | 断言数 | 覆盖内容 |
 | --- | --- | --- |
 | A 标题 / 图志 / 馆运簿 / 须知 | 15 | title 3D 出帧、无横向溢出、四项数字、星球自转（向右拖→向右转、云层跟随、松手惯性、空白环视）、标题图志 **6 页签**/8 章/切章只换正文、Esc 焦点归还、馆运簿 8 张 0 解锁、须知含潮息 |
-| B 新局 / 到馆帖 / 浮岛 HUD | 7 | 到馆帖非可关闭、初始 36/18/44/180、世界 WebGL 正常未降级、7 图钉 + 7 底栏、潮钟/潮汐文案、空槽 + **案头便笺无分母**、潮钟推进 |
+| B 新局 / 到馆帖 / 浮岛 HUD | 8 | 到馆帖非可关闭、初始 36/18/44/180、世界 WebGL 正常未降级、7 图钉 + 7 底栏、潮钟/潮汐文案、空槽 + **案头便笺无分母**、潮钟推进、**回芽候 + 3D 叶色 stage 0** |
 | C 潮心馆 / 走动 / 图志 | 8 | 面板打开潮钟暂歇 + 图钉隐藏、选卷种后读法按钮启用、第三槽 stars/close、**案头便笺换成下一件小事且不催分母**、关面板续走、WASD 实际位移、游戏内图志、面板关闭焦点 |
 | D 育才院 / 织卷坊 / 账房 / 缄默库 / 浮根圃 | 11 | 阿棠田野开课 −8 页 + 90s 任务、共读版入藏《潮间带手记》、共筹 +55/信 −1、代工、共阅方案、借款 +120 到期 140、提前还清、砚龟 1→2、政策共驾↔三缄、3 段口述、**浮根圃新增潮间带下滩入口** |
-| E 游页 / 潮笺 / 案头 / 总览 / 小柜 / 声景 | 10 | 靠近游页提示、按 E 拾取 loose-dock、advance 触发夜校来信、3 选项、结果笺 chips、事件入账、**案头案头便笺 + 回声 + 一页潮报 + 手记**、总览 3 心弦+多栏、小柜 6 项含轻潮开关 + 暂停、声景 HUD 手势开/关 |
+| E 游页 / 潮笺 / 案头 / 总览 / 小柜 / 声景 | 11 | 靠近游页提示、按 E 拾取 loose-dock、advance 触发夜校来信、3 选项、结果笺 chips、事件入账、**案头案头便笺 + 回声 + 一页潮报 + 手记**、总览 3 心弦+多栏、**岛脉 · 代谢一页 4 节点**、小柜 6 项含轻潮开关 + 暂停、声景 HUD 手势开/关 |
 | F 留馆 / 望潮夜 / 结局 / 续守 | 14 | 留馆隐藏 HUD + 潮钟照常走、退出留馆、第 13 潮望潮台可主持、确认弹窗、结局页标题/8 统计/3 去向/按钮、**年轮卡、给下一季的信、归返笺 3 选 1、回写归返簿、馆运簿年轮与回声**、馆运簿 1/8 解锁、`continueAfterEnding` 回长潮 phase 13 |
-| F2 轻潮 / 一页潮报 | 3 | HUD 资源收起 / 岛况一行 / 按钮「看数字」、案头存真实潮报、退出轻潮资源回来 |
+| F2 轻潮 / 一页潮报 | 4 | HUD 资源收起 / 岛况一行 / 按钮「看数字」、案头存真实潮报、退出轻潮资源回来、**长潮眠根候 / 3D pheno 3** |
 | F3 潮间带 · 听风滩 | 9 | 高潮入口禁用、低潮入口可用、全屏纸面潮滩（夜潮 4 项）、看「白扣」+1 页手记与 +1 烛思（且只一次）、第二眼不给烛思、看「小页」+ 照护按钮、照护只留 cared、**潮水涨起自动回岸**、图志「滩上」3 页已开 / 2 邻居解锁 / 无完成度分母 |
 | G 刷新续玩 / 离线潮息 / 移动端 | 11 | reload 后主按钮「续守上一潮」、恢复第三槽+已入藏卷、离线 1h 归馆笺、潮息封顶 8 潮等量文案、移动端标题/游戏/**潮间带**/面板/图志（6 页签）/小柜无横向溢出、资源文字标签可见、图钉隐藏、底栏 7 项 |
-| G2 跨季年轮 | 5 | 新一季开头上一季的信自动出现（可跳过）、旧物回声来自上一季结局/旗标、新一季潮报归零、案头保留信与旧物回声、潮间带手记 / 年轮跨季保留，新一季图志「滩上」仍能读 |
+| G2 跨季年轮 | 7 | 新一季开头上一季的信自动出现（可跳过）、旧物回声来自上一季结局/旗标、新一季潮报归零、案头保留信与旧物回声、**案头岛历四候 + 听树**、潮间带手记 / 年轮跨季保留，新一季图志「滩上」仍能读 |
 | H 稳定性 | 3 | 全程 console error / exception = 0、馆运簿跨周目保留、**v1.1 跨周目数据已落盘（年轮 / 手记 / 归返笺 / 馆运）** |
-| **合计** | **96** | 在 v1.0.2 的 70 项基础上重写/更名 6 项、新增 26 项；另回退 QA 6 项 |
+| **合计** | **101** | v1.0.2 的 70 项 → v1.1 的 96 项（重写/更名 6、新增 26）→ v1.2 第一程 +5；另回退 QA 6 项 |
 
 
-### 2.1 截图索引（`screenshots/`，48 张）
+### 2.1 截图索引（`screenshots/`，49 张）
 
-**桌面 1440×900（40 张）**：`01-title` · `02-intro` · `03-island-day` · `04-heart-panel` · `05-academy` · `06-atelier` · `07-ledger` · `08-quiet-vault` · `09-garden` · `10-terrace` · `11-event-letter` · `12-codex` · `13-idle` · `14-ending` · `19-return` · `36-title-spun` · `20-codex-title` · `21-ending-gallery-empty` · `22-howto` · `23-heart-filled` · `24-event-result` · `25-desk` · `26-overview` · `27-menu` · `28-confirm-finale` · `29-ending-mid` · `30-ending-bottom` · `31-ending-gallery-after` · `32-long-tide` · `37-ending-yearring` · `38-return-notes` · `39-ending-chronicle` · `40-light-tide` · `41-tide-report` · `42-shore` · `43-shore-observed` · `44-codex-shore` · `46-old-letter` · `47-new-season-echoes` · `48-gallery-chronicle`
+**桌面 1440×900（41 张）**：`01-title` · `02-intro` · `03-island-day` · `04-heart-panel` · `05-academy` · `06-atelier` · `07-ledger` · `08-quiet-vault` · `09-garden` · `10-terrace` · `11-event-letter` · `12-codex` · `13-idle` · `14-ending` · `19-return` · `36-title-spun` · `20-codex-title` · `21-ending-gallery-empty` · `22-howto` · `23-heart-filled` · `24-event-result` · `25-desk` · `26-overview` · `27-menu` · `28-confirm-finale` · `29-ending-mid` · `30-ending-bottom` · `31-ending-gallery-after` · `32-long-tide` · `37-ending-yearring` · `38-return-notes` · `39-ending-chronicle` · `40-light-tide` · `41-tide-report` · `42-shore` · `43-shore-observed` · `44-codex-shore` · `46-old-letter` · `47-new-season-echoes` · `48-gallery-chronicle` · `49-tree-whisper`
 **移动端 390×844 @2x（6 张）**：`15-mobile-title` · `16-mobile-game` · `17-mobile-panel` · `18-mobile-codex` · `33-mobile-menu` · `45-mobile-shore`
 **WebGL 禁用回退 1440×900（2 张）**：`34-fallback-title` · `35-fallback-game`
 
@@ -59,6 +59,9 @@
 - **数据落盘**：`meta.chronicle=1`、`meta.shore.notes=3`、`meta.returnNotes=1`；旧档 hydrate 清洗由单测覆盖。
 - 以上均由真实点击 / 键盘完成（`advance` / `setPhase` 仅用于跳潮与制造低潮），0 console error。
 
+
+
+**v1.2 第一程新增（5 项）**：`回芽候` 写入 HUD 天气 + 3D 世界 `pheno=0`；馆势总览「岛脉 · 代谢一页」4 个节点 + 真实收支；长潮进入 `眠根候` / `pheno=3`；新一季案头「岛历 · 四候」四格、回芽候高亮；「听树」弹层读到回芽候两句树语 + 「树不评判」注记。另：`49-tree-whisper.png` 为新增截图，`47-new-season-echoes.png` 随岛历加入重拍。
 
 ### 2.3 WebGL 禁用回退 QA（`scripts/qa-fallback.mjs`）
 
@@ -77,11 +80,12 @@
 
 ---
 
-## 3. 单测覆盖（`npm test` → 26 项）
+## 3. 单测覆盖（`npm test` → 29 项）
 
 - `tests/content.test.mjs`（7）：世界常量、17 事件/51 选项结构与 effects 合法、事件 ID/选项 ID 作用域、3 学徒×3 学段×合拍教法、18 卷×6 卷种、图志 8 章 40 条/人物志 11/词条 41/年表 9/卷灵 5/口述 3/星体 8、8 结局与 13 条学徒去向、无 TODO/占位。
 - `tests/sim.test.mjs`（11）：初始状态与初始账（净 −14）、潮眼预览（5.8304 / 8.0168 页）、潮汐/用度/共阅/机器人/政策；90 秒一潮与事件停表、选项效果与旗标只结算一次；条件事件（云答/工会互斥守卫、负现金债务提醒）；三段课业→出师答辩→去向；入藏/拾页/共筹/代工/借款自动扣还与违约；机器人升级与封存/共驾；潮息 45 秒门槛/8 潮等量/0.6 折率/事件阻塞/不结课；8 结局阈值与优先级、`endingChecklist`、浮点取整；望潮夜前置与继续长潮；`hydrateRun` 往返/坏档/字段清洗。
 - `tests/playtest.test.mjs`（1）：8 条确定性策略 → 8 个目标结局、phase 13、`holdFinale` 成功，覆盖集合等于全部 8 馆运。
+- `tests/phenology.test.mjs`（3）：四候各三潮 / 无空档 / 长潮停在眠根、物候历 current 唯一 / 进度、每条树语均无数字承诺 / 长潮单独 detail。
 - `tests/chronicle.test.mjs`（7）：潮间带低潮/邻居/12 页手记与解锁集合、潮报真实差值 & 最多 12 期、年轮只写真实发生的事、`meta.chronicle` 幂等 / 保留信与归返笺 / 多季、旧物回声与归返 6 选 3 轮换、事件回声、hydrate 新字段（含旧档与非法字段清洗）。
 
 `npm run playtest` 的当前输出（摘要）：
@@ -142,7 +146,7 @@
 ## 5. 残余风险 / 未自动化项
 
 1. **WebGL 不可用的回退**：已由 `npm run qa:fallback` 自动覆盖入口、新局、CSS 浮岛与潮心馆面板（6/6，0 console error；仅 1 条标题降级 warning）。未在回退模式整季通关/跑事件与结局；`scripts/qa.mjs` 的 96 项主验收仍是 WebGL 正常路径。潮间带是纸面全屏场景（不依赖 WebGL），理论可在回退下打开，但 fallback QA 未点进去验收。
-7. **v1.1 新自然主义的边界**：潮间带为纸面潮滩（未做 3D 滩地），轻潮只收起 HUD/馆势、打开潮窗仍显示完整细目；旧物回声与旧信只在开新季 / 案头出现，不注入事件流。v1.2 的潮心树四季、收灯与余潮、机器年轮、代谢一页未实现；真机触屏与低端 GPU 仍未自动覆盖。
+7. **新自然主义两程的边界**：潮间带为纸面潮滩（未做 3D 滩地），轻潮只收起 HUD/馆势、打开潮窗仍显示完整细目；旧物回声与旧信只在开新季 / 案头出现，不注入事件流。v1.2 第一程只完成潮心树四季与岛脉阅读页；**机器年轮、收灯与余潮、残页回浆 / 旧书修补未实现**；物候仅改树冠叶色与自发光，未改其它环境；真机触屏与低端 GPU 仍未自动覆盖。
 2. **浏览器矩阵**：只在 macOS Chrome 159 Headless（SwiftShader）实测。未跑 Safari/Firefox/Edge；CSS 使用 `color-mix()`, `backdrop-filter`, `dvh`, `:has`（未用）等现代特性，Safari 16+/Firefox 113+ 预期可用但未验证。
 3. **真机触屏**：移动端通过 CDP 设备度量 + touch emulation 验证（点击以 mouse 事件发送仍能命中，因为主交互是 click）；未验证 iOS 手势滚动/地址栏收起对 `100dvh` 的影响、真实触摸拖拽世界。
 4. **性能**：世界场景约 2000 draw calls / 220k tris（含阴影 pass），headless SwiftShader 下仍能推进游戏时钟与动画；未在低端集成 GPU / 高 DPI 真机上测 FPS。若卡顿，优先降 `renderer.setPixelRatio` 上限、关闭/缩小 shadow map，或让用户使用 fallback。
@@ -155,7 +159,7 @@
 
 ```bash
 cd lab/worlds/qilan
-npm test            # 26 项单测
+npm test            # 29 项单测
 npm run playtest    # 8 条策略 / 8 馆运
 npm run qa          # 自起 8846 静态服务 + 无头 Chrome；重写主流程 screenshots/ 与 docs/qa-results.json
 npm run qa:fallback # 自起 8847 服务 + 无头 Chrome（禁用 WebGL）；写回退 2 张截图与 docs/qa-fallback-results.json

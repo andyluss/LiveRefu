@@ -1107,7 +1107,7 @@ function buildHeart(atmo, anims) {
   // 檐下暖灯与小灯串
   atmo.addPointLight(g, 0, 2.0, 0.2, { color: '#ffe0a2', intensity: 5.5, distance: 13, base: 1 });
   atmo.addGlowSprite(g, 0, 2.0, 1.0, { scale: 5.4, color: '#ffe4a8', base: 0.3 });
-  return { group: g, orbs };
+  return { group: g, orbs, leafMats };
 }
 
 // ── 育才院 ──────────────────────────────────────────────────────────────────
@@ -2356,9 +2356,25 @@ export function createWorldArt(scene, { renderer = null, camera = null, reducedM
   const pinAnchors = LOCATIONS.map((l) => ({ id: l.id, pos: new THREE.Vector3(l.x, l.pinY, l.z) }));
   const tempTarget = new THREE.Vector3();
   let moodTone = null;
+  // 潮心树四季（v1.2）：只调树冠叶色与一点自发光，不动任何产出数值。
+  const PHENO_LEAF_TINTS = [
+    { deep: '#4a9c73', mid: '#6cc184', bright: '#95d98a', lime: '#cbe88f', aqua: '#70c7a3', sun: '#e5e690' },
+    { deep: '#23886a', mid: '#3cae79', bright: '#65c982', lime: '#9ade87', aqua: '#45b497', sun: '#c8e694' },
+    { deep: '#1e7c6c', mid: '#339a7c', bright: '#68b986', lime: '#c4d98c', aqua: '#3ba795', sun: '#e6d487' },
+    { deep: '#416f73', mid: '#5b9188', bright: '#81ad9b', lime: '#b6c6a4', aqua: '#679c98', sun: '#c9c19f' },
+  ];
+  let phenoStage = -1;
+  function applyPhenology(phase) {
+    const stage = Math.min(3, Math.floor((Math.max(1, Number(phase) || 1) - 1) / 3));
+    if (stage === phenoStage) return;
+    phenoStage = stage;
+    const tint = PHENO_LEAF_TINTS[stage];
+    for (const k of Object.keys(heart.leafMats || {})) if (tint[k]) heart.leafMats[k].color.set(tint[k]);
+    if (heart.leafMats?.sun) heart.leafMats.sun.emissiveIntensity = stage === 2 ? 0.14 : stage === 3 ? 0.04 : 0.08;
+  }
 
   function update(dt, t, info = {}) {
-    if (info.phase !== undefined) moodTone = atmo.applyMood(info.phase, info.phaseT ?? 0);
+    if (info.phase !== undefined) { moodTone = atmo.applyMood(info.phase, info.phaseT ?? 0); applyPhenology(info.phase); }
     else if (!moodTone) moodTone = atmo.applyMood(1, 0);
     atmo.update(dt, t, moodTone);
     for (const it of anims.sway) {
@@ -2417,6 +2433,7 @@ export function createWorldArt(scene, { renderer = null, camera = null, reducedM
     landmarks: { heart, academy, atelier, ledger, quiet, garden, terrace, windTower },
     pinAnchors, update, setCollectedPages, applyMood: atmo.applyMood,
     getTone: () => moodTone,
+    getPheno: () => phenoStage,
     getRays: () => life.rays.length,
   };
 }

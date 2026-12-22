@@ -9,7 +9,7 @@ let bad = 0;
 const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) bad++; };
 
 console.log('\n1) 内容与规则自检（node:test）');
-const r = spawnSync(process.execPath, ['--test', 'tests/content.test.mjs', 'tests/sim.test.mjs', 'tests/chronicle.test.mjs'], { cwd: ROOT, stdio: 'inherit' });
+const r = spawnSync(process.execPath, ['--test', 'tests/content.test.mjs', 'tests/sim.test.mjs', 'tests/chronicle.test.mjs', 'tests/phenology.test.mjs'], { cwd: ROOT, stdio: 'inherit' });
 ok(r.status === 0, 'content + sim 单测通过');
 
 console.log('\n2) 交付文件');
@@ -18,8 +18,8 @@ const required = [
   'docs/world-bible.md', 'docs/canon-brief.md', 'docs/design-notes.md', 'docs/balance-notes.md', 'docs/qa-report.md',
   'docs/build-contract.md', 'src/three/titleScene.js', 'src/three/worldStage.js', 'src/three/worldArt.js',
   'src/three/avatar.js', 'src/audio/soundscape.js', 'src/content/codex.js', 'src/content/events.js', 'src/content/volumes.js',
-  'src/content/endings.js', 'src/content/apprentices.js', 'src/ui/codex.js', 'src/ui/views.js', 'src/ui/shore.js', 'src/ui/shoreArt.js', 'src/content/shore.js', 'src/sim/chronicle.js', 'scripts/playtest.mjs', 'scripts/qa.mjs', 'scripts/qa-fallback.mjs', 'docs/qa-results.json', 'docs/qa-fallback-results.json', 'docs/theory/new-naturalism.md', 'docs/proposals/new-naturalism-improvement.md',
-  'tests/sim.test.mjs', 'tests/content.test.mjs', 'tests/playtest.test.mjs', 'tests/chronicle.test.mjs', 'assets/favicon.svg',
+  'src/content/endings.js', 'src/content/apprentices.js', 'src/ui/codex.js', 'src/ui/views.js', 'src/ui/shore.js', 'src/ui/shoreArt.js', 'src/content/shore.js', 'src/content/phenology.js', 'src/sim/chronicle.js', 'scripts/playtest.mjs', 'scripts/qa.mjs', 'scripts/qa-fallback.mjs', 'docs/qa-results.json', 'docs/qa-fallback-results.json', 'docs/theory/new-naturalism.md', 'docs/proposals/new-naturalism-improvement.md',
+  'tests/sim.test.mjs', 'tests/content.test.mjs', 'tests/playtest.test.mjs', 'tests/chronicle.test.mjs', 'tests/phenology.test.mjs', 'assets/favicon.svg',
 ];
 for (const f of required) ok(existsSync(resolve(ROOT, f)), `存在 ${f}`);
 
@@ -36,8 +36,8 @@ ok(css.includes('[hidden] { display: none !important; }') || css.includes('[hidd
 console.log('\n4) 截图与资源');
 const shotDir = resolve(ROOT, 'screenshots');
 const shots = existsSync(shotDir) ? readdirSync(shotDir).filter((f) => /\.(png|jpg|webp)$/i.test(f)) : [];
-ok(shots.length >= 48, `screenshots/ 有 ${shots.length} 张截图（≥ 48）`);
-for (const must of ['01-title.png', '03-island-day.png', '04-heart-panel.png', '12-codex.png', '14-ending.png', '15-mobile-title.png', '16-mobile-game.png', '34-fallback-title.png', '35-fallback-game.png', '36-title-spun.png', '37-ending-yearring.png', '39-ending-chronicle.png', '40-light-tide.png', '42-shore.png', '44-codex-shore.png', '45-mobile-shore.png', '47-new-season-echoes.png']) {
+ok(shots.length >= 49, `screenshots/ 有 ${shots.length} 张截图（≥ 49）`);
+for (const must of ['01-title.png', '03-island-day.png', '04-heart-panel.png', '12-codex.png', '14-ending.png', '15-mobile-title.png', '16-mobile-game.png', '34-fallback-title.png', '35-fallback-game.png', '36-title-spun.png', '37-ending-yearring.png', '39-ending-chronicle.png', '40-light-tide.png', '42-shore.png', '44-codex-shore.png', '45-mobile-shore.png', '47-new-season-echoes.png', '49-tree-whisper.png']) {
   ok(shots.includes(must), `关键截图存在 ${must}`);
 }
 const total = shots.reduce((n, f) => n + statSync(resolve(shotDir, f)).size, 0);

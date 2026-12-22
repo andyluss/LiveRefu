@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.1.0 · 2026-12-22  
+> v1.2.0 · 2026-12-22  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -204,3 +204,16 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **可用性**：原有 `hide-anemone` / `hide-ray` / `hide-glass` 继续隐藏 SVG 里不该在此时的邻居；`is-night` 只影响风格。
 - **动效**：`.sh-sun-halo`、`.sh-clouds`、`.sh-wave-1`、`.sh-far-rays`、`.sh-foam`、夜景星 / 萤火在 `@media (prefers-reduced-motion: reduce)` 的全局规则下被禁用。移动端 390 / 760 断点调整圆章尺寸；不增加横向溢出。
 - **验证**：v1.1.1 重新跑 `npm test` 26/26、`playtest` 8/8、`qa` 96/96（46 张截图）、`qa:fallback` 6/6（2 张）；共 48 张截图。新截图里 42-shore（夜潮）、43-shore-observed、44-codex-shore、45-mobile-shore 为主。
+
+
+### 12.6 v1.2 第一程：潮心树四季 · 岛脉（2026-12-22）
+
+- **物候数据**：`src/content/phenology.js` — `PHENOLOGIES` 四候（回芽 1–3 / 润叶 4–6 / 垂露 7–9 / 眠根 10–12；长潮停在眠根）、`phenoForPhase` / `phenoIndexForPhase` / `phenoLabel` / `phenoProgress` / `phenoCalendar`、`treeWhisper(state)`（本候 3 句按潮数轮换取 2 句 + 本候 detail；长潮用单独一句）。
+- **3D 叶色**：`worldArt.buildHeart` 返回 `leafMats`；`createWorldArt` 里 `PHENO_LEAF_TINTS[4]` 按 `Math.floor((phase-1)/3)` 给 6 种叶材质改 `color`，`sun` 材质 `emissiveIntensity` 随候 0.08 / 0.08 / 0.14 / 0.04；`worldArt.update` 在 `info.phase` 时调用 `applyPhenology`；`worldStage.getDebug().pheno` 暴露 stage 供 QA。**除树冠叶色外不改任何灯光 / 雾 / 产出**。
+- **HUD**：`main.updateHud` 的 `#clock-weather` 前缀当前候名（`回芽候 · 薄雾初开`），长潮显示 `眠根候`。
+- **案头**：`deskHTML` 在「案头便笺」后插入 `phenologyHTML(state)` — 四候条、当前高亮、本候一句 + 「听树」按钮。
+- **听树**：`treeWhisperHTML(state)` 弹层（`.modal-tree-whisper`）；可从案头「听树」或留馆 `#idle-hud .idle-listen` 打开；`ACTIONS['listen-tree'] → openTreeWhisper()`；打开后是普通可关弹层，不推进潮钟（弹层本就会暂停）。
+- **岛脉**：`islandPulseHTML(state)` 只读视图，插在 `overviewHTML` 的 `.ov-grid` 之后；四节点数值来自 `computeEffects(state)` / `state`（rates、cash、readers、trust、morale、藏卷、出师、在读课业、共阅方案）。无按钮、无写入。
+- **未改**：`engine.js`、`selectors.js`、`offline.js`、`ending.js` 与所有数值阈值；`SAVE_VERSION` 不变；没有新存档字段。`balance-notes` §10 记录「不加任何数值」。
+- **测试 / QA**：新增 `tests/phenology.test.mjs` 3 项（29 项总单测）；QA 新增 5 项（101 项）：回芽候 HUD / 3D `pheno=0`、岛脉 4 节点、长潮 `眠根候` / `pheno=3`、新一季案头四候、听树；新增截图 `49-tree-whisper.png`（主流程 47 张 + fallback 2 = 49）。
+- **留待下一程**：机器年轮（旧日志 / 问题罐 / 轮休）、收灯与余潮（余潮 3 潮 + 守夜）、代谢小动作（残页回浆 / 旧书修补）；本轮未实现。

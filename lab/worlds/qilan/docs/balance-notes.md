@@ -1,6 +1,6 @@
 # 平衡笔记 · 最终数值与馆运路线
 
-> 适用版本：v1.1.0（2026-12-22；v1.0.0 的阈值与数值未改，新增见 §9）  
+> 适用版本：v1.2.0（2026-12-22；v1.0.0 的阈值与数值未改，新增见 §9 / §10）  
 > 唯一事实来源：`src/content/world.js`（常量）、`src/sim/selectors.js`（速率与账本）、`src/sim/engine.js`（结算）、`src/sim/ending.js`（馆运）、`src/sim/offline.js`（潮息）。  
 > `docs/build-contract.md` 是首版施工契约，其中旧数值已被本文与代码覆盖。改动平衡后必须同步更新 `tests/sim.test.mjs`、`tests/playtest.test.mjs` 与本文。
 
@@ -207,3 +207,13 @@ cash = round2(cash + 净)
 - **轻潮模式、一页潮报、年轮、给下一季的信、旧物回声、归返笺**：纯信息 / 叙事 / 本地 meta，**无数值效果**，不影响账本、速率、结局判定。
 - **月 / 周目数据**：`meta.chronicle`、`meta.shore.notes`、`meta.returnNotes` 上限分别约 60 条 / 合法手记 id / 60 条；不参与任何模拟公式。
 - **未改变**：§2 初始状态、§3 潮眼产出、§4 行动、§5 学徒、§6 潮息、§7 8 馆运阈值与优先级；`npm run playtest` 输出与 v1.0.2 相同。
+
+
+---
+
+## 10. v1.2 第一程：潮心树四季与岛脉（不加任何数值）
+
+- **潮心树四季**：`PHENOLOGIES` 把 12 潮分四候（回芽 1–3 / 润叶 4–6 / 垂露 7–9 / 眠根 10–12；长潮停在眠根）；`phenoForPhase()` 只按 `phase` 推导。3D 只改 `heart.leafMats` 的叶色与 `sun` 的 `emissiveIntensity`（0.08 / 0.14 / 0.04），不改 `computeEffects`、利率、事件或结局。HUD 天气文案加候名；「听树」与「岛历」纯 UI，无数值。
+- **岛脉 · 代谢一页**：`islandPulseHTML(state)` 读 `computeEffects(state)` 与 `state` 当前值（`fx.rates` / `fx.cash` / `readers` / `trust` / `morale` / 学徒 / 藏卷），只读展示，无按钮、无点击效果。
+- **未新增**：资源、货币、状态字段、存档迁移、事件选项、结局阈值。`SAVE_VERSION` 仍为 1；v1.1.1 → v1.2.0 无数据迁移。
+- **验证**：`npm test` 29/29（新增 `phenology.test.mjs` 3 项）；`playtest` 8/8 与 v1.0.2 相同；QA 101/101（+5 条 UI 断言）；对数值零影响。

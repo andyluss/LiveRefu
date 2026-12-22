@@ -19,6 +19,7 @@ import {
 } from './content/index.js';
 import { readyForFinale } from './sim/selectors.js';
 import { ENDINGS } from './content/endings.js';
+import { phenoForPhase } from './content/phenology.js';
 import {
   SHORE_BY_ID, SHORE_NOTE_BY_ID, isLowTide, shorePart, shoreAvailable, shoreItemsAt,
   maxObserveStage, noteIdFor, shoreRewardFor, shoreLogOf,
@@ -203,6 +204,10 @@ function maybeShowOldLetter() {
 }
 function openReturnNoteModal() {
   openModal({ type: 'return-notes', label: '归返笺', html: V.returnNotesHTML(returnNoteChoices(app.meta)), dismissible: true, className: 'modal-return-notes' });
+}
+function openTreeWhisper() {
+  if (!app.state) return;
+  openModal({ type: 'tree-whisper', label: '听树', html: V.treeWhisperHTML(app.state), dismissible: true, className: 'modal-tree-whisper' });
 }
 function syncReturnNoteToChronicle(note) {
   app.meta.chronicle = chronicalOf(app.meta).map((e) => e.start === app.state.startedAt ? { ...e, returnNote: note ? { ...note } : null } : e);
@@ -1166,6 +1171,7 @@ const ACTIONS = {
   'open-return-notes': () => openReturnNoteModal(),
   'pick-return-note': (el) => pickReturnNote(el.dataset.id),
   'save-return-back': () => saveReturnBack(),
+  'listen-tree': () => openTreeWhisper(),
   'close-toast': () => {},
 };
 
@@ -1321,7 +1327,7 @@ function updateHud() {
   setText(els.clockTide, `${info.tideName} · ${info.tideHint}`);
   setText(els.clockRemain, fmtMMSS(info.remain));
   setText(els.clockSub, info.overtime ? `长潮 · 已满十二潮 · ${hold || '可去望潮台'}` : `第 ${info.phase} / ${SEASON_PHASES} 潮${hold ? ` · ${hold}` : ''}`);
-  setText(els.clockWeather, hold ? hold : info.weather);
+  setText(els.clockWeather, hold ? hold : `${phenoForPhase(s.phase).name} · ${info.weather}`);
   const pct = Math.round(Math.min(100, Math.max(0, (1 - s.phaseT) * 100)));
   if (els.clockBarFill && els.clockBarFill.style.width !== `${pct}%`) els.clockBarFill.style.width = `${pct}%`;
   // 顶部进度用剩余时间，把 width 解释为“这一潮还剩多少”；也加 is-held 样式
