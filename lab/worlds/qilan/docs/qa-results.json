@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-22T05:25:19.147Z",
+  "ranAt": "2026-12-22T05:42:09.211Z",
   "viewport": {
     "desktop": [
       1440,
@@ -42,12 +42,12 @@
     {
       "name": "向右拖星球 → 星球向右自转（地表跟手）",
       "ok": true,
-      "detail": "spin -2.2964 → -0.0816"
+      "detail": "spin -2.2958 → -0.0668"
     },
     {
       "name": "云层基本跟随星球（相对漂移很小）",
       "ok": true,
-      "detail": "cloudDrift 0.00132 → 0.00168; spinΔ 2.21"
+      "detail": "cloudDrift 0.00135 → 0.0017; spinΔ 2.23"
     },
     {
       "name": "拖星球不转整幅画面（viewYaw 仍 ≈0）",
@@ -57,12 +57,12 @@
     {
       "name": "松手后带惯性同向继续转",
       "ok": true,
-      "detail": "spin -0.0816 → 0.8813"
+      "detail": "spin -0.0668 → 0.9229"
     },
     {
       "name": "空白处轻拖仍可环视浮岛（viewYaw 变化）",
       "ok": true,
-      "detail": "viewYaw 0 → -0.0407"
+      "detail": "viewYaw 0 → -0.0405"
     },
     {
       "name": "标题可开《万卷图志》，6 个页签 / 8 章",
@@ -262,7 +262,7 @@
     {
       "name": "声景可由 HUD 手势开启",
       "ok": true,
-      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":0}"
+      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":2}"
     },
     {
       "name": "声景可再关闭",
@@ -372,12 +372,12 @@
     {
       "name": "看一会儿「白扣」：记下 1 页手记，+1 烛思（只此一次；潮钟照走，读数允许微小漂移）",
       "ok": true,
-      "detail": "insight 22.54885024999813 → 23.6070409222192"
+      "detail": "insight 22.492838539998335 → 23.551087062221708"
     },
     {
       "name": "再看一会儿：第二页手记，不重复给烛思",
       "ok": true,
-      "detail": "insight 23.6070409222192 → 23.66494234444219"
+      "detail": "insight 23.551087062221708 → 23.608982056665383"
     },
     {
       "name": "夜潮的「小页」可观察，并出现轻轻照护的按钮",

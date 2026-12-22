@@ -18,7 +18,7 @@ const required = [
   'docs/world-bible.md', 'docs/canon-brief.md', 'docs/design-notes.md', 'docs/balance-notes.md', 'docs/qa-report.md',
   'docs/build-contract.md', 'src/three/titleScene.js', 'src/three/worldStage.js', 'src/three/worldArt.js',
   'src/three/avatar.js', 'src/audio/soundscape.js', 'src/content/codex.js', 'src/content/events.js', 'src/content/volumes.js',
-  'src/content/endings.js', 'src/content/apprentices.js', 'src/ui/codex.js', 'src/ui/views.js', 'src/ui/shore.js', 'src/content/shore.js', 'src/sim/chronicle.js', 'scripts/playtest.mjs', 'scripts/qa.mjs', 'scripts/qa-fallback.mjs', 'docs/qa-results.json', 'docs/qa-fallback-results.json', 'docs/theory/new-naturalism.md', 'docs/proposals/new-naturalism-improvement.md',
+  'src/content/endings.js', 'src/content/apprentices.js', 'src/ui/codex.js', 'src/ui/views.js', 'src/ui/shore.js', 'src/ui/shoreArt.js', 'src/content/shore.js', 'src/sim/chronicle.js', 'scripts/playtest.mjs', 'scripts/qa.mjs', 'scripts/qa-fallback.mjs', 'docs/qa-results.json', 'docs/qa-fallback-results.json', 'docs/theory/new-naturalism.md', 'docs/proposals/new-naturalism-improvement.md',
   'tests/sim.test.mjs', 'tests/content.test.mjs', 'tests/playtest.test.mjs', 'tests/chronicle.test.mjs', 'assets/favicon.svg',
 ];
 for (const f of required) ok(existsSync(resolve(ROOT, f)), `存在 ${f}`);

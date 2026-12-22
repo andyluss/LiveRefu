@@ -193,3 +193,14 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - `npm run qa` → **96 / 96**、**46 张截图**、0 console error、0 console warning（在 v1.0.2 的 70 项基础上重写/更名 6 项、新增 26 项）。
 - `npm run qa:fallback` → **6 / 6**、2 张截图；总截图 **48 张**。
 - 新增截图：`37-ending-yearring`、`38-return-notes`、`39-ending-chronicle`、`40-light-tide`、`41-tide-report`、`42-shore`、`43-shore-observed`、`44-codex-shore`、`45-mobile-shore`、`46-old-letter`、`47-new-season-echoes`、`48-gallery-chronicle`。
+
+
+### 12.5 听风滩美术精修（v1.1.1）
+
+- **动机**：v1.1 的听风滩先用「一张渐变 + 几块礁石 + 汉字圆章」验证玩法；v1.1.1 把插画层单独拆到 `src/ui/shoreArt.js`，不改任何潮间带逻辑、数值与存档。
+- **场景**：单张 1000×620 SVG，分层画远景（万卷岛一角、潮心树冠/浮根、书舟、页鲼、云与日晕）、海面（渐变、浪线、日光倒影）、沙滩（湿沙、干沙、潮水线白沫、沙纹、脚印、贝壳）、入口（浮根圃石阶、苔草、提灯）、中央藤壶礁石、两处潮池、左右岸石 / 海草 / 芦苇；用 SVG 滤镜做柔光、模糊与纸纹。`preserveAspectRatio="xMidYMid slice"` 裁切，入口石阶整体右移 60 以免在窄画幅被裁掉。
+- **昼夜**：场景底是金色午后；`shorePart(state.phase).id === 'night'` 时给 `.shore-scene` 加 `is-night`，CSS 压低亮度 / 去饱和 + 蓝调 multiply 夜色层，隐藏日晕、显示 `shoreNightOverlay()`（月、星、萤火）并加大萤火散光。**不复制两份 SVG**，改色由一层 CSS 负责。
+- **邻居插画**：`shorePortrait(id)` 七枚（小钳、白扣、红碗、灰弦、小页、湿页、海玻璃），96×96 viewBox；同时用于热点圆章（58px，移动 48/42px）、手记卡头（62px）与图志条目（46px）。没有插画笔触文字说明；名字与手记仍照旧。
+- **可用性**：原有 `hide-anemone` / `hide-ray` / `hide-glass` 继续隐藏 SVG 里不该在此时的邻居；`is-night` 只影响风格。
+- **动效**：`.sh-sun-halo`、`.sh-clouds`、`.sh-wave-1`、`.sh-far-rays`、`.sh-foam`、夜景星 / 萤火在 `@media (prefers-reduced-motion: reduce)` 的全局规则下被禁用。移动端 390 / 760 断点调整圆章尺寸；不增加横向溢出。
+- **验证**：v1.1.1 重新跑 `npm test` 26/26、`playtest` 8/8、`qa` 96/96（46 张截图）、`qa:fallback` 6/6（2 张）；共 48 张截图。新截图里 42-shore（夜潮）、43-shore-observed、44-codex-shore、45-mobile-shore 为主。
