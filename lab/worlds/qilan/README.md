@@ -166,7 +166,8 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：70 项 QA、19 项单测、缺陷修复表、残余风险 |
 | [`docs/qa-results.json`](docs/qa-results.json) | 最近一次 QA 的机器可读结果（逐条断言 + 截图清单） |
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
-| [`CHANGELOG.md`](CHANGELOG.md) | v1.0.0 交付记录 |
+| [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |
+| [`CHANGELOG.md`](CHANGELOG.md) | v1.0.2 交付与修订记录 |
 
 ---
 
