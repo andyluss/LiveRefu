@@ -167,7 +167,8 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/qa-results.json`](docs/qa-results.json) | 最近一次 QA 的机器可读结果（逐条断言 + 截图清单） |
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
 | [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |
-| [`CHANGELOG.md`](CHANGELOG.md) | v1.0.2 交付与修订记录 |
+| [`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) | **《栖澜》新自然主义改进提案 · 潮间带计划**（v0.1，待评审）：潮间带听风滩、年轮与回声、轻潮与一页潮报、归返笺、下一步路线与决策清单 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.0.4） |
 
 ---
 
