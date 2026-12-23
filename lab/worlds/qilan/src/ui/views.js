@@ -23,6 +23,7 @@ import { PHENOLOGIES, phenoForPhase, phenoLabel, treeWhisper } from '../content/
 import { robotAge, unlockedRobotLogs, questionJar } from '../content/robotYears.js';
 import { pageScrollEndingHTML, pageScrollGalleryHTML } from './pageScroll.js';
 import { collationEndingHTML, collationGalleryHTML } from './collation.js';
+import { tidePoolHTML, tidePoolEndingHTML, tidePoolGalleryHTML } from './tidePool.js';
 import { shoreEntryHTML } from './shore.js';
 import {
   chronicalOf, findChronicle, getPrevChronicle, returnNoteChoices, RETURN_NOTE_BY_ID,
@@ -421,6 +422,7 @@ function gardenPanel(state, worldFailed = false) {
   return `
     <div class="ph-intro"><p>万卷岛最老的一片园子。纸蕨、育字苔、会发光的大根在这里慢慢长；岛民的口述、歌谣、菜谱与忌讳也在这里被收下。</p><span class="tide-badge">${icon('sprout', 14)} 游页 ${found.size} / ${LOOSE_PAGES.length}</span></div>
     ${shoreEntryHTML(state)}
+    ${tidePoolHTML(state)}
     <section class="panel-section">
       <div class="ps-head"><h3>听根 · 岛上的口述</h3><span>坐下来，把耳朵借给风</span></div>
       <div class="oral-list">${ORAL_HISTORIES.map((o, i) => `<details class="oral-card" ${i === 0 ? 'open' : ''}><summary><span class="oral-no">0${i + 1}</span><span><b>${esc(o.title)}</b><small>口述 · ${esc(o.teller || '岛民')}</small></span>${icon('chevronDown', 16)}</summary><div class="oral-body"><p>${esc(o.text)}</p></div></details>`).join('')}</div>
@@ -720,6 +722,7 @@ export function endingsGalleryHTML(meta) {
     </section>` : ''}
     ${pageScrollGalleryHTML(meta)}
     ${collationGalleryHTML(meta)}
+    ${tidePoolGalleryHTML(meta)}
     <div class="sheet-foot"><button class="btn btn-primary" type="button" data-action="close-modal">合上馆运簿</button></div>
   </div>`;
 }
@@ -772,6 +775,7 @@ export function endingHTML(def, state, meta) {
       </section>
       ${pageScrollEndingHTML(state)}
       ${collationEndingHTML(state)}
+      ${tidePoolEndingHTML(state)}
       <section class="ending-fates">
         <h2><span>他们后来</span><small>WHAT BECAME OF THEM</small></h2>
         <div class="fate-grid">${fates.map(({ info, a, text, label }) => `<article class="fate-card" style="--ac:${info.color}">
@@ -921,6 +925,7 @@ export function howtoHTML() {
         <p>没有唯一的正确路线。账要算平，书要入藏，学徒要带，边界要守，岛上的人也要有灯可坐。</p>
         <p><b>补页成图</b>：图志第七栏「补页」里有一张 5×5 卷面——每潮两点墨，把潮水送来的页片补进《万卷图志》。边对边是接页，心对心是互文，留白也算数；不做不影响结局，做了会多一页自己的图。</p>
         <p><b>校书有灵</b>：图志「校书」里是一副校勘牌组——选一条校书路，带一位同席，四回合一卷清理疑点。清完得定本（+1 烛思），没清完是存疑本（不扣分）；每卷三选一领走一张校勘牌，一季六卷。</p>
+        <p><b>一池一世界</b>：浮根圃里还有一汪「后园潮池」。每潮两次照料（添石 / 理草 / 遮荫 / 让光 / 挖深 / 填浅 / 晾旧页），条件合适，七位潮间带邻居会自己来；不捕捉、不投喂，也没有数值奖励——只有一池自己的水。</p>
       </section>
       <section>
         <h3><span>02</span> 七扇潮窗</h3>

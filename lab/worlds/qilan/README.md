@@ -19,7 +19,7 @@
 | 潮间带 · 听风滩 | 年轮与回声 |
 | ![潮间带](screenshots/42-shore.png) | ![年轮](screenshots/39-ending-chronicle.png) |
 
-> 更多截图（55 张）在 [`screenshots/`](screenshots/)，从标题、到馆帖、七窗、信笺、图志（补页 / 校书）、结局、年轮、潮间带、听树、守夜、归馆笺到移动端全套都有。
+> 更多截图（56 张）在 [`screenshots/`](screenshots/)，从标题、到馆帖、七窗、信笺、图志（补页 / 校书）、后园潮池、结局、年轮、潮间带、听树、守夜、归馆笺到移动端全套都有。
 
 ---
 
@@ -111,6 +111,13 @@ cd lab/worlds/qilan
 - **去哪了**：望潮夜结局新增「这一季，你在灯下校了几卷」校书录；`meta.collations` 进馆运簿《往季校书录》；新一季重新选路。**没有新货币，只定本 +1 烛思，不改 8 馆运阈值**。
 - **验证**：`tests/collation.test.mjs` 7 项（总 45）；QA 新增 11 项（总 132），截图 53–55；`playtest` 8/8 不变。设计稿：[`docs/proposals/collation-design.md`](docs/proposals/collation-design.md)。
 
+### v1.5 · 主线玩法 D《一池一世界》——后园潮池生态缸
+
+- **浮根圃 → 后园潮池**：一汪自己的潮水。每潮 **2 次照料**（添石 / 理草 / 遮荫 / 让光 / 挖深 / 填浅 / 晾旧页）；五项环境**水深 / 遮荫 / 礁石 / 海草 / 纸气**决定谁来。
+- **七位邻居自己来**：小钳、白扣、红碗、灰弦、小页、灯螺、纸蕨（后两位为潮池新增）；环境对了就来、变了可能走——**来过就记着**，不捕捉、不投喂、不采集。灰弦要开敞的光，红碗要阴凉，所以一池不会同时留下全部；可以先后都来过。
+- **没有数值奖励**：不产活页 / 烛思 / 卷贝，不改 8 馆运阈值。第 13 潮入冬，望潮夜多一张「这一季，后园留了一池潮水」潮池卡，馆运簿收《往季潮池》；新一季重新积水。状态在 `state.tidePool`，归档在 `meta.tidePools`。
+- **验证**：`tests/tidePool.test.mjs` 4 项（总 49）；QA 新增 8 项（总 140），截图 56；`playtest` 8/8 不变。设计稿：[`docs/proposals/tide-pool-design.md`](docs/proposals/tide-pool-design.md)。
+
 ### 三位学徒
 
 | 学徒 | 年岁 / 卷种 | 最合拍的教法 | 出师后可能去向 |
@@ -167,10 +174,10 @@ src/
   ui/                   views.js HTML 模板 · codex.js 《万卷图志》 · shore.js 潮间带纸面潮滩与手记 · icons.js 手写 SVG 图标
   audio/soundscape.js   WebAudio 环境声
 scripts/                playtest.mjs · qa.mjs · check-content.mjs · shot.mjs
-tests/                  content.test.mjs · sim.test.mjs · playtest.test.mjs · chronicle.test.mjs · phenology.test.mjs · v12-extras.test.mjs · pageScroll.test.mjs · collation.test.mjs（45 项）
+tests/                  content.test.mjs · sim.test.mjs · playtest.test.mjs · chronicle.test.mjs · phenology.test.mjs · v12-extras.test.mjs · pageScroll.test.mjs · collation.test.mjs · tidePool.test.mjs（49 项）
 docs/                   world-bible · canon-brief · design-notes · balance-notes · qa-report · qa-results.json · build-contract（历史契约） · theory/ · proposals/ · prototypes/
 vendor/three.module.js  Three.js r187
-screenshots/            QA 生成 55 张最终截图（主流程 53 + WebGL 回退 2）
+screenshots/            QA 生成 56 张最终截图（主流程 54 + WebGL 回退 2）
 ```
 
 - **纯模拟核心**：所有动作返回新 state；`hydrateRun` 做存档清洗；时间由调用方给，单测可完整快进一季。
@@ -187,15 +194,15 @@ screenshots/            QA 生成 55 张最终截图（主流程 53 + WebGL 回�
 ## 测试与验收
 
 ```bash
-npm test            # 45 项：内容结构 / 模拟规则 / 8 馆运通关 / 潮间带与年轮回声 / 物候 / 机器年轮 / 余潮 / 修补 / 补页成图 / 校书有灵
+npm test            # 49 项：内容结构 / 模拟规则 / 8 馆运通关 / 潮间带与年轮回声 / 物候 / 机器年轮 / 余潮 / 修补 / 补页成图 / 校书有灵 / 一池一世界
 npm run playtest    # 8 条确定性策略 → 8 个不同结局（实测 8/8）
-npm run qa          # 自起服务器 + 无头 Chrome 全流程 132 项断言 + 53 张截图 + 0 console error
+npm run qa          # 自起服务器 + 无头 Chrome 全流程 140 项断言 + 54 张截图 + 0 console error
 npm run qa:fallback # 禁用 WebGL 的回退链路 6 项断言 + 2 张截图 + 0 console error
 npm run check       # 内容 / 交付 / 文档自检
 npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 1440 --height 900
 ```
 
-**最近一次验收（2026-12-23）**：`npm test` 45/45 通过；`npm run playtest` 8/8；`npm run qa` **132/132** 通过、53 张截图；`npm run qa:fallback` **6/6** 通过、2 张截图；合计 **55 张截图、0 console error**。证据在 [`docs/qa-results.json`](docs/qa-results.json)、[`docs/qa-fallback-results.json`](docs/qa-fallback-results.json) 与 [`docs/qa-report.md`](docs/qa-report.md)。细节与残余风险（Safari/Firefox、真机触屏、低端 GPU 帧率等）见该报告。
+**最近一次验收（2026-12-23）**：`npm test` 49/49 通过；`npm run playtest` 8/8；`npm run qa` **140/140** 通过、54 张截图；`npm run qa:fallback` **6/6** 通过、2 张截图；合计 **56 张截图、0 console error**。证据在 [`docs/qa-results.json`](docs/qa-results.json)、[`docs/qa-fallback-results.json`](docs/qa-fallback-results.json) 与 [`docs/qa-report.md`](docs/qa-report.md)。细节与残余风险（Safari/Firefox、真机触屏、低端 GPU 帧率等）见该报告。
 
 > 环境：macOS + Node v24.22.1 + Chrome 159 Headless（SwiftShader 软件 WebGL）。`scripts/qa.mjs` 会自己启动静态服务器（默认 8846）与 Chrome，不需要显示器；可用 `QILAN_QA_PORT` / `CHROME` 覆盖。
 
@@ -209,16 +216,17 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/canon-brief.md`](docs/canon-brief.md) | 给内容作者与美术的速查简报 |
 | [`docs/design-notes.md`](docs/design-notes.md) | 设计命题、视觉 / UX / 3D / 架构决策、踩坑与已知边界 |
 | [`docs/balance-notes.md`](docs/balance-notes.md) | **最终数值**：公式、初始状态、行动、学徒、潮息、8 馆运阈值与 8 条通关证据 |
-| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：v1.4 的 132 项 QA、45 项单测、v1.0.2 基线、缺陷修复表、残余风险 |
+| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：v1.5 的 140 项 QA、49 项单测、v1.0.2 基线、缺陷修复表、残余风险 |
 | [`docs/qa-results.json`](docs/qa-results.json) | 最近一次 QA 的机器可读结果（逐条断言 + 截图清单） |
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
 | [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |
 | [`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) | **《栖澜》新自然主义改进提案 · 潮间带计划**（v1.1 + v1.2 已全部落地）：潮间带听风滩、年轮与回声、轻潮、归返笺、潮心树四季、岛脉、机器年轮、收灯与余潮、残页回浆 |
-| [`docs/proposals/mainline-gameplay-directions.md`](docs/proposals/mainline-gameplay-directions.md) | **主线玩法方向提案 · 让「好玩」长在万卷馆的土里**（v0.1，**已选型 B → A → D**；B 已落地 v1.3.0、A 已落地 v1.4.0）：A《校书有灵》/ B《补页成图》/ C《错页疑云》/ D《一池一世界》/ E《万卷茶席》五个方向，对比、推荐、MVP 与拍板清单 |
+| [`docs/proposals/mainline-gameplay-directions.md`](docs/proposals/mainline-gameplay-directions.md) | **主线玩法方向提案 · 让「好玩」长在万卷馆的土里**（v0.1，**已选型 B → A → D；B v1.3.0、A v1.4.0、D v1.5.0 已全部落地**）：A《校书有灵》/ B《补页成图》/ C《错页疑云》/ D《一池一世界》/ E《万卷茶席》五个方向，对比、推荐、MVP 与拍板清单 |
 | [`docs/proposals/buye-design.md`](docs/proposals/buye-design.md) | **《补页成图》玩法设计稿 v0.1 + v1.3 接入回执**：5×5 卷面、十二潮、两点墨、10 套互文、留白、卷评、接入方案、验证标准与待确认问题 |
 | [`docs/proposals/collation-design.md`](docs/proposals/collation-design.md) | **《校书有灵》玩法设计稿 + v1.4 接入回执**：三条路、24 张校勘牌、6 卷、四回合三灯油、同席、奖励与校书录 |
+| [`docs/proposals/tide-pool-design.md`](docs/proposals/tide-pool-design.md) | **《一池一世界》玩法设计稿 + v1.5 接入回执**：五环境、七位邻居、每潮两次照料、潮池卡与馆运簿 |
 | [`docs/prototypes/buye-prototype.html`](docs/prototypes/buye-prototype.html) | **《补页成图》可点击验证原型**（独立单页，零依赖）：系统 / 浅色 / 深色三态；预览见 [中盘](docs/prototypes/buye-preview.png) / [结卷](docs/prototypes/buye-finish.png) |
-| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.4.0） |
+| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.5.0） |
 
 ---
 
@@ -228,6 +236,7 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 - 世界没有物理碰撞与建筑内部；点地寻路是网格 A* + 圆形避让。
 - 单存档槽；新季覆盖本季存档，馆运簿、已见结局、年轮与信、归返簿、潮间手记与到馆帖标记跨周目保留；年轮 / 旧信仅存在本机 `localStorage`，不上传。
 - v1.2 的物候对 3D 只改潮心树冠叶色 / 自发光，不改其它模型与环境；「听树」为纯叙事弹层，不提供数值增益。机器轮休与修补是轻量可选机制：轮休有真实成本（该潮机器不工作），修补只有小额偿付；完整结算仍以 `balance-notes` 为准。
+- v1.5《一池一世界》是生态缸 / 第二主线：没有数值奖励与生成；每潮 2 次照料、五环境、七位邻居；`present` 由 env 重算、「来过」进 `everMet`；第 13 潮入冬、下一季重新积水，往季进 `meta.tidePools`。QA 的 UI 只走了「添石 → 让光」两次照料；七位邻居全来过由单测覆盖。
 - v1.4《校书有灵》是牌组构筑主线：一季六卷 / 每卷每季只能校一次；定本 +1 烛思（最多 +6），存疑本不扣；不改 8 馆运阈值。QA 的 UI 自动流程只走自然志卷一（定本）；三条路六卷的自动定本由 `tests/collation.test.mjs` 覆盖。
 - v1.3《补页成图》没有新货币、不写数值、不改 8 馆运阈值；卷面只影响图志 / 馆运簿卷面卡 / 卷评，是软性主线玩法。旧档兼容：十二潮内的旧档会在读取时以当前潮起一卷；已进入长潮的旧档本季不补，下一季开新卷。QA 覆盖了图志补页的选牌 / 旋转 / 落页 / 留白 / 换潮 / 案头入口 / 结卷归档 / 新季重置；完整的 12 潮自动补满由 `tests/pageScroll.test.mjs` 覆盖（UI 全季点击未在 E2E 里跑）。
 - v1.1 的潮间带是「纸面潮间带」全屏场景（非 3D 滩地，3D 留待后续）；轻潮收起 HUD 与馆势，打开具体潮窗仍显示完整细目（点「看数字」回标准模式）。v1.2 提案里的潮心树四季、收灯与余潮、机器年轮、代谢一页已经实现；主线玩法 B 的验证原型（`docs/prototypes/`）与游戏内正式实现是两套文件，前者仅试玩参考。

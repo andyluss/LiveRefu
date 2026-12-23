@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.4.0 · 2026-12-23  
+> v1.5.0 · 2026-12-23  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -259,3 +259,17 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **归档**：`meta.collations`（最近 24 季，按 start 幂等，每次校书动作与 `showEndingScreen` 兜底更新）—— `{ start, path, pathName, deckSize, cases[], dingben, cunyi }`。
 - **难度 / 边界**：简单策略（先设目标、点第一张可打的牌、无牌结束回合）在三路均可六卷定本；四回合上限留作容错。每卷每季只能校一次；存疑本不重开。QA 的 UI 自动策略只走自然志卷一（定本）；三路六卷由单测自动跑完。同席牌临时加入、用后移出。
 - **验证**：`tests/collation.test.mjs` 7 项（总 45）；QA 132/132、主流程 53 张 + fallback 2 = 55、新增截图 53–55；`playtest` 8/8 不变。
+
+
+---
+
+### 15. v1.5 主线玩法 D《一池一世界》接入（2026-12-23）
+
+**定位**：主线 D（第二主线）——后园潮池生态缸；低操作、无产出、无新货币。至此 B → A → D 三条主线全部落地。
+
+- **内容** `src/content/tidePool.js`：`TIDE_POOL_ENV_KEYS/META/BOUNDS`（水深 1–4 / 遮荫 0–4 / 礁石 0–4 / 海草 0–4 / 纸气 0–2）、7 道照料（deepen / shallow / shade / sun / stone / plant / paper）、7 位邻居（crab / barnacle / anemone / bird / ray / lamp-snail / paper-fern；`when` 条件、`arrive` / `leave` / `needText` / `x,y`）、`tidePoolFits` / `tidePoolEligible` / `tidePoolCanAct` / `newTidePool` / `sanitizeTidePool` / `buildTidePoolArchive` / `withTidePoolArchive` / `normalizeTidePools`。
+- **状态** `state.tidePool = { tide, care, env, present[], everMet[], log[], finished }`；`newTidePool` 初始 env `{depth:2,shade:2,stone:1,plant:1,paper:0}`，present/everMet = crab + anemone；`hydrateRun` 清洗：旧档缺省十二潮内补池、长潮旧档 null。`present` 每次由 env 重算（不持久所有），`everMet` 累积。
+- **引擎**：`E.tidePoolAct(state, actionId)`（校验 finished / 动作 / care>0 / 边界 → 改 env、care−1、写 care 日志 → `tidePoolSync`：新 eligible 加入 everMet、新来 / 离开各写日志）；`finishPhase` 调 `advanceTidePoolForPhase`（新潮 care=2、tide=新潮；第 13 潮 finished、care 0、入冬日志）；`holdFinale` 兜底 `ensureTidePoolFinal`。没有产出 / 消耗 / 数值 hook。
+- **UI** `src/ui/tidePool.js`：`tidePoolHTML(state)` → 浮根圃 section（水池小景 `.tp-pond` 显示 present 小徽章，五环境条，7 个照料按钮，7 张邻居条件卡，池边记事，规则）；`tidePoolEndingHTML(state)` → 望潮夜 `.ending-tidepool`；`tidePoolGalleryHTML(meta)` → 馆运簿 `.gallery-tidepools`；`views.js` 接入 garden / ending / gallery / howto；`main.js` ACTIONS `'tide-pool'` → `panelMutate(E.tidePoolAct(...))`，`showEndingScreen` 调 `withTidePoolArchive`；`loadMeta` 归一化 `meta.tidePools`。
+- **验证**：`tests/tidePool.test.mjs` 4 项（总 49）；QA 140/140、主流程 54 张 + fallback 2 = 56、新增 `56-tide-pool.png`；`playtest` 8/8（未使用潮池）不变。QA：7 邻居 / 7 照料 / 初始 2 位 → 添石白扣来 → 让光灰弦来红碗走 → 换潮 care 2 → 望潮夜潮池卡 / 馆运簿 / 读档 / 新季重置。
+- **边界**：QA UI 只走两次照料；七位全来过由单测（7 次照料 + 3 次换潮）覆盖；`present` 由 env 重算；第 13 潮入冬后不能照料；旧长潮档本季无池、下一季再开；无喂食 / 捕捉 / 产出。

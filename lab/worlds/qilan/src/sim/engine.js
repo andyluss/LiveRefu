@@ -30,6 +30,10 @@ import {
   COLLATION_MAX_TURNS, COLLATION_OIL, COLLATION_PATH_BY_ID, COLLATION_CARD_BY_ID,
   COLLATION_COMPANION_BY_ID, COLLATION_CASE_BY_ID, starterDeck, shuffleCards, sanitizeCollation,
 } from '../content/collation.js';
+import {
+  TIDE_POOL_CARE, TIDE_POOL_ACTION_BY_ID, TIDE_POOL_NEIGHBOR_BY_ID, TIDE_POOL_BOUNDS,
+  TIDE_POOL_ENV_KEYS, newTidePool, sanitizeTidePool, tidePoolEligible, tidePoolCanAct,
+} from '../content/tidePool.js';
 
 export const SAVE_VERSION = 1;
 
@@ -111,6 +115,8 @@ export function createRun(now = 0) {
     pageScroll: newPageScroll(pageSeedFromRun(now), 1),
     // v1.4：主线玩法 A《校书有灵》的校书路 / 牌组 / 六卷进度
     collation: { path: null, deck: [], completed: {}, current: null, pendingReward: null },
+    // v1.5：主线玩法 D《一池一世界》的后园潮池
+    tidePool: newTidePool(1),
 
     seenEvents: [],
     activeEvent: null,
@@ -465,6 +471,8 @@ function finishPhase(s, { offline = false } = {}) {
   }
   // v1.3：补页换潮（余墨留白 / 补手牌 / 第 13 潮结卷）
   advancePageScrollForPhase(s, newPhase);
+  // v1.5：潮池换潮（照料回 2 / 邻居按条件来去 / 第 13 潮收池）
+  advanceTidePoolForPhase(s, newPhase);
   checkEvents(s);
 }
 
@@ -961,6 +969,73 @@ export function collationChooseReward(state, cardId = null) {
   return s;
 }
 
+// ── v1.5 · 一池一世界（主线 D） ─────────────────────────────────────────────
+
+function tidePoolLog(tp, kind, text) {
+  tp.log = Array.isArray(tp.log) ? tp.log : [];
+  tp.log.unshift({ kind, text });
+  if (tp.log.length > 16) tp.log.length = 16;
+}
+
+/** 按当前环境重算「谁此刻在池边」；新来的记 everMet，离开的留一句。 */
+function tidePoolSync(s) {
+  const tp = s.tidePool;
+  if (!tp) return { added: [], left: [] };
+  const eligible = tidePoolEligible(tp.env);
+  const added = eligible.filter((id) => !tp.present.includes(id));
+  const left = tp.present.filter((id) => !eligible.includes(id));
+  tp.present = eligible;
+  tp.everMet = [...new Set([...(tp.everMet || []), ...added])];
+  for (const id of left) { const n = TIDE_POOL_NEIGHBOR_BY_ID[id]; if (n) tidePoolLog(tp, 'leave', n.leave); }
+  for (const id of added) { const n = TIDE_POOL_NEIGHBOR_BY_ID[id]; if (n) tidePoolLog(tp, 'arrive', n.arrive); }
+  return { added, left };
+}
+
+/** 做一次照料（每潮 2 次）：改变环境 → 邻居自己来 / 走。 */
+export function tidePoolAct(state, actionId) {
+  const s = clone(state);
+  const tp = s.tidePool;
+  if (!tp) fail('NO_TIDE_POOL', '这一季的潮池还没醒来。');
+  if (tp.finished) fail('TIDE_POOL_DONE', '潮池在冬天里睡着了；下一季再来看它。');
+  const act = TIDE_POOL_ACTION_BY_ID[actionId];
+  if (!act) fail('BAD_TIDE_POOL_ACTION', '没有这道照料。');
+  if (tp.care <= 0) fail('TIDE_POOL_CARE', '这一潮的两次照料已经用完了；潮水会再来的。');
+  if (!tidePoolCanAct(tp, actionId)) fail('TIDE_POOL_LIMIT', '这一项已经到边了，没法再改。');
+  for (const [k, v] of Object.entries(act.changes)) {
+    const [lo, hi] = TIDE_POOL_BOUNDS[k];
+    tp.env[k] = Math.max(lo, Math.min(hi, tp.env[k] + v));
+  }
+  tp.care -= 1;
+  tidePoolLog(tp, 'care', `你${act.label}。`);
+  tidePoolSync(s);
+  return s;
+}
+
+/** 换潮：照料回 2；第 13 潮起潮池在冬天里收起来。 */
+function advanceTidePoolForPhase(s, newPhase) {
+  const tp = s.tidePool;
+  if (!tp || tp.finished) return;
+  if (newPhase > SEASON_PHASES) {
+    tp.finished = true;
+    tp.care = 0;
+    tidePoolLog(tp, 'tide', '十二潮走完，潮池在冬天里安静下来。水还在，等下一季的潮再来。');
+    return;
+  }
+  tp.tide = newPhase;
+  tp.care = TIDE_POOL_CARE;
+  tidePoolLog(tp, 'tide', `第 ${newPhase} 潮。潮水换了一层，池边又有了新的影子。`);
+  tidePoolSync(s);
+}
+
+/** 望潮夜兜底：调试跳潮 / 旧档在 13 潮以后还没收池时收起来。 */
+function ensureTidePoolFinal(s) {
+  const tp = s.tidePool;
+  if (!tp || tp.finished) return;
+  tp.finished = true;
+  tp.care = 0;
+  tidePoolLog(tp, 'tide', '潮池在冬天里安静下来。水还在，等下一季的潮再来。');
+}
+
 export function startLesson(state, apprenticeId, methodId) {
   const s = clone(state);
   const app = s.apprentices[apprenticeId];
@@ -1097,6 +1172,7 @@ export function holdFinale(state) {
   if (!readyForFinale(s)) fail('FINALE_NOT_READY', '十二潮还没走完。等最后一潮的灯落下，再上望潮台。');
   if (s.activeEvent || s.pendingEvents.length) fail('EVENT_ACTIVE', '先把案头等你回应的笺处理完，再主持望潮夜。');
   ensurePageScrollFinal(s);
+  ensureTidePoolFinal(s);
   const id = resolveEnding(s);
   if (!ENDING_IDS.includes(id)) fail('BAD_ENDING', `未知馆运：${id}`);
   s.endingId = id;
@@ -1265,6 +1341,9 @@ export function hydrateRun(raw) {
     }
     // v1.4 校书有灵：旧档缺省为空校书录；进行中局清洗后非法即丢弃。
     s.collation = sanitizeCollation(raw.collation);
+    // v1.5 潮池：已有则清洗；旧档缺省时，若仍在十二潮内按当前潮补池，长潮旧档为 null。
+    s.tidePool = (raw.tidePool !== undefined && raw.tidePool !== null) ? sanitizeTidePool(raw.tidePool, s.phase) : null;
+    if (!s.tidePool) s.tidePool = s.phase <= SEASON_PHASES ? newTidePool(s.phase) : null;
     return s;
   } catch {
     return null;

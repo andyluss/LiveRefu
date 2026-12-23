@@ -1,6 +1,6 @@
 # 平衡笔记 · 最终数值与馆运路线
 
-> 适用版本：v1.4.0（2026-12-23；v1.0.0 的阈值与数值未改，新增见 §9 / §10 / §11 / §12 / §13）  
+> 适用版本：v1.5.0（2026-12-23；v1.0.0 的阈值与数值未改，新增见 §9–§14）  
 > 唯一事实来源：`src/content/world.js`（常量）、`src/sim/selectors.js`（速率与账本）、`src/sim/engine.js`（结算）、`src/sim/ending.js`（馆运）、`src/sim/offline.js`（潮息）。  
 > `docs/build-contract.md` 是首版施工契约，其中旧数值已被本文与代码覆盖。改动平衡后必须同步更新 `tests/sim.test.mjs`、`tests/playtest.test.mjs` 与本文。
 
@@ -265,3 +265,16 @@ cash = round2(cash + 净)
 - **六卷 needs**：卷一 5/4/4；卷二 5/5/4；卷三 6/5/4；卷四 5/5/5；卷五 5/6/5；卷六 6/5/6（共 13–17）。简单策略三路均可六卷定本；4 回合上限留作容错。
 - **入账 / 不写**：定本 `+1 烛思`；无其他资源；无八结局阈值 / 结束条件 / 优先级变化；存档 `SAVE_VERSION` 仍 1；`hydrateRun` 新字段清洗。
 - **验证**：`tests/collation.test.mjs` 7 项；QA 132/132（+11）；playtest 8/8；`npm run check` 通过。
+
+
+---
+
+## 14. v1.5《一池一世界》的数值边界
+
+> 规则来源：`src/content/tidePool.js`、`src/sim/engine.js`（`tidePoolAct` / `advanceTidePoolForPhase`）。**本玩法不写任何主数值**：没有活页、烛思、阅众、卷贝、公信、边界、馆心的产出或消耗；不能影响 8 馆运阈值；`playtest` 8/8 不变。
+
+- **照料**：每潮 `care = 2`；7 道照料各消耗 1：水深 ±1（1–4）、遮荫 ±1（0–4）、礁石 +1（0–4）、海草 +1（0–4）、纸气 +1（0–2）。到边界 / 用完不可点。
+- **邻居条件**（`when`）：小钳 `stone≥1 & depth≥1`；白扣 `stone≥2`；红碗 `shade≥2 & depth≥2`；灰弦 `shade≤1 & depth≥1 & plant≥1`；小页 `paper≥1 & shade≥2 & depth≤2`；灯螺 `plant≥2 & shade≥3 & depth≥2`；纸蕨 `paper≥2 & plant≥2`。初值 `depth2 / shade2 / stone1 / plant1 / paper0` → 初始 crab + anemone。**灰弦与红碗 / 小页 / 灯螺环境互斥，不能同住**；`everMet` 可累计先后全部 7 位。
+- **换潮**：每新潮 `care` 回 2；第 13 潮 `finished=true`、care 0（入冬），不再响应照料；新季 `createRun` 新池。`present` 由 env 重算；`everMet` 只增。
+- **归档**：`meta.tidePools` 最近 24 季（`start` 幂等）；`showEndingScreen` 写入；`ending-tidepool` / `gallery-tidepools` 展示。
+- **验证**：`tests/tidePool.test.mjs` 4 项；QA 140/140（+8）；playtest 8/8；`npm run check` 通过。

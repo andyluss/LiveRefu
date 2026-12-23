@@ -3,6 +3,28 @@
 > 实验区项目自记；时间取东八区。世界与设计细节见 `README.md` 与 `docs/`。
 
 
+## [1.5.0] - 2026-12-23 13:22 · 主线 D《一池一世界》正式接入：浮根圃后园潮池
+
+### 新增
+
+- **《一池一世界》生态缸主线 D**：`src/content/tidePool.js`（5 环境 / 7 道照料 / 7 位邻居 / 条件 / 清洗 / 归档）、`src/ui/tidePool.js`（浮根圃「后园潮池」、望潮夜潮池卡、馆运簿《往季潮池》）、`src/sim/engine.js` 的 `tidePoolAct` / 换潮 / 入冬、`src/main.js` 的 `tide-pool` 行动与 `meta.tidePools` 归档。
+- **规则**：每潮 2 次照料；水深 / 遮荫 / 礁石 / 海草 / 纸气 五环境；七位邻居（小钳、白扣、红碗、灰弦、小页、灯螺、纸蕨）条件合适自己来、变了可能走，`everMet` 记得来过；第 13 潮入冬；新一季重新积水。**没有数值奖励、无新货币、不改 8 馆运阈值。**
+- 望潮夜新增潮池卡；馆运簿新增《往季潮池》；`meta.tidePools` 按 start 幂等（最近 24 季）；`state.tidePool` 旧档十二潮内补池、长潮旧档 null。
+- `tests/tidePool.test.mjs` 4 项（总 49）；QA 新增 8 项（总 140）；新增截图 `56-tide-pool.png`（54 主流程 + 2 fallback = 56 张）。
+
+### 变更
+
+- `package.json` 1.4.0 → **1.5.0**；`SAVE_VERSION` 不变；`hydrateRun` 清洗 `tidePool`；`finishPhase` 增加 `advanceTidePoolForPhase`；`holdFinale` 兜底入冬。
+- 文档：新增 `docs/proposals/tide-pool-design.md`；README / design-notes §15 / balance-notes §14 / world-bible / qa-report / 主线决策记录同步；**B → A → D 三条主线全部落地**。
+- QA 的一处稳健性修正：校书「出牌」断言不再假设手牌一定 −1 / 灯油不升（遇「留白」等抽牌 / 回油牌也成立）。
+
+### Verification
+
+- `npm test` → **49 / 49**（新增 tidePool 4 项）；`npm run playtest` → **8 / 8**。
+- `npm run qa` → **140 / 140**、54 张截图、0 console error；`npm run qa:fallback` → 6 / 6、2 张；共 **56 张截图**。
+- QA 新增：潮池初始 / 添石→白扣来 / 让光→灰弦来红碗走 / 换潮回 2 / 望潮夜潮池卡与归档 / 馆运簿往季潮池 / 读档恢复 / 新季重新积水。
+- `npm run check` → 通过；changelog → 8/8。
+
 ## [1.4.0] - 2026-12-23 13:11 · 主线 A《校书有灵》正式接入：图志第八页签「校书」
 
 ### 新增

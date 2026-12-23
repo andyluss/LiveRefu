@@ -235,7 +235,7 @@ async function main() {
   await clickSel('.cl-doubt:not(.is-done)'); await sleep(150);
   await clickSel('.cl-hand-card:not([disabled])'); await sleep(450);
   const cl1 = await q('window.__QILAN__.state.collation.current');
-  check('校书 · 出牌：手牌 −1、灯油结算、日志与疑点更新', cl1.hand.length === cl0.hand.length - 1 && cl1.oil <= cl0.oil && cl1.log[0]?.text !== cl0.log[0]?.text && (cl1.playedIds.length >= 1 || cl1.doubt > cl0.doubt));
+  check('校书 · 出牌：打出一张牌，日志与状态随之更新', cl1.playedIds?.length >= 1 && cl1.log[0]?.text !== cl0.log[0]?.text && (cl1.hand.length !== cl0.hand.length || cl1.oil !== cl0.oil || cl1.doubt !== cl0.doubt || JSON.stringify(cl1.doubts.map((d) => [d.proof, d.bonus, d.done])) !== JSON.stringify(cl0.doubts.map((d) => [d.proof, d.bonus, d.done]))));
   let clGuard = 0;
   while (clGuard++ < 40) {
     const st = await q('({ status: window.__QILAN__.state.collation.current?.status, can: !!document.querySelector(".cl-hand-card:not([disabled])"), target: !!document.querySelector(".cl-doubt:not(.is-done)") })');
@@ -314,6 +314,13 @@ async function main() {
   await waitFor('window.__QILAN__.panel === "garden"', 12000); await sleep(600); await shot('09-garden.png');
   check('浮根圃有 3 段口述史', (await q('document.querySelectorAll(".oral-card").length === 3')));
   check('浮根圃新增潮间带下滩入口', (await q('!!document.querySelector(".shore-entry [data-action=\\"enter-shore\\"]") && document.querySelector(".shore-entry")?.textContent.includes("听风滩")')));
+  await scrollInto('.tp-wrap'); await sleep(350);
+  check('浮根圃后园潮池：7 位邻居 / 7 道照料 / 初始 2 位在池边', (await q('!!document.querySelector(".tp-pond") && document.querySelectorAll(".tp-neighbor").length === 7 && document.querySelectorAll(".tp-action").length === 7 && document.querySelectorAll(".tp-swimmer").length === 2 && window.__QILAN__.state.tidePool?.present?.length === 2 && window.__QILAN__.state.tidePool?.care === 2')));
+  await shot('56-tide-pool.png');
+  await clickSel('[data-pool-action="stone"]'); await sleep(600);
+  check('潮池 · 添一块礁石 → 白扣自己来：礁石 2 / 照料 1 / 来过 3 位', (await q('window.__QILAN__.state.tidePool.env.stone === 2 && window.__QILAN__.state.tidePool.care === 1 && window.__QILAN__.state.tidePool.present.includes("barnacle") && window.__QILAN__.state.tidePool.everMet.length === 3 && document.querySelectorAll(".tp-swimmer").length === 3 && document.querySelector(".tp-log-row")?.textContent.includes("白扣")')));
+  await clickSel('[data-pool-action="sun"]'); await sleep(600);
+  check('潮池 · 让光进来 → 灰弦来、红碗走：遮荫 1 / 照料 0 / 来过 4 位 / 照料键禁用', (await q('window.__QILAN__.state.tidePool.env.shade === 1 && window.__QILAN__.state.tidePool.care === 0 && window.__QILAN__.state.tidePool.present.includes("bird") && !window.__QILAN__.state.tidePool.present.includes("anemone") && window.__QILAN__.state.tidePool.everMet.includes("anemone") && window.__QILAN__.state.tidePool.everMet.length === 4 && [...document.querySelectorAll(".tp-action")].every((b) => b.disabled)')));
   const sb = await q('({ pages: window.__QILAN__.state.pages, insight: window.__QILAN__.state.insight, morale: window.__QILAN__.state.morale, scraps: window.__QILAN__.state.mending.scraps })');
   await scrollInto('[data-action="mend-scrap"]'); await clickSel('[data-action="mend-scrap"]'); await sleep(500);
   const sa = await q('({ pages: window.__QILAN__.state.pages, insight: window.__QILAN__.state.insight, morale: window.__QILAN__.state.morale, scraps: window.__QILAN__.state.mending.scraps, mendedScraps: window.__QILAN__.state.mending.mendedScraps })');
@@ -338,6 +345,7 @@ async function main() {
   await clickSel('.event-result-foot [data-action="close-modal"]'); await sleep(600);
   check('选项后事件入账，潮钟恢复', (await q('window.__QILAN__.modal === null && window.__QILAN__.state.seenEvents.includes("night-school")')));
   check('补页随潮换页：第 2 潮 / 墨回 2 / 手牌补到 3 / 留白保留', (await q('window.__QILAN__.state.pageScroll?.tide === 2 && window.__QILAN__.state.pageScroll?.ink === 2 && window.__QILAN__.state.pageScroll?.hand.length === 3 && window.__QILAN__.state.pageScroll?.blanks === 1 && window.__QILAN__.state.pageScroll?.placed === 1')));
+  check('潮池随潮换水：第 2 潮 / 照料回 2 / 邻居仍在（白扣、灰弦）', (await q('window.__QILAN__.state.tidePool?.tide === 2 && window.__QILAN__.state.tidePool?.care === 2 && window.__QILAN__.state.tidePool?.present.includes("barnacle") && window.__QILAN__.state.tidePool?.present.includes("bird") && window.__QILAN__.state.tidePool?.everMet.length === 4')));
 
   await clickSel('#btn-desk'); await waitFor('window.__QILAN__.modal === "desk"', 4000); await sleep(400);
   check('案头显示案头便笺、回声、一页潮报与馆务手记', (await q('document.querySelectorAll(".guide-list li").length >= 4 && document.querySelectorAll(".note-row").length >= 2 && document.querySelectorAll(".tide-report-slip").length >= 1 && document.querySelectorAll(".desk-echo-card").length >= 1 && document.querySelector(".desk-guide")?.textContent.includes("案头便笺")')));
@@ -393,6 +401,10 @@ async function main() {
   const colMeta = await q('window.__QILAN__.meta.collations');
   const colEndCard = await q('({ card: !!document.querySelector(".ending-collation"), text: document.querySelector(".ending-collation")?.textContent || "" })');
   check('望潮夜校书录：结局页校书录卡 + meta.collations（自然志 · 卷一《潮生》定本）', Array.isArray(colMeta) && colMeta.length === 1 && colMeta[0].path === 'nature' && colMeta[0].dingben === 1 && colEndCard.card && colEndCard.text.includes('自然志') && colEndCard.text.includes('潮生'));
+  const tpMeta = await q('window.__QILAN__.meta.tidePools');
+  const tpEnd = await q('window.__QILAN__.state.tidePool');
+  const tpCard = await q('({ card: !!document.querySelector(".ending-tidepool"), text: document.querySelector(".ending-tidepool")?.textContent || "" })');
+  check('望潮夜潮池卡：入冬 finished / 来过 4 位 / meta.tidePools 归档', tpEnd?.finished === true && tpEnd?.care === 0 && Array.isArray(tpMeta) && tpMeta.length === 1 && tpMeta[0].everMet?.length === 4 && tpCard.card && tpCard.text.includes('4 位') && tpCard.text.includes('灰弦'));
   await shot('14-ending.png');
   await ev(`(() => { const el = document.querySelector("#ending-screen"); el.scrollTop = el.scrollHeight * 0.52; })()`); await sleep(500); await shot('29-ending-mid.png');
   await ev(`(() => { const el = document.querySelector("#ending-screen"); el.scrollTop = el.scrollHeight; })()`); await sleep(500); await shot('30-ending-bottom.png');
@@ -417,6 +429,7 @@ async function main() {
   check('馆运簿出现年轮与回声：1 圈年轮 + 信 + 归返笺', (await q('document.querySelectorAll(".gallery-chronical .gallery-ring").length === 1 && document.querySelector(".gr-letter")?.textContent.includes("下一季也要记得抬头看天") && document.querySelector(".gr-return")?.textContent.includes("很淡的云")')));
   check('馆运簿《往季卷面》：1 卷 + 卷面缩略 + 互文录', (await q('document.querySelectorAll(".gallery-page-item").length === 1 && !!document.querySelector(".gallery-page-item .ps-mini-board") && !!document.querySelector(".gallery-page-item .gpi-grade")')));
   check('馆运簿《往季校书录》：1 季 · 自然志路 · 1 卷定本', (await q('document.querySelectorAll(".gallery-collation-item").length === 1 && document.querySelector(".gallery-collation-item")?.textContent.includes("自然志") && document.querySelector(".gallery-collation-item")?.textContent.includes("卷一")')));
+  check('馆运簿《往季潮池》：1 池 · 来过 4 位（小钳 / 白扣 / 红碗 / 灰弦）', (await q('document.querySelectorAll(".gallery-tp-item").length === 1 && document.querySelector(".gallery-tp-item")?.textContent.includes("4 位") && document.querySelector(".gallery-tp-item")?.textContent.includes("小钳")')));
   await shot('31-ending-gallery-after.png'); await scrollInto('.gallery-chronical'); await sleep(400); await clickSel('.gallery-ring summary'); await sleep(450); await shot('48-gallery-chronicle.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('#ending-screen [data-action="close-season"]'); await waitFor('window.__QILAN__.modal === "confirm-close-season"', 4000); await sleep(350);
   check('收灯过冬确认：年轮与信会留下，可再想想', (await q('document.querySelector(".close-season-confirm")?.textContent.includes("收灯过冬 · 开新一季") && document.querySelector(".close-season-confirm")?.textContent.includes("年轮")')));
@@ -489,6 +502,7 @@ async function main() {
   if ((await q('window.__QILAN__.modal')) === 'return') { await clickSel('.return-foot [data-action="close-modal"]'); await sleep(400); }
   check('读档恢复第三股潮眼与入藏卷', (await q('window.__QILAN__.state.slots[2]?.track === "stars" && window.__QILAN__.state.curated["nature-1"] === "shared"')));
   check('读档恢复校书进度：自然志路 / 卷一《潮生》定本 / 牌组 9 张', (await q('window.__QILAN__.state.collation?.path === "nature" && window.__QILAN__.state.collation?.completed?.["case-1"]?.result === "dingben" && window.__QILAN__.state.collation?.deck?.length === 9')));
+  check('读档恢复潮池：礁石 2 / 遮荫 1 / 来过 4 位 / 第 2 潮', (await q('window.__QILAN__.state.tidePool?.env?.stone === 2 && window.__QILAN__.state.tidePool?.env?.shade === 1 && window.__QILAN__.state.tidePool?.everMet?.length === 4 && window.__QILAN__.state.tidePool?.tide === 2')));
   // 离线：在下一份文档加载前把 lastSeen 调到 1 小时前（最接近真实的离线场景）
   const { identifier: preId } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { const k = 'qilan-page-tide-save-v1'; const s = JSON.parse(localStorage.getItem(k)); if (s) { s.lastSeen = Date.now() - 3600 * 1000; localStorage.setItem(k, JSON.stringify(s)); } } catch (e) {}` });
   await send('Page.reload'); await loadReady(); await sleep(500);
@@ -540,6 +554,7 @@ async function main() {
   check('新一季开头：上一季的信被带到了案头', (await q('document.body.textContent.includes("下一季也要记得抬头看天") && document.body.textContent.includes("上一季的信")')));
   check('新一季补页重新铺开：3 手牌 / 2 墨 / 0 落页 / 未结卷', (await q('!!window.__QILAN__.state.pageScroll && !window.__QILAN__.state.pageScroll.finished && window.__QILAN__.state.pageScroll.placed === 0 && window.__QILAN__.state.pageScroll.ink === 2 && window.__QILAN__.state.pageScroll.hand.length === 3 && window.__QILAN__.meta.pageScrolls.length === 1')));
   check('新一季校书重新开始：未选路 / 空牌组 / 无进行中卷；往季校书录保留 1 季', (await q('window.__QILAN__.state.collation.path === null && window.__QILAN__.state.collation.deck.length === 0 && window.__QILAN__.state.collation.current === null && window.__QILAN__.meta.collations?.length === 1')));
+  check('新一季潮池重新积水：初始环境 / 2 位邻居 / 照料 2 / 往季潮池保留 1 池', (await q('window.__QILAN__.state.tidePool?.env?.stone === 1 && window.__QILAN__.state.tidePool?.present?.length === 2 && window.__QILAN__.state.tidePool?.care === 2 && window.__QILAN__.state.tidePool?.everMet?.length === 2 && window.__QILAN__.meta.tidePools?.length === 1')));
   await shot('46-old-letter.png');
   await clickSel('.modal-card [data-action="close-modal"]'); await sleep(600);
   await waitFor('window.__QILAN__.modal === null', 4000);

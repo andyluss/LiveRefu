@@ -27,6 +27,7 @@ import {
 import { shoreScreenHTML } from './ui/shore.js';
 import { withPageScrollEntry, normalizePageScrolls } from './content/pageScroll.js';
 import { withCollationArchive, normalizeCollations } from './content/collation.js';
+import { withTidePoolArchive, normalizeTidePools } from './content/tidePool.js';
 import {
   buildTideReport, withTideReport, withChronicleEntry, findChronicle, getPrevChronicle,
   buildOldEchoes, returnNoteChoices, RETURN_NOTE_BY_ID, findReturnNote, chronicalOf,
@@ -44,7 +45,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const app = {
   screen: 'title',
   state: null,
-  meta: { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [] },
+  meta: { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [], tidePools: [] },
   modal: null,
   panelLoc: null,
   panelReturn: null,
@@ -101,7 +102,7 @@ function fmtMMSS(sec) {
 }
 function esc(s) { return V.esc(s); }
 
-function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [] }; }
+function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [], tidePools: [] }; }
 function loadMeta() {
   const m = readJSON(META_KEY);
   const base = defaultMeta();
@@ -115,6 +116,7 @@ function loadMeta() {
   base.returnNotes = Array.isArray(m.returnNotes) ? m.returnNotes.filter((n) => n && typeof n.text === 'string').slice(-60) : [];
   base.pageScrolls = normalizePageScrolls(m.pageScrolls);
   base.collations = normalizeCollations(m.collations);
+  base.tidePools = normalizeTidePools(m.tidePools);
   return base;
 }
 function readLightPref() { try { return localStorage.getItem(LIGHT_KEY) === '1'; } catch { return false; } }
@@ -667,6 +669,7 @@ function showEndingScreen(state) {
   app.meta = withChronicleEntry(app.meta, state);
   app.meta = withPageScrollEntry(app.meta, state);
   app.meta = withCollationArchive(app.meta, state);
+  app.meta = withTidePoolArchive(app.meta, state);
   saveMeta();
   cancelWalk();
   closeAnyModal({ silent: true, skipAfter: true });
@@ -1260,6 +1263,7 @@ const ACTIONS = {
   'rest-robot': (el) => { const r = ROBOT_BY_ID[el.dataset.robot]; panelMutate((s) => E.restRobot(s, el.dataset.robot), { focusKey: el.dataset.key, chime: 'soft', toast: `${r?.name || '缄默机'}轮休一潮；这一潮它不工作。` }); },
   'mend-scrap': (el) => panelMutate((s) => E.mendScrap(s), { focusKey: el.dataset.key, chime: 'success', toast: '残页回浆：+2 活页，+1 馆心。' }),
   'mend-book': (el) => panelMutate((s) => E.mendBook(s), { focusKey: el.dataset.key, chime: 'success', toast: '旧书修好了：+2 馆心，+1 公信。' }),
+  'tide-pool': (el) => panelMutate((s) => E.tidePoolAct(s, el.dataset.poolAction), { focusKey: el.dataset.key, chime: 'soft', toast: '照料了一下潮池。' }),
   'close-toast': () => {},
 };
 

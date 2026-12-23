@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-23T05:11:35.491Z",
+  "ranAt": "2026-12-23T05:21:51.021Z",
   "viewport": {
     "desktop": [
       1440,
@@ -42,12 +42,12 @@
     {
       "name": "向右拖星球 → 星球向右自转（地表跟手）",
       "ok": true,
-      "detail": "spin -2.296 → -0.0789"
+      "detail": "spin -2.2964 → -0.0768"
     },
     {
       "name": "云层基本跟随星球（相对漂移很小）",
       "ok": true,
-      "detail": "cloudDrift 0.00134 → 0.0017; spinΔ 2.22"
+      "detail": "cloudDrift 0.00132 → 0.00167; spinΔ 2.22"
     },
     {
       "name": "拖星球不转整幅画面（viewYaw 仍 ≈0）",
@@ -57,12 +57,12 @@
     {
       "name": "松手后带惯性同向继续转",
       "ok": true,
-      "detail": "spin -0.0789 → 0.8867"
+      "detail": "spin -0.0768 → 0.891"
     },
     {
       "name": "空白处轻拖仍可环视浮岛（viewYaw 变化）",
       "ok": true,
-      "detail": "viewYaw 0 → -0.0405"
+      "detail": "viewYaw 0 → -0.0407"
     },
     {
       "name": "标题可开《万卷图志》，8 个页签 / 8 章",
@@ -210,7 +210,7 @@
       "detail": ""
     },
     {
-      "name": "校书 · 出牌：手牌 −1、灯油结算、日志与疑点更新",
+      "name": "校书 · 出牌：打出一张牌，日志与状态随之更新",
       "ok": true,
       "detail": ""
     },
@@ -300,6 +300,21 @@
       "detail": ""
     },
     {
+      "name": "浮根圃后园潮池：7 位邻居 / 7 道照料 / 初始 2 位在池边",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "潮池 · 添一块礁石 → 白扣自己来：礁石 2 / 照料 1 / 来过 3 位",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "潮池 · 让光进来 → 灰弦来、红碗走：遮荫 1 / 照料 0 / 来过 4 位 / 照料键禁用",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "残页回浆：−1 烛思 → +2 活页 · +1 馆心",
       "ok": true,
       "detail": ""
@@ -331,6 +346,11 @@
     },
     {
       "name": "补页随潮换页：第 2 潮 / 墨回 2 / 手牌补到 3 / 留白保留",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "潮池随潮换水：第 2 潮 / 照料回 2 / 邻居仍在（白扣、灰弦）",
       "ok": true,
       "detail": ""
     },
@@ -367,7 +387,7 @@
     {
       "name": "声景可由 HUD 手势开启",
       "ok": true,
-      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":0}"
+      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":2}"
     },
     {
       "name": "声景可再关闭",
@@ -420,6 +440,11 @@
       "detail": ""
     },
     {
+      "name": "望潮夜潮池卡：入冬 finished / 来过 4 位 / meta.tidePools 归档",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "结局页新增年轮、给下一季的信、归返笺",
       "ok": true,
       "detail": ""
@@ -461,6 +486,11 @@
     },
     {
       "name": "馆运簿《往季校书录》：1 季 · 自然志路 · 1 卷定本",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "馆运簿《往季潮池》：1 池 · 来过 4 位（小钳 / 白扣 / 红碗 / 灰弦）",
       "ok": true,
       "detail": ""
     },
@@ -522,12 +552,12 @@
     {
       "name": "看一会儿「白扣」：记下 1 页手记，+1 烛思（只此一次；潮钟照走，读数允许微小漂移）",
       "ok": true,
-      "detail": "insight 21.529271046666416 → 22.587146757777553"
+      "detail": "insight 21.52693277555561 → 22.584795631111117"
     },
     {
       "name": "再看一会儿：第二页手记，不重复给烛思",
       "ok": true,
-      "detail": "insight 22.587146757777553 → 22.633311057777505"
+      "detail": "insight 22.584795631111117 → 22.64264563111112"
     },
     {
       "name": "夜潮的「小页」可观察，并出现轻轻照护的按钮",
@@ -566,6 +596,11 @@
     },
     {
       "name": "读档恢复校书进度：自然志路 / 卷一《潮生》定本 / 牌组 9 张",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "读档恢复潮池：礁石 2 / 遮荫 1 / 来过 4 位 / 第 2 潮",
       "ok": true,
       "detail": ""
     },
@@ -626,6 +661,11 @@
     },
     {
       "name": "新一季校书重新开始：未选路 / 空牌组 / 无进行中卷；往季校书录保留 1 季",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新一季潮池重新积水：初始环境 / 2 位邻居 / 照料 2 / 往季潮池保留 1 池",
       "ok": true,
       "detail": ""
     },
@@ -699,6 +739,7 @@
     "07-ledger.png",
     "08-quiet-vault.png",
     "09-garden.png",
+    "56-tide-pool.png",
     "11-event-letter.png",
     "24-event-result.png",
     "25-desk.png",
