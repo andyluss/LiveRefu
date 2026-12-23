@@ -145,7 +145,7 @@ async function main() {
 
   // 标题 → 图志
   await clickSel('.title-nav [data-action="open-codex"]'); await waitFor('window.__QILAN__.modal === "codex"', 6000); await sleep(600);
-  check('标题可开《万卷图志》，7 个页签 / 8 章', (await q('document.querySelectorAll(".codex-tab").length === 7 && document.querySelectorAll(".codex-side .side-link").length === 8')));
+  check('标题可开《万卷图志》，8 个页签 / 8 章', (await q('document.querySelectorAll(".codex-tab").length === 8 && document.querySelectorAll(".codex-side .side-link").length === 8')));
   await shot('20-codex-title.png');
   await clickSel('[data-codex-chapter="island"]'); await sleep(400);
   check('图志可切章且只换正文', (await q('document.querySelector(".cch-titles h2")?.textContent.includes("七窗") && window.__QILAN__.modal === "codex"')));
@@ -205,7 +205,7 @@ async function main() {
   await shot('12-codex.png');
   check('游戏内图志不遮死 HUD 操作（有独立关闭）', (await q('!!document.querySelector(".codex-close")')));
   await clickSel('[data-codex-tab="pages"]'); await sleep(500);
-  check('图志「补页」：7 页签 / 25 格卷面 / 3 手牌 / 2 墨 / 卷心页', (await q('document.querySelectorAll(".codex-tab").length === 7 && document.querySelectorAll(".ps-cell").length === 25 && document.querySelectorAll(".ps-hand-tile").length === 3 && !!document.querySelector(".ps-cell.is-center") && window.__QILAN__.state.pageScroll?.tide === 1 && window.__QILAN__.state.pageScroll?.ink === 2')));
+  check('图志「补页」：8 页签 / 25 格卷面 / 3 手牌 / 2 墨 / 卷心页', (await q('document.querySelectorAll(".codex-tab").length === 8 && document.querySelectorAll(".ps-cell").length === 25 && document.querySelectorAll(".ps-hand-tile").length === 3 && !!document.querySelector(".ps-cell.is-center") && window.__QILAN__.state.pageScroll?.tide === 1 && window.__QILAN__.state.pageScroll?.ink === 2')));
   await shot('51-page-scroll.png');
   await clickSel('.ps-hand-tile[data-page-hand="0"]'); await sleep(300);
   const psRot0 = await q('document.querySelector(".ps-hand-tile.is-selected")?.dataset.rot');
@@ -219,6 +219,38 @@ async function main() {
   await clickSel('[data-page-action="leave-blank"]'); await sleep(550);
   const psBlank = await q('window.__QILAN__.state.pageScroll');
   check('补页 · 留白：余墨 1 点 → 留白 1 + 余韵 2，本潮不能再落页', psBlank.ink === 0 && psBlank.blanks === 1 && psBlank.blankPoints === 2 && psBlank.score === psAfterFirst.score + 2 && (await q('document.querySelector("[data-page-action=leave-blank]")?.disabled === true')));
+  // v1.4 · 主线 A《校书有灵》：8 页签 → 选路 → 开卷 → 出牌 → 定本 → 三选一领牌
+  await clickSel('[data-codex-tab="collation"]'); await sleep(500);
+  check('图志「校书」：8 页签 / 三条校书路 / 各 8 张起手牌', (await q('document.querySelectorAll(".codex-tab").length === 8 && document.querySelectorAll(".cl-path").length === 3 && document.querySelectorAll(".cl-path .cl-path-btn").length === 3')));
+  await shot('53-collation-paths.png');
+  await clickSel('[data-collation-path="nature"]'); await sleep(550);
+  check('校书 · 选自然志路：牌组 8 张 / 6 卷中第 1 卷可开 / 4 位同席', (await q('window.__QILAN__.state.collation.path === "nature" && window.__QILAN__.state.collation.deck.length === 8 && document.querySelectorAll(".cl-case").length === 6 && document.querySelectorAll(".cl-case.is-locked").length === 5 && document.querySelectorAll("[data-collation-start]").length === 1 && document.querySelectorAll(".cl-comp-btn").length === 4')));
+  await clickSel('[data-collation-companion="li"]'); await sleep(200);
+  check('校书 · 同席可选阿栎', (await q('!!document.querySelector(".cl-comp-btn.is-on[data-collation-companion=li]")')));
+  const insightBeforeCL = await q('window.__QILAN__.state.insight');
+  await clickSel('[data-collation-start="case-1"]'); await sleep(600);
+  check('校书 · 开卷：第 1 / 4 回合 / 3 灯油 / 5 手牌 / 3 疑点 / 阿栎同席', (await q('window.__QILAN__.state.collation.current?.caseId === "case-1" && window.__QILAN__.state.collation.current?.companionId === "li" && window.__QILAN__.state.collation.current?.turn === 1 && window.__QILAN__.state.collation.current?.oil === 3 && window.__QILAN__.state.collation.current?.hand.length === 5 && window.__QILAN__.state.collation.current?.doubts.length === 3 && document.querySelectorAll(".cl-hand-card").length === 5 && !!document.querySelector(".cl-doubt.is-target")')));
+  await shot('54-collation-battle.png');
+  const cl0 = await q('window.__QILAN__.state.collation.current');
+  await clickSel('.cl-doubt:not(.is-done)'); await sleep(150);
+  await clickSel('.cl-hand-card:not([disabled])'); await sleep(450);
+  const cl1 = await q('window.__QILAN__.state.collation.current');
+  check('校书 · 出牌：手牌 −1、灯油结算、日志与疑点更新', cl1.hand.length === cl0.hand.length - 1 && cl1.oil <= cl0.oil && cl1.log[0]?.text !== cl0.log[0]?.text && (cl1.playedIds.length >= 1 || cl1.doubt > cl0.doubt));
+  let clGuard = 0;
+  while (clGuard++ < 40) {
+    const st = await q('({ status: window.__QILAN__.state.collation.current?.status, can: !!document.querySelector(".cl-hand-card:not([disabled])"), target: !!document.querySelector(".cl-doubt:not(.is-done)") })');
+    if (!st || st.status !== 'playing') break;
+    if (st.target) { await clickSel('.cl-doubt:not(.is-done)'); await sleep(120); }
+    if (st.can) { await clickSel('.cl-hand-card:not([disabled])'); await sleep(380); }
+    else { await clickSel('[data-collation-action="end-turn"]'); await sleep(450); }
+  }
+  await sleep(350);
+  const clEnd = await q('({ cur: window.__QILAN__.state.collation.current, pending: window.__QILAN__.state.collation.pendingReward, insight: window.__QILAN__.state.insight, rewards: document.querySelectorAll(".cl-reward-card").length })');
+  check('校书 · 定本结卷：清完 3 / 3 疑点 / 3 张奖励牌三选一 / 烛思 +1', clEnd.cur?.status === 'settled' && clEnd.cur?.result === 'dingben' && clEnd.cur?.doubts?.filter((d) => d.done).length === 3 && clEnd.pending?.result === 'dingben' && clEnd.pending?.choices?.length === 3 && clEnd.rewards === 3 && Math.abs(clEnd.insight - (insightBeforeCL + 1)) < 1e-6);
+  await shot('55-collation-result.png');
+  await clickSel('.cl-reward-card'); await sleep(500);
+  const clDone = await q('({ path: window.__QILAN__.state.collation.path, deck: window.__QILAN__.state.collation.deck.length, current: window.__QILAN__.state.collation.current, pending: window.__QILAN__.state.collation.pendingReward, done: window.__QILAN__.state.collation.completed["case-1"], cases: document.querySelectorAll(".cl-case").length, doneCards: document.querySelectorAll(".cl-case.is-done").length, meta: window.__QILAN__.meta.collations?.length })');
+  check('校书 · 三选一领牌 → 牌组 9 张 / 卷一定本入校书录 / 回到卷宗', clDone.path === 'nature' && clDone.deck === 9 && clDone.current === null && clDone.pending === null && clDone.done?.result === 'dingben' && !!clDone.done?.rewardCard && clDone.doneCards === 1 && clDone.cases === 6 && clDone.meta === 1);
   await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
 
   // ── D. 育才院 / 织卷坊 / 账房 / 缄默库 / 浮根圃 ─────────────────────────────
@@ -320,7 +352,7 @@ async function main() {
   await shot('26-overview.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('.hud-actions [data-action="open-menu"]'); await waitFor('window.__QILAN__.modal === "menu"', 4000); await sleep(400);
   check('小柜含轻潮开关、暂停潮钟与回标题/重开', (await q('document.querySelectorAll(".menu-item").length >= 6 && document.querySelectorAll(".menu-grid [data-action=\\"toggle-pause\\"]").length === 1 && !!document.querySelector(".menu-grid [data-action=\\"toggle-light\\"]")')));
-  check('小柜有补页入口', (await q('!!document.querySelector(".menu-grid [data-action=open-codex-pages]") && document.querySelectorAll(".menu-item").length >= 7')));
+  check('小柜有补页与校书入口', (await q('!!document.querySelector(".menu-grid [data-action=open-codex-pages]") && !!document.querySelector(".menu-grid [data-action=open-codex-collation]") && document.querySelectorAll(".menu-item").length >= 7')));
   await shot('27-menu.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
 
   // 声景手势开关（headless 允许自动播放）
@@ -358,6 +390,9 @@ async function main() {
   const pageEnd = await q('window.__QILAN__.state.pageScroll');
   const pageCard = await q('({ card: !!document.querySelector(".ending-page-scroll"), text: document.querySelector(".ending-page-scroll")?.textContent || "" })');
   check('望潮夜卷面已结卷并归档：meta.pageScrolls + 结局页卷面卡', pageEnd?.finished === true && Array.isArray(pageMeta) && pageMeta.length === 1 && pageMeta[0].start === (await q('window.__QILAN__.state.startedAt')) && pageMeta[0].board?.length === 25 && pageCard.card && pageCard.text.includes(pageEnd.grade?.name || "一页初生"));
+  const colMeta = await q('window.__QILAN__.meta.collations');
+  const colEndCard = await q('({ card: !!document.querySelector(".ending-collation"), text: document.querySelector(".ending-collation")?.textContent || "" })');
+  check('望潮夜校书录：结局页校书录卡 + meta.collations（自然志 · 卷一《潮生》定本）', Array.isArray(colMeta) && colMeta.length === 1 && colMeta[0].path === 'nature' && colMeta[0].dingben === 1 && colEndCard.card && colEndCard.text.includes('自然志') && colEndCard.text.includes('潮生'));
   await shot('14-ending.png');
   await ev(`(() => { const el = document.querySelector("#ending-screen"); el.scrollTop = el.scrollHeight * 0.52; })()`); await sleep(500); await shot('29-ending-mid.png');
   await ev(`(() => { const el = document.querySelector("#ending-screen"); el.scrollTop = el.scrollHeight; })()`); await sleep(500); await shot('30-ending-bottom.png');
@@ -381,6 +416,7 @@ async function main() {
   check('馆运簿已有 1/8 解锁', (await q('document.querySelectorAll(".gallery-card.is-unlocked").length === 1 && document.querySelectorAll(".gallery-card").length === 8')));
   check('馆运簿出现年轮与回声：1 圈年轮 + 信 + 归返笺', (await q('document.querySelectorAll(".gallery-chronical .gallery-ring").length === 1 && document.querySelector(".gr-letter")?.textContent.includes("下一季也要记得抬头看天") && document.querySelector(".gr-return")?.textContent.includes("很淡的云")')));
   check('馆运簿《往季卷面》：1 卷 + 卷面缩略 + 互文录', (await q('document.querySelectorAll(".gallery-page-item").length === 1 && !!document.querySelector(".gallery-page-item .ps-mini-board") && !!document.querySelector(".gallery-page-item .gpi-grade")')));
+  check('馆运簿《往季校书录》：1 季 · 自然志路 · 1 卷定本', (await q('document.querySelectorAll(".gallery-collation-item").length === 1 && document.querySelector(".gallery-collation-item")?.textContent.includes("自然志") && document.querySelector(".gallery-collation-item")?.textContent.includes("卷一")')));
   await shot('31-ending-gallery-after.png'); await scrollInto('.gallery-chronical'); await sleep(400); await clickSel('.gallery-ring summary'); await sleep(450); await shot('48-gallery-chronicle.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('#ending-screen [data-action="close-season"]'); await waitFor('window.__QILAN__.modal === "confirm-close-season"', 4000); await sleep(350);
   check('收灯过冬确认：年轮与信会留下，可再想想', (await q('document.querySelector(".close-season-confirm")?.textContent.includes("收灯过冬 · 开新一季") && document.querySelector(".close-season-confirm")?.textContent.includes("年轮")')));
@@ -452,6 +488,7 @@ async function main() {
   await clickSel('#btn-primary'); await waitFor('window.__QILAN__.screen === "game"', 12000); await sleep(900);
   if ((await q('window.__QILAN__.modal')) === 'return') { await clickSel('.return-foot [data-action="close-modal"]'); await sleep(400); }
   check('读档恢复第三股潮眼与入藏卷', (await q('window.__QILAN__.state.slots[2]?.track === "stars" && window.__QILAN__.state.curated["nature-1"] === "shared"')));
+  check('读档恢复校书进度：自然志路 / 卷一《潮生》定本 / 牌组 9 张', (await q('window.__QILAN__.state.collation?.path === "nature" && window.__QILAN__.state.collation?.completed?.["case-1"]?.result === "dingben" && window.__QILAN__.state.collation?.deck?.length === 9')));
   // 离线：在下一份文档加载前把 lastSeen 调到 1 小时前（最接近真实的离线场景）
   const { identifier: preId } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { const k = 'qilan-page-tide-save-v1'; const s = JSON.parse(localStorage.getItem(k)); if (s) { s.lastSeen = Date.now() - 3600 * 1000; localStorage.setItem(k, JSON.stringify(s)); } } catch (e) {}` });
   await send('Page.reload'); await loadReady(); await sleep(500);
@@ -485,7 +522,7 @@ async function main() {
   check('移动端面板为底部抽屉且不溢出', (await q('document.documentElement.scrollWidth <= 391 && document.querySelector(".side-panel").getBoundingClientRect().width > 360')));
   await shot('17-mobile-panel.png'); await clickSel('.panel-close'); await sleep(300);
   await clickSel('.hud-actions [data-action="open-codex"]'); await waitFor('window.__QILAN__.modal === "codex"', 5000); await sleep(700);
-  check('移动端图志可开，横向页签可见（7 个）', (await q('document.querySelectorAll(".codex-tab").length === 7 && document.documentElement.scrollWidth <= 391')));
+  check('移动端图志可开，横向页签可见（8 个）', (await q('document.querySelectorAll(".codex-tab").length === 8 && document.documentElement.scrollWidth <= 391')));
   await shot('18-mobile-codex.png'); await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('.hud-actions [data-action="open-menu"]'); await waitFor('window.__QILAN__.modal === "menu"', 4000); await sleep(400);
   check('移动端小柜无溢出', (await q('document.documentElement.scrollWidth <= 391')));
@@ -502,6 +539,7 @@ async function main() {
   await waitFor('window.__QILAN__.modal === "old-letter"', 12000, 'old letter'); await sleep(600);
   check('新一季开头：上一季的信被带到了案头', (await q('document.body.textContent.includes("下一季也要记得抬头看天") && document.body.textContent.includes("上一季的信")')));
   check('新一季补页重新铺开：3 手牌 / 2 墨 / 0 落页 / 未结卷', (await q('!!window.__QILAN__.state.pageScroll && !window.__QILAN__.state.pageScroll.finished && window.__QILAN__.state.pageScroll.placed === 0 && window.__QILAN__.state.pageScroll.ink === 2 && window.__QILAN__.state.pageScroll.hand.length === 3 && window.__QILAN__.meta.pageScrolls.length === 1')));
+  check('新一季校书重新开始：未选路 / 空牌组 / 无进行中卷；往季校书录保留 1 季', (await q('window.__QILAN__.state.collation.path === null && window.__QILAN__.state.collation.deck.length === 0 && window.__QILAN__.state.collation.current === null && window.__QILAN__.meta.collations?.length === 1')));
   await shot('46-old-letter.png');
   await clickSel('.modal-card [data-action="close-modal"]'); await sleep(600);
   await waitFor('window.__QILAN__.modal === null', 4000);

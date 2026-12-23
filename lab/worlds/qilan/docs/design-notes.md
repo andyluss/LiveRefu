@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.3.0 · 2026-12-23  
+> v1.4.0 · 2026-12-23  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -242,3 +242,20 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **与原型差异**：游戏内没有“结束本潮”按钮（不能跳钟）；「留白 · 本潮不落页」只锁本潮落页、潮钟继续；余墨不按也会在换潮时自动留白。其余规则一致。
 - **验证**：`tests/pageScroll.test.mjs` 5 项（总 38）；QA 121/121、主流程 50 张截图 + fallback 2 = 52，新增 `51-page-scroll.png`、`52-page-scroll-placed.png`；`playtest` 8/8 不变。QA 新覆盖：7 页签、25 格、选牌旋转、落页互文、留白、换潮补牌、案头入口、结卷归档、馆运簿卷面、新季重置。
 - **未覆盖**：E2E 未逐潮点满 12 潮（单测整季自动跑完）；旧长潮档本季无补页；`留白见月`/`万卷潮生` 的整季 UI 路径没有在 E2E 里逐条点击。
+
+
+---
+
+### 14. v1.4 主线玩法 A《校书有灵》接入（2026-12-23）
+
+**定位**：主线玩法方向提案的 A；牌组构筑、短回合、低操作。**没有新货币；定本 +1 烛思（最多 +6/季），存疑本不扣分；不改 8 馆运阈值。**
+
+- **内容** `src/content/collation.js`：3 条校书路（自然志 / 诗与歌 / 星图数理，各 8 张起手）、**24 张校勘牌**（8 起始 + 12 奖励 + 4 同席）、6 卷（开卷潮 1/3/5/7/9/11，各 3 疑点 + 3 张奖励候选）、同席 4 人；`starterDeck`、`shuffleCards`、`collationUnlockedCases`、`sanitizeCollation`、`buildCollationArchive` / `withCollationArchive` / `normalizeCollations`。
+- **状态** `state.collation = { path, deck[], completed{}, current, pendingReward }`；`current = { caseId, companionId, turn, maxTurns:4, oil, doubts[3], hand, draw, discard, exhaust, playedIds, doubt, shuffleSeed, status, result, log[] }`；`completed[caseId] = { result, cleared, total, turnsUsed, rewardCard }`。`hydrateRun` 清洗；旧档缺省空校书录；坏进行中局丢弃。
+- **引擎**（`src/sim/engine.js`）：`chooseCollationPath` / `startCollation` / `collationPlay(state, handIndex, doubtIndex)` / `collationEndTurn` / `collationChooseReward(state, cardId|null)`。内部 `collationDraw`（抽牌堆空则用 `shuffleSeed` 洗弃牌堆）、`settleCollation`、`collationLog`。
+  - 出牌校验：手牌 / 灯油 / 单点目标未定 / 守阙需存疑；显示保留。`proof` / `proofAll` 结算 `bonusKind`、`bonusIfMarked`、`bonusIfPlayed` 与目标 `bonus`（批注消耗）；`mark` / `doubt` / `oil` / `draw` / `drawIfClear` / `spendDoubt` / `proofAllPerDoubt` / `exhaust`。清完所有疑点立即结卷（定本）；`collationEndTurn` 在全部已定时也兜底结卷。
+  - 结卷：`settleCollation` 写 `completed` / `pendingReward` 三选一、定本 `applyDelta({insight:1})`；`collationChooseReward` 加牌组、写回 `rewardCard`、清 current / pending。
+- **UI**：`src/ui/collation.js` + `src/ui/codex.js` 第 8 页签「校书」：路径三选一、同席（本地选择，开卷传 `companionId`）、六卷列表（锁定 / 可开 / 已校）、战局（疑点目标、手牌、灯油、回合、日志）、结卷三选一、牌组详情、规则、往季校书录。`views.js` 望潮夜 `.ending-collation`、馆运簿 `.gallery-collations`、小柜 `open-codex-collation`、howto；`main.js` `applyCollationAction` 写回、保存、`withCollationArchive` 与 toast；`openCodex` 传入回调。
+- **归档**：`meta.collations`（最近 24 季，按 start 幂等，每次校书动作与 `showEndingScreen` 兜底更新）—— `{ start, path, pathName, deckSize, cases[], dingben, cunyi }`。
+- **难度 / 边界**：简单策略（先设目标、点第一张可打的牌、无牌结束回合）在三路均可六卷定本；四回合上限留作容错。每卷每季只能校一次；存疑本不重开。QA 的 UI 自动策略只走自然志卷一（定本）；三路六卷由单测自动跑完。同席牌临时加入、用后移出。
+- **验证**：`tests/collation.test.mjs` 7 项（总 45）；QA 132/132、主流程 53 张 + fallback 2 = 55、新增截图 53–55；`playtest` 8/8 不变。

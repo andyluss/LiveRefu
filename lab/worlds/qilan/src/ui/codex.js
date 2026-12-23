@@ -10,6 +10,8 @@ import { TRACKS, TRACK_BY_ID, EDITION_BY_ID, EDITIONS } from '../content/world.j
 import { icon } from './icons.js';
 import { codexShoreHTML } from './shore.js';
 import { pageScrollHTML } from './pageScroll.js';
+import { collationHTML } from './collation.js';
+import { COLLATION_CARD_BY_ID } from '../content/collation.js';
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,6 +25,7 @@ const TABS = [
   { id: 'timeline', label: '年表', hint: '馆史与口述' },
   { id: 'shore', label: '滩上', hint: '潮间手记' },
   { id: 'pages', label: '补页', hint: '万卷图志' },
+  { id: 'collation', label: '校书', hint: '校勘牌组' },
   { id: 'glossary', label: '词条', hint: '岛上的词' },
 ];
 const PERSON_BY_ID = Object.fromEntries(DOSSIERS.map((d) => [d.id, d]));
@@ -190,7 +193,7 @@ function glossaryHTML() {
 /**
  * 创建图志视图。返回 div 节点（含关闭按钮，onClose 由外面处理）。
  */
-export function createCodexView({ getState = () => null, getMeta = null, meta: initialMeta = null, onClose = () => {}, onPageAction = null, onPageToast = null, initialTab = 'chapters', initialChapter = 'planet', initialPerson = 'tang' } = {}) {
+export function createCodexView({ getState = () => null, getMeta = null, meta: initialMeta = null, onClose = () => {}, onPageAction = null, onPageToast = null, onCollationAction = null, initialTab = 'chapters', initialChapter = 'planet', initialPerson = 'tang' } = {}) {
   const view = {
     tab: TABS.some((t) => t.id === initialTab) ? initialTab : 'chapters',
     chapter: CHAPTER_BY_ID[initialChapter] ? initialChapter : CODEX_CHAPTERS[0].id,
@@ -200,6 +203,7 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
   let state = getState();
   let meta = initialMeta || {};
   let pageSel = null, pageRot = 0;
+  let collationTarget = 0, collationCompanion = 'tang';
   const toastPage = (text, tone = 'info') => { if (text && onPageToast) onPageToast(text, tone); };
   function pageFocus(selector) {
     const f = selector ? mainEl.querySelector(selector) : null;
@@ -266,6 +270,9 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
     } else if (view.tab === 'pages') {
       if (pageSel !== null && !state?.pageScroll?.hand?.[pageSel]) pageSel = null;
       mainEl.innerHTML = pageScrollHTML(state, meta, { sel: pageSel, rot: pageRot });
+    } else if (view.tab === 'collation') {
+      syncCollationTarget();
+      mainEl.innerHTML = collationHTML(state, meta, { target: collationTarget, companion: collationCompanion });
     } else {
       mainEl.innerHTML = glossaryHTML();
       bindGlossary();
@@ -349,6 +356,35 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
     pageFocus('.ps-hand-tile');
   }
 
+  function syncCollationTarget() {
+    const cur = state?.collation?.current;
+    if (cur?.status === 'playing' && Array.isArray(cur.doubts) && cur.doubts.length) {
+      if (!Number.isInteger(collationTarget) || collationTarget < 0 || collationTarget >= cur.doubts.length || cur.doubts[collationTarget].done) {
+        const first = cur.doubts.findIndex((d) => !d.done);
+        collationTarget = first >= 0 ? first : 0;
+      }
+    } else collationTarget = 0;
+  }
+  function doCollationAction(action, payload = {}) {
+    if (!onCollationAction) return;
+    const before = state;
+    const res = onCollationAction(action, payload);
+    if (!res?.ok) { toastPage(res?.error || '这一笔没落成。', 'warn'); return; }
+    state = getState(); if (getMeta) meta = getMeta();
+    syncCollationTarget();
+    renderMain({ resetScroll: false });
+    const cur = state?.collation?.current;
+    let msg = '';
+    if (action === 'path') msg = '校书路已选；起手牌组已入案。';
+    else if (action === 'start') msg = cur?.log?.[0]?.text || '开卷。';
+    else if (action === 'play' || action === 'end-turn') msg = cur?.log?.[0]?.text || '';
+    else if (action === 'reward') {
+      const id = payload.cardId;
+      msg = id ? `校勘牌「${COLLATION_CARD_BY_ID[id]?.name || ''}」已夹进牌组。` : '这一卷不取牌，合上。';
+    }
+    if (msg) toastPage(msg, action === 'reward' || (cur?.status === 'settled') ? 'gold' : 'info');
+  }
+
   function setTab(id) {
     if (!TABS.some((t) => t.id === id)) return;
     if (view.tab !== id) { pageSel = null; pageRot = 0; }
@@ -385,6 +421,24 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
       if (ph) { selectPageHand(Number(ph.dataset.pageHand)); return; }
       const pc = e.target.closest('[data-page-cell]');
       if (pc) { doPagePlace(Number(pc.dataset.pageCell)); return; }
+    }
+    if (view.tab === 'collation') {
+      const compBtn = e.target.closest('[data-collation-companion]');
+      if (compBtn) { collationCompanion = compBtn.dataset.collationCompanion; renderMain({ resetScroll: false }); pageFocus(`[data-collation-companion="${collationCompanion}"]`); return; }
+      const targetBtn = e.target.closest('[data-collation-target]');
+      if (targetBtn && !targetBtn.disabled) { collationTarget = Number(targetBtn.dataset.collationTarget); renderMain({ resetScroll: false }); pageFocus(`[data-collation-target="${collationTarget}"]`); return; }
+      const pathBtn = e.target.closest('[data-collation-path]');
+      if (pathBtn) { doCollationAction('path', { path: pathBtn.dataset.collationPath }); return; }
+      const startBtn = e.target.closest('[data-collation-start]');
+      if (startBtn) { doCollationAction('start', { caseId: startBtn.dataset.collationStart, companion: collationCompanion }); return; }
+      const actBtn = e.target.closest('[data-collation-action]');
+      if (actBtn) { if (actBtn.dataset.collationAction === 'end-turn') doCollationAction('end-turn', {}); return; }
+      const rewardBtn = e.target.closest('[data-collation-reward]');
+      if (rewardBtn) { doCollationAction('reward', { cardId: rewardBtn.dataset.collationReward }); return; }
+      const skipBtn = e.target.closest('[data-collation-skip-reward]');
+      if (skipBtn) { doCollationAction('reward', { cardId: null }); return; }
+      const cardBtn = e.target.closest('[data-collation-card]');
+      if (cardBtn && !cardBtn.disabled) { doCollationAction('play', { hand: Number(cardBtn.dataset.collationCard), target: collationTarget }); return; }
     }
     const place = e.target.closest('[data-cm-place]');
     if (place && view.tab === 'chapters') { /* 地图只是装饰；不抢正文焦点 */ }

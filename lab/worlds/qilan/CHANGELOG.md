@@ -3,6 +3,28 @@
 > 实验区项目自记；时间取东八区。世界与设计细节见 `README.md` 与 `docs/`。
 
 
+## [1.4.0] - 2026-12-23 13:11 · 主线 A《校书有灵》正式接入：图志第八页签「校书」
+
+### 新增
+
+- **《校书有灵》牌组构筑主线 A**：`src/content/collation.js`（3 条校书路 / 24 张校勘牌：8 起始 + 12 奖励 + 4 同席 / 6 卷 / 清洗 / 归档）、`src/ui/collation.js`、`src/ui/codex.js` 第 8 页签「校书」、`src/sim/engine.js` 的 `chooseCollationPath` / `startCollation` / `collationPlay` / `collationEndTurn` / `collationChooseReward`、`src/main.js` 的 `applyCollationAction` / `meta.collations` 归档 / 小柜入口。
+- **规则**：一季六卷（1/3/5/7/9/11 潮开卷）；每卷 4 回合、每回合 3 灯油、5 手牌；点疑点设目标再出手牌；四种疑点（异文 / 讹 / 脱 / 衍）与清样加成；批注、存疑、守阙、灯油、抽牌、本场移出；清完疑点 → **定本**（+1 烛思）；四回合用完 → **存疑本**（不扣分）；结卷三选一领校勘牌，牌组跨卷 8 → 14 张；开卷前选同席（阿棠 / 阿栎 / 小满 / 听贝）。
+- **记录**：望潮夜结局新增「这一季，你在灯下校了几卷」校书录；馆运簿新增《往季校书录》；`meta.collations` 按 start 幂等归档（最近 24 季）；新一季重新选路。
+- `tests/collation.test.mjs` 7 项（总 45）；QA 新增 11 项（总 132）；新增截图 `53-collation-paths.png`、`54-collation-battle.png`、`55-collation-result.png`（53 主流程 + 2 fallback = 55 张）。
+
+### 变更
+
+- 图志 8 页签（新增「校书」）；小柜新增「校书 · 万卷图志」入口；howto 提到补页 / 校书；`package.json` 1.3.0 → **1.4.0**；`SAVE_VERSION` 仍为 1；`hydrateRun` 清洗 `collation`，旧档回退空校书录，坏进行中局丢弃。
+- 主数值只增一处：定本 +1 烛思（每卷每季一次，最多 +6/季）；无新货币、不改 8 馆运阈值；`playtest` 8/8 不变。
+- 文档：新增 `docs/proposals/collation-design.md`；README / design-notes §14 / balance-notes §13 / world-bible / qa-report / 主线决策记录同步。
+
+### Verification
+
+- `npm test` → **45 / 45**（新增 collation 7 项）；`npm run playtest` → **8 / 8**。
+- `npm run qa` → **132 / 132**、53 张截图、0 console error；`npm run qa:fallback` → 6 / 6、2 张；共 **55 张截图**。
+- QA 新增：8 页签 / 三路 / 选自然志 / 同席阿栎 / 开卷 / 出牌 / 定本 / 三选一领牌 / 读档恢复 / 结局校书录归档 / 馆运簿往季校书录 / 新季重置。
+- `npm run check` → 通过；changelog → 8/8。
+
 ## [1.3.0] - 2026-12-23 12:52 · 主线 B《补页成图》正式接入：图志第七页签
 
 ### 新增

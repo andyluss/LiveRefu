@@ -1,6 +1,6 @@
 # 平衡笔记 · 最终数值与馆运路线
 
-> 适用版本：v1.3.0（2026-12-23；v1.0.0 的阈值与数值未改，新增见 §9 / §10 / §11 / §12）  
+> 适用版本：v1.4.0（2026-12-23；v1.0.0 的阈值与数值未改，新增见 §9 / §10 / §11 / §12 / §13）  
 > 唯一事实来源：`src/content/world.js`（常量）、`src/sim/selectors.js`（速率与账本）、`src/sim/engine.js`（结算）、`src/sim/ending.js`（馆运）、`src/sim/offline.js`（潮息）。  
 > `docs/build-contract.md` 是首版施工契约，其中旧数值已被本文与代码覆盖。改动平衡后必须同步更新 `tests/sim.test.mjs`、`tests/playtest.test.mjs` 与本文。
 
@@ -251,3 +251,17 @@ cash = round2(cash + 净)
 - **结卷**：第 13 潮起自动结卷；24 格补满时提前结卷；结卷后 `meta.pageScrolls` 记一条（最近 24 卷）——含卷名 / 分 / 落页 / 接页 / 合页 / 互文录 / 留白 / 25 格缩略 / `start`；同 start 幂等。
 - **兼容**：`SAVE_VERSION` 仍为 1；`pageScroll` 为新增字段，hydrate 清洗坏值。旧档缺页：`phase<=12` 当前潮启一卷；长潮（>12）为 null。
 - **验证**：`tests/pageScroll.test.mjs` 5 项；QA 121/121（+10）；playtest 8/8 不变；`npm run check` 通过。
+
+
+---
+
+## 13. v1.4《校书有灵》的数值
+
+> 规则来源：`src/content/collation.js`、`src/sim/engine.js`（`chooseCollationPath` / `startCollation` / `collationPlay` / `collationEndTurn` / `collationChooseReward`）。**没有新货币**；本玩法只对主数值有一处入口：**定本 +1 烛思**（每卷每季只能校一次，最多 +6 烛思 / 季）。存疑本不扣；不改 8 馆运阈值；`playtest` 8/8 不变。
+
+- **节奏**：一季 6 卷，开卷潮 `1 / 3 / 5 / 7 / 9 / 11`；每卷 **4 回合**，每回合 **3 点灯油**；手牌 **5** 张；回合结束弃手牌、再抽 5 张；灯油不跨回合。每卷每季只能校一次（定本或存疑本都记 `completed`）。
+- **起手**：三条路各 8 张：自然志（对校 2 / 旁证 2 / 细读 2 / 批注 1 / 留白 1）、诗与歌（细读 3 / 批注 2 / 对校 2 / 阙疑 1）、星图数理（理校 2 / 他校 2 / 对校 2 / 细读 1 / 留白 1）。同席牌每场临时 +1 张（共 9 张）。
+- **牌面数值**见 `collation-design.md` §2 或 `COLLATION_CARDS`（24 张：8 起始 + 12 奖励 + 4 同席）。关键：清样 1–5；异文 / 讹 / 脱 / 衍各有一批 +1 / +2 加成；批注 2–3；存疑 1；守阙每点存疑 = 全体清样 1（最多 4 点）；灯油 +1；抽 1–2。奖励牌 `reward:true`，每卷 3 选 1（or 不取）。
+- **六卷 needs**：卷一 5/4/4；卷二 5/5/4；卷三 6/5/4；卷四 5/5/5；卷五 5/6/5；卷六 6/5/6（共 13–17）。简单策略三路均可六卷定本；4 回合上限留作容错。
+- **入账 / 不写**：定本 `+1 烛思`；无其他资源；无八结局阈值 / 结束条件 / 优先级变化；存档 `SAVE_VERSION` 仍 1；`hydrateRun` 新字段清洗。
+- **验证**：`tests/collation.test.mjs` 7 项；QA 132/132（+11）；playtest 8/8；`npm run check` 通过。

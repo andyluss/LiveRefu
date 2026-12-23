@@ -26,6 +26,7 @@ import {
 } from './content/shore.js';
 import { shoreScreenHTML } from './ui/shore.js';
 import { withPageScrollEntry, normalizePageScrolls } from './content/pageScroll.js';
+import { withCollationArchive, normalizeCollations } from './content/collation.js';
 import {
   buildTideReport, withTideReport, withChronicleEntry, findChronicle, getPrevChronicle,
   buildOldEchoes, returnNoteChoices, RETURN_NOTE_BY_ID, findReturnNote, chronicalOf,
@@ -43,7 +44,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const app = {
   screen: 'title',
   state: null,
-  meta: { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [] },
+  meta: { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [] },
   modal: null,
   panelLoc: null,
   panelReturn: null,
@@ -100,7 +101,7 @@ function fmtMMSS(sec) {
 }
 function esc(s) { return V.esc(s); }
 
-function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [] }; }
+function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [] }; }
 function loadMeta() {
   const m = readJSON(META_KEY);
   const base = defaultMeta();
@@ -113,6 +114,7 @@ function loadMeta() {
   base.shore = { notes: Array.isArray(m.shore?.notes) ? [...new Set(m.shore.notes.filter((id) => SHORE_NOTE_BY_ID[id]))] : [] };
   base.returnNotes = Array.isArray(m.returnNotes) ? m.returnNotes.filter((n) => n && typeof n.text === 'string').slice(-60) : [];
   base.pageScrolls = normalizePageScrolls(m.pageScrolls);
+  base.collations = normalizeCollations(m.collations);
   return base;
 }
 function readLightPref() { try { return localStorage.getItem(LIGHT_KEY) === '1'; } catch { return false; } }
@@ -664,6 +666,7 @@ function showEndingScreen(state) {
   app.state = state;
   app.meta = withChronicleEntry(app.meta, state);
   app.meta = withPageScrollEntry(app.meta, state);
+  app.meta = withCollationArchive(app.meta, state);
   saveMeta();
   cancelWalk();
   closeAnyModal({ silent: true, skipAfter: true });
@@ -793,6 +796,24 @@ function applyPageAction(action, payload = {}) {
     return { ok: false, error: err?.message || '这一笔没落成。' };
   }
 }
+function applyCollationAction(action, payload = {}) {
+  try {
+    if (!app.state) return { ok: false, error: '这一季还没开始。' };
+    if (action === 'path') app.state = E.chooseCollationPath(app.state, payload.path);
+    else if (action === 'start') app.state = E.startCollation(app.state, payload.caseId, payload.companion || 'tang');
+    else if (action === 'play') app.state = E.collationPlay(app.state, payload.hand, payload.target);
+    else if (action === 'end-turn') app.state = E.collationEndTurn(app.state);
+    else if (action === 'reward') app.state = E.collationChooseReward(app.state, payload.cardId || null);
+    else return { ok: false, error: '未知的校书动作。' };
+    app.meta = withCollationArchive(app.meta, app.state);
+    saveMeta();
+    saveState();
+    updateHud();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err?.message || '这一笔没落成。' };
+  }
+}
 function openCodex(initialTab = 'chapters', initialChapter = 'planet') {
   let st = app.state; // 标题页也可以使用已存在的归档（但不要改成续玩）
   const view = createCodexView({
@@ -803,6 +824,7 @@ function openCodex(initialTab = 'chapters', initialChapter = 'planet') {
     onClose: () => closeAnyModal(),
     onPageAction: (action, payload) => applyPageAction(action, payload),
     onPageToast: (text, tone = 'info') => toastMsg(text, tone),
+    onCollationAction: (action, payload) => applyCollationAction(action, payload),
   });
   app.codexView = view;
   openModal({ type: 'codex', label: '万卷图志', node: view.el, wide: true, dismissible: true, className: 'modal-codex' });
@@ -1127,6 +1149,7 @@ const ACTIONS = {
   'confirm-new': () => { closeAnyModal({ silent: true, skipAfter: true }); startNewRun(); },
   'open-codex': () => openCodex(),
   'open-codex-pages': () => openCodex('pages'),
+  'open-codex-collation': () => openCodex('collation'),
   'open-howto': () => openHowto(),
   'open-endings': () => openEndings(),
   'open-overview': () => openOverview(),

@@ -26,6 +26,10 @@ import {
   PAGE_SCROLL_CENTER_INDEX, pageRecipeFor, rotatePageEdges, refillPageHand,
   newPageScroll, pageSeedFromRun, pageScore, finalizePageScroll, sanitizePageScroll,
 } from '../content/pageScroll.js';
+import {
+  COLLATION_MAX_TURNS, COLLATION_OIL, COLLATION_PATH_BY_ID, COLLATION_CARD_BY_ID,
+  COLLATION_COMPANION_BY_ID, COLLATION_CASE_BY_ID, starterDeck, shuffleCards, sanitizeCollation,
+} from '../content/collation.js';
 
 export const SAVE_VERSION = 1;
 
@@ -105,6 +109,8 @@ export function createRun(now = 0) {
     mending: { scraps: 1, books: 1, mendedScraps: 0, mendedBooks: 0 },
     // v1.3：主线玩法 B《补页成图》的卷面（一季一卷）
     pageScroll: newPageScroll(pageSeedFromRun(now), 1),
+    // v1.4：主线玩法 A《校书有灵》的校书路 / 牌组 / 六卷进度
+    collation: { path: null, deck: [], completed: {}, current: null, pendingReward: null },
 
     seenEvents: [],
     activeEvent: null,
@@ -759,6 +765,202 @@ function ensurePageScrollFinal(s) {
   });
 }
 
+// ── v1.4 · 校书有灵（主线 A） ───────────────────────────────────────────────
+
+function collationLog(cur, text) {
+  cur.log = Array.isArray(cur.log) ? cur.log : [];
+  cur.log.unshift({ text, at: Date.now() });
+  if (cur.log.length > 16) cur.log.length = 16;
+}
+function collationDraw(cur, n) {
+  for (let i = 0; i < n; i++) {
+    if (!cur.draw.length) {
+      if (!cur.discard.length) break;
+      cur.shuffleSeed = (Math.imul((cur.shuffleSeed >>> 0) || 1, 1664525) + 1013904223) >>> 0;
+      cur.draw = shuffleCards(cur.discard, cur.shuffleSeed);
+      cur.discard = [];
+    }
+    cur.hand.push(cur.draw.shift());
+  }
+}
+function collationFirstOpen(cur) {
+  return cur?.doubts ? cur.doubts.findIndex((d) => !d.done) : -1;
+}
+
+/** 选一条校书路：自然志 / 诗与歌 / 星图数理；一季只能选一次。 */
+export function chooseCollationPath(state, pathId) {
+  const s = clone(state);
+  if (!s.collation) s.collation = { path: null, deck: [], completed: {}, current: null, pendingReward: null };
+  if (s.collation.path) fail('COLLATION_PATH_SET', '这一季的校书路已经选过了；换一季再选一条。');
+  if (!COLLATION_PATH_BY_ID[pathId]) fail('BAD_COLLATION_PATH', '没有这条校书路。');
+  s.collation.path = pathId;
+  s.collation.deck = starterDeck(pathId);
+  return s;
+}
+
+/** 开一卷校次：把本季牌组 + 同席牌洗成抽牌堆；第一回合抽 5 张、3 点灯油、4 回合。 */
+export function startCollation(state, caseId, companionId = 'tang') {
+  const s = clone(state);
+  const c = s.collation;
+  if (!c?.path) fail('NO_COLLATION_PATH', '先在图志「校书」里选一条校书路。');
+  if (c.current) fail('COLLATION_ACTIVE', '手上还有一卷没校完。');
+  if (c.pendingReward) fail('COLLATION_REWARD', '先把上一卷的校勘牌收好。');
+  const cs = COLLATION_CASE_BY_ID[caseId];
+  if (!cs) fail('BAD_COLLATION_CASE', '没有这一卷。');
+  if (s.phase < cs.unlockPhase) fail('COLLATION_LOCKED', `这一卷要到第 ${cs.unlockPhase} 潮才开卷。`);
+  if (c.completed[caseId]) fail('COLLATION_DONE', '这一卷已经校过了；换一季再校它。');
+  if (!COLLATION_COMPANION_BY_ID[companionId]) companionId = 'tang';
+  const comp = COLLATION_COMPANION_BY_ID[companionId];
+  const deck = [...c.deck, comp.cardId].filter((id) => COLLATION_CARD_BY_ID[id]);
+  const idx = Math.max(0, Object.keys(c.completed).length);
+  const seed = (((Math.floor(Number(s.startedAt) || 0) + (idx + 1) * 7919) ^ 0x9e3779b9) >>> 0) || 1;
+  const cur = {
+    caseId, companionId, turn: 1, maxTurns: COLLATION_MAX_TURNS, oil: COLLATION_OIL,
+    doubts: cs.doubts.map((d) => ({ id: d.id, kind: d.kind, label: d.label, need: d.need, proof: 0, bonus: 0, done: false })),
+    hand: [], draw: shuffleCards(deck, seed), discard: [], exhaust: [], playedIds: [],
+    doubt: 0, shuffleSeed: seed, status: 'playing', result: null,
+    log: [{ text: `${cs.no}《${cs.title}》开卷：${cs.doubts.length} 处疑点，${COLLATION_MAX_TURNS} 回合，${COLLATION_OIL} 点灯油。`, at: Date.now() }],
+  };
+  collationDraw(cur, 5);
+  c.current = cur;
+  c.pendingReward = null;
+  return s;
+}
+
+/** 打出一张手牌。单点牌需要传 doubtIndex；范围 / 无目标牌忽略它。 */
+export function collationPlay(state, handIndex, doubtIndex = null) {
+  const s = clone(state);
+  const c = s.collation;
+  const cur = c?.current;
+  if (!cur || cur.status !== 'playing') fail('NO_COLLATION_ACTIVE', '眼下没有在做的校次。');
+  if (!isInt(handIndex) || handIndex < 0 || handIndex >= cur.hand.length) fail('BAD_COLLATION_HAND', '手里没有这张牌。');
+  const cardId = cur.hand[handIndex];
+  const card = COLLATION_CARD_BY_ID[cardId];
+  if (!card) fail('BAD_COLLATION_CARD', '这张校勘牌不见了。');
+  if (cur.oil < card.cost) fail('NO_COLLATION_OIL', `灯油不够：这张牌要 ${card.cost} 点灯油。`);
+  let target = null;
+  if (card.target === 'one') {
+    if (!isInt(doubtIndex) || doubtIndex < 0 || doubtIndex >= cur.doubts.length || cur.doubts[doubtIndex].done) fail('BAD_COLLATION_TARGET', '先选一处还没校定的疑点。');
+    target = cur.doubts[doubtIndex];
+  }
+  const fx = card.effects || {};
+  if (fx.spendDoubt && (cur.doubt || 0) <= 0) fail('NO_COLLATION_DOUBT', '眼下没有存疑可以守；先「阙疑」攒一点吧。');
+
+  cur.oil -= card.cost;
+  cur.hand.splice(handIndex, 1);
+  cur.playedIds = Array.isArray(cur.playedIds) ? cur.playedIds : [];
+  cur.playedIds.push(cardId);
+  if (fx.exhaust) cur.exhaust.push(cardId); else cur.discard.push(cardId);
+
+  const clearedBefore = cur.doubts.filter((d) => d.done).length;
+  const clearedNow = [];
+  const bits = [];
+  const applyProof = (d, base) => {
+    if (!d || d.done) return 0;
+    let amount = base;
+    if (fx.bonusKind && d.kind === fx.bonusKind) amount += fx.bonus || 0;
+    if (fx.bonusIfMarked && d.bonus > 0) amount += fx.bonusIfMarked;
+    if (fx.bonusIfPlayed && cur.playedIds.includes(fx.bonusIfPlayed)) amount += fx.bonus || 0;
+    if (d.bonus > 0) { amount += d.bonus; d.bonus = 0; }
+    d.proof = Math.min(d.need, (d.proof || 0) + amount);
+    if (d.proof >= d.need && !d.done) { d.done = true; clearedNow.push(d.label); }
+    return amount;
+  };
+
+  if (fx.proof && target) {
+    const amount = applyProof(target, fx.proof);
+    bits.push(`「${target.label}」清样 +${amount}（${target.done ? '校定' : `余 ${target.need - target.proof}`}）`);
+  }
+  if (fx.proofAll) {
+    let total = 0;
+    for (const d of cur.doubts) { if (!d.done) total += applyProof(d, fx.proofAll); }
+    bits.push(`未定疑点各清样 +${fx.proofAll}（共 ${total}）`);
+  }
+  if (fx.spendDoubt) {
+    const n = Math.min(4, cur.doubt || 0);
+    cur.doubt -= n;
+    let total = 0;
+    if (fx.proofAllPerDoubt) for (const d of cur.doubts) { if (!d.done) total += applyProof(d, n * fx.proofAllPerDoubt); }
+    bits.push(`消耗 ${n} 点存疑 · 未定疑点清样 +${total}`);
+  }
+  if (fx.mark && target) {
+    target.bonus = (target.bonus || 0) + fx.mark;
+    bits.push(`「${target.label}」批注 +${fx.mark}`);
+  }
+  if (fx.doubt) { cur.doubt = (cur.doubt || 0) + fx.doubt; bits.push(`存疑 +${fx.doubt}`); }
+  if (fx.oil) { cur.oil += fx.oil; bits.push(`灯油 +${fx.oil}`); }
+  if (fx.draw) { collationDraw(cur, fx.draw); bits.push(`抽 ${fx.draw} 张`); }
+  if (fx.drawIfClear && clearedNow.length) { collationDraw(cur, fx.drawIfClear); bits.push(`因校定抽 ${fx.drawIfClear} 张`); }
+  if (fx.bonusIfPlayed && cur.playedIds.includes(fx.bonusIfPlayed) && bits.length) bits.push('连校生威');
+  if (clearedNow.length) bits.push(`校定：${clearedNow.join('、')}`);
+
+  collationLog(cur, `${card.name}：${bits.join('；') || '落下一笔'}。`);
+
+  const allDone = cur.doubts.every((d) => d.done);
+  if (allDone) settleCollation(s, 'dingben');
+  // 清完疑点就结卷；否则保持 playing，等玩家结束回合或继续出牌。
+  return s;
+}
+
+/** 结束本回合：弃掉手牌；若已到最后一回合 → 存疑本；否则补 5 张、灯油回 3。 */
+export function collationEndTurn(state) {
+  const s = clone(state);
+  const cur = s.collation?.current;
+  if (!cur || cur.status !== 'playing') fail('NO_COLLATION_ACTIVE', '眼下没有在做的校次。');
+  if (cur.doubts.every((d) => d.done)) { settleCollation(s, 'dingben'); return s; }
+  cur.discard.push(...cur.hand);
+  cur.hand = [];
+  if (cur.turn >= cur.maxTurns) {
+    settleCollation(s, cur.doubts.every((d) => d.done) ? 'dingben' : 'cunyi');
+    return s;
+  }
+  cur.turn += 1;
+  cur.oil = COLLATION_OIL;
+  cur.playedIds = [];
+  collationDraw(cur, 5);
+  collationLog(cur, `第 ${cur.turn} 回合：灯油回 ${COLLATION_OIL} 点，抽 5 张牌。`);
+  return s;
+}
+
+/** 结卷：定本 +1 烛思；存疑本不扣分；两路都进校书录并发 3 张奖励牌。 */
+function settleCollation(s, result) {
+  const cur = s.collation.current;
+  if (!cur || cur.status !== 'playing') return;
+  cur.status = 'settled';
+  cur.result = result;
+  const cs = COLLATION_CASE_BY_ID[cur.caseId];
+  const cleared = cur.doubts.filter((d) => d.done).length;
+  cur.cleared = cleared;
+  cur.total = cur.doubts.length;
+  s.collation.completed[cur.caseId] = {
+    result, cleared, total: cur.doubts.length, turnsUsed: cur.turn, rewardCard: null,
+  };
+  s.collation.pendingReward = { caseId: cur.caseId, result, choices: cs.rewards.slice(0, 3) };
+  if (result === 'dingben') applyDelta(s, { insight: 1 });
+  collationLog(cur, result === 'dingben'
+    ? `校成定本：${cleared}/${cur.doubts.length} 处疑点落定，+1 烛思。`
+    : `存疑本：校定 ${cleared}/${cur.doubts.length} 处，余下留待下一季；不打叉，也不硬改。`);
+}
+
+/** 三选一收下一张校勘牌；传 null 或空则这一卷不取牌。 */
+export function collationChooseReward(state, cardId = null) {
+  const s = clone(state);
+  const c = s.collation;
+  const pr = c?.pendingReward;
+  if (!pr) fail('NO_COLLATION_REWARD', '眼下没有待选的校勘牌。');
+  if (cardId) {
+    if (!pr.choices.includes(cardId)) fail('BAD_COLLATION_REWARD', '这张牌不在这一卷的校勘牌里。');
+    const card = COLLATION_CARD_BY_ID[cardId];
+    if (!card || card.companion) fail('BAD_COLLATION_REWARD', '这张牌不能收进牌组。');
+    c.deck.push(cardId);
+  }
+  const h = c.completed[pr.caseId];
+  if (h) h.rewardCard = cardId || null;
+  c.pendingReward = null;
+  c.current = null;
+  return s;
+}
+
 export function startLesson(state, apprenticeId, methodId) {
   const s = clone(state);
   const app = s.apprentices[apprenticeId];
@@ -1061,6 +1263,8 @@ export function hydrateRun(raw) {
       } else s.pageScroll = null;
       if (!s.pageScroll) s.pageScroll = s.phase <= SEASON_PHASES ? newPageScroll(pageSeed, s.phase) : null;
     }
+    // v1.4 校书有灵：旧档缺省为空校书录；进行中局清洗后非法即丢弃。
+    s.collation = sanitizeCollation(raw.collation);
     return s;
   } catch {
     return null;

@@ -22,6 +22,7 @@ import { ENDING_CRITERIA } from '../sim/ending.js';
 import { PHENOLOGIES, phenoForPhase, phenoLabel, treeWhisper } from '../content/phenology.js';
 import { robotAge, unlockedRobotLogs, questionJar } from '../content/robotYears.js';
 import { pageScrollEndingHTML, pageScrollGalleryHTML } from './pageScroll.js';
+import { collationEndingHTML, collationGalleryHTML } from './collation.js';
 import { shoreEntryHTML } from './shore.js';
 import {
   chronicalOf, findChronicle, getPrevChronicle, returnNoteChoices, RETURN_NOTE_BY_ID,
@@ -718,6 +719,7 @@ export function endingsGalleryHTML(meta) {
       </div>
     </section>` : ''}
     ${pageScrollGalleryHTML(meta)}
+    ${collationGalleryHTML(meta)}
     <div class="sheet-foot"><button class="btn btn-primary" type="button" data-action="close-modal">合上馆运簿</button></div>
   </div>`;
 }
@@ -769,6 +771,7 @@ export function endingHTML(def, state, meta) {
         </div>
       </section>
       ${pageScrollEndingHTML(state)}
+      ${collationEndingHTML(state)}
       <section class="ending-fates">
         <h2><span>他们后来</span><small>WHAT BECAME OF THEM</small></h2>
         <div class="fate-grid">${fates.map(({ info, a, text, label }) => `<article class="fate-card" style="--ac:${info.color}">
@@ -858,6 +861,7 @@ export function menuHTML(state, { paused = false, soundEnabled = false, meta = {
     <div class="menu-grid">
       <button class="menu-item" type="button" data-action="open-codex"><span>${icon('book', 20)}</span><div><b>万卷图志</b><small>八章正典、人物志、卷灵、年表、滩上、补页与词条</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="open-codex-pages"><span>${icon('scroll', 20)}</span><div><b>补页 · 万卷图志</b><small>一季十二潮 · 两点墨 · 二十五格一卷图</small></div>${icon('right', 15)}</button>
+      <button class="menu-item" type="button" data-action="open-codex-collation"><span>${icon('quill', 20)}</span><div><b>校书 · 万卷图志</b><small>校勘牌组构筑 · 一季六卷 · 四回合</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="open-endings"><span>${icon('moonStars', 20)}</span><div><b>馆运簿</b><small>${(meta.endings || []).length} / 8 种馆运已抵达</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="enter-night-watch"><span>${icon('moon', 20)}</span><div><b>守夜</b><small>不推进潮钟、不产出；只是看一会儿海、树与灯</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="open-howto"><span>${icon('eye', 20)}</span><div><b>入馆须知</b><small>怎么走、怎么看、怎么把这一季过完</small></div>${icon('right', 15)}</button>
@@ -916,6 +920,7 @@ export function howtoHTML() {
         <p>你是听卷人阿澄。一季有 <b>12 潮</b>，每潮 90 秒。每天四潮：晨、午、暮、夜；走完三轮，就可以上望潮台主持<b>望潮夜</b>，让这一季的「馆运」落定。落定后还能留在长潮里继续玩。</p>
         <p>没有唯一的正确路线。账要算平，书要入藏，学徒要带，边界要守，岛上的人也要有灯可坐。</p>
         <p><b>补页成图</b>：图志第七栏「补页」里有一张 5×5 卷面——每潮两点墨，把潮水送来的页片补进《万卷图志》。边对边是接页，心对心是互文，留白也算数；不做不影响结局，做了会多一页自己的图。</p>
+        <p><b>校书有灵</b>：图志「校书」里是一副校勘牌组——选一条校书路，带一位同席，四回合一卷清理疑点。清完得定本（+1 烛思），没清完是存疑本（不扣分）；每卷三选一领走一张校勘牌，一季六卷。</p>
       </section>
       <section>
         <h3><span>02</span> 七扇潮窗</h3>

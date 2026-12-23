@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-23T04:50:42.066Z",
+  "ranAt": "2026-12-23T05:11:35.491Z",
   "viewport": {
     "desktop": [
       1440,
@@ -42,12 +42,12 @@
     {
       "name": "向右拖星球 → 星球向右自转（地表跟手）",
       "ok": true,
-      "detail": "spin -2.2962 → -0.0905"
+      "detail": "spin -2.296 → -0.0789"
     },
     {
       "name": "云层基本跟随星球（相对漂移很小）",
       "ok": true,
-      "detail": "cloudDrift 0.00133 → 0.0017; spinΔ 2.21"
+      "detail": "cloudDrift 0.00134 → 0.0017; spinΔ 2.22"
     },
     {
       "name": "拖星球不转整幅画面（viewYaw 仍 ≈0）",
@@ -57,7 +57,7 @@
     {
       "name": "松手后带惯性同向继续转",
       "ok": true,
-      "detail": "spin -0.0905 → 0.8747"
+      "detail": "spin -0.0789 → 0.8867"
     },
     {
       "name": "空白处轻拖仍可环视浮岛（viewYaw 变化）",
@@ -65,7 +65,7 @@
       "detail": "viewYaw 0 → -0.0405"
     },
     {
-      "name": "标题可开《万卷图志》，7 个页签 / 8 章",
+      "name": "标题可开《万卷图志》，8 个页签 / 8 章",
       "ok": true,
       "detail": ""
     },
@@ -170,7 +170,7 @@
       "detail": ""
     },
     {
-      "name": "图志「补页」：7 页签 / 25 格卷面 / 3 手牌 / 2 墨 / 卷心页",
+      "name": "图志「补页」：8 页签 / 25 格卷面 / 3 手牌 / 2 墨 / 卷心页",
       "ok": true,
       "detail": ""
     },
@@ -186,6 +186,41 @@
     },
     {
       "name": "补页 · 留白：余墨 1 点 → 留白 1 + 余韵 2，本潮不能再落页",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "图志「校书」：8 页签 / 三条校书路 / 各 8 张起手牌",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "校书 · 选自然志路：牌组 8 张 / 6 卷中第 1 卷可开 / 4 位同席",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "校书 · 同席可选阿栎",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "校书 · 开卷：第 1 / 4 回合 / 3 灯油 / 5 手牌 / 3 疑点 / 阿栎同席",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "校书 · 出牌：手牌 −1、灯油结算、日志与疑点更新",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "校书 · 定本结卷：清完 3 / 3 疑点 / 3 张奖励牌三选一 / 烛思 +1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "校书 · 三选一领牌 → 牌组 9 张 / 卷一定本入校书录 / 回到卷宗",
       "ok": true,
       "detail": ""
     },
@@ -325,14 +360,14 @@
       "detail": ""
     },
     {
-      "name": "小柜有补页入口",
+      "name": "小柜有补页与校书入口",
       "ok": true,
       "detail": ""
     },
     {
       "name": "声景可由 HUD 手势开启",
       "ok": true,
-      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":3}"
+      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":0}"
     },
     {
       "name": "声景可再关闭",
@@ -380,6 +415,11 @@
       "detail": ""
     },
     {
+      "name": "望潮夜校书录：结局页校书录卡 + meta.collations（自然志 · 卷一《潮生》定本）",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "结局页新增年轮、给下一季的信、归返笺",
       "ok": true,
       "detail": ""
@@ -416,6 +456,11 @@
     },
     {
       "name": "馆运簿《往季卷面》：1 卷 + 卷面缩略 + 互文录",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "馆运簿《往季校书录》：1 季 · 自然志路 · 1 卷定本",
       "ok": true,
       "detail": ""
     },
@@ -477,12 +522,12 @@
     {
       "name": "看一会儿「白扣」：记下 1 页手记，+1 烛思（只此一次；潮钟照走，读数允许微小漂移）",
       "ok": true,
-      "detail": "insight 20.5300331722221 → 21.587671055555447"
+      "detail": "insight 21.529271046666416 → 22.587146757777553"
     },
     {
       "name": "再看一会儿：第二页手记，不重复给烛思",
       "ok": true,
-      "detail": "insight 21.587671055555447 → 21.645566049999903"
+      "detail": "insight 22.587146757777553 → 22.633311057777505"
     },
     {
       "name": "夜潮的「小页」可观察，并出现轻轻照护的按钮",
@@ -516,6 +561,11 @@
     },
     {
       "name": "读档恢复第三股潮眼与入藏卷",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "读档恢复校书进度：自然志路 / 卷一《潮生》定本 / 牌组 9 张",
       "ok": true,
       "detail": ""
     },
@@ -555,7 +605,7 @@
       "detail": ""
     },
     {
-      "name": "移动端图志可开，横向页签可见（7 个）",
+      "name": "移动端图志可开，横向页签可见（8 个）",
       "ok": true,
       "detail": ""
     },
@@ -571,6 +621,11 @@
     },
     {
       "name": "新一季补页重新铺开：3 手牌 / 2 墨 / 0 落页 / 未结卷",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新一季校书重新开始：未选路 / 空牌组 / 无进行中卷；往季校书录保留 1 季",
       "ok": true,
       "detail": ""
     },
@@ -636,6 +691,9 @@
     "12-codex.png",
     "51-page-scroll.png",
     "52-page-scroll-placed.png",
+    "53-collation-paths.png",
+    "54-collation-battle.png",
+    "55-collation-result.png",
     "05-academy.png",
     "06-atelier.png",
     "07-ledger.png",
