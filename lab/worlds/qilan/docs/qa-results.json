@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-22T06:01:28.978Z",
+  "ranAt": "2026-12-23T04:50:42.066Z",
   "viewport": {
     "desktop": [
       1440,
@@ -42,12 +42,12 @@
     {
       "name": "向右拖星球 → 星球向右自转（地表跟手）",
       "ok": true,
-      "detail": "spin -2.296 → -0.0672"
+      "detail": "spin -2.2962 → -0.0905"
     },
     {
       "name": "云层基本跟随星球（相对漂移很小）",
       "ok": true,
-      "detail": "cloudDrift 0.00134 → 0.00169; spinΔ 2.23"
+      "detail": "cloudDrift 0.00133 → 0.0017; spinΔ 2.21"
     },
     {
       "name": "拖星球不转整幅画面（viewYaw 仍 ≈0）",
@@ -57,15 +57,15 @@
     {
       "name": "松手后带惯性同向继续转",
       "ok": true,
-      "detail": "spin -0.0672 → 0.9108"
+      "detail": "spin -0.0905 → 0.8747"
     },
     {
       "name": "空白处轻拖仍可环视浮岛（viewYaw 变化）",
       "ok": true,
-      "detail": "viewYaw 0 → -0.0406"
+      "detail": "viewYaw 0 → -0.0405"
     },
     {
-      "name": "标题可开《万卷图志》，6 个页签 / 8 章",
+      "name": "标题可开《万卷图志》，7 个页签 / 8 章",
       "ok": true,
       "detail": ""
     },
@@ -162,10 +162,30 @@
     {
       "name": "WASD 可在岛上走动",
       "ok": true,
-      "detail": "{\"x\":0,\"z\":4.32} → {\"x\":2.79,\"z\":4.32}"
+      "detail": "{\"x\":0,\"z\":4.29} → {\"x\":2.69,\"z\":4.29}"
     },
     {
       "name": "游戏内图志不遮死 HUD 操作（有独立关闭）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "图志「补页」：7 页签 / 25 格卷面 / 3 手牌 / 2 墨 / 卷心页",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "补页 · 选牌高亮并旋转 90°",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "补页 · 落页：墨 2→1，互文入录并计分",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "补页 · 留白：余墨 1 点 → 留白 1 + 余韵 2，本潮不能再落页",
       "ok": true,
       "detail": ""
     },
@@ -275,7 +295,17 @@
       "detail": ""
     },
     {
+      "name": "补页随潮换页：第 2 潮 / 墨回 2 / 手牌补到 3 / 留白保留",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "案头显示案头便笺、回声、一页潮报与馆务手记",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "案头补页入口 → 直接打开图志「补页」：第 2 潮 / 墨 2 / 手牌 3",
       "ok": true,
       "detail": ""
     },
@@ -295,9 +325,14 @@
       "detail": ""
     },
     {
+      "name": "小柜有补页入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "声景可由 HUD 手势开启",
       "ok": true,
-      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":1}"
+      "detail": "state={\"enabled\":true,\"disposed\":false,\"mood\":\"roam\",\"night\":false,\"nightActive\":false,\"hidden\":false,\"volume\":1,\"contextState\":\"running\",\"scheduler\":true,\"arc\":1,\"voices\":3}"
     },
     {
       "name": "声景可再关闭",
@@ -340,6 +375,11 @@
       "detail": ""
     },
     {
+      "name": "望潮夜卷面已结卷并归档：meta.pageScrolls + 结局页卷面卡",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "结局页新增年轮、给下一季的信、归返笺",
       "ok": true,
       "detail": ""
@@ -371,6 +411,11 @@
     },
     {
       "name": "馆运簿出现年轮与回声：1 圈年轮 + 信 + 归返笺",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "馆运簿《往季卷面》：1 卷 + 卷面缩略 + 互文录",
       "ok": true,
       "detail": ""
     },
@@ -432,12 +477,12 @@
     {
       "name": "看一会儿「白扣」：记下 1 页手记，+1 烛思（只此一次；潮钟照走，读数允许微小漂移）",
       "ok": true,
-      "detail": "insight 20.559284284440334 → 21.617089289996652"
+      "detail": "insight 20.5300331722221 → 21.587671055555447"
     },
     {
       "name": "再看一会儿：第二页手记，不重复给烛思",
       "ok": true,
-      "detail": "insight 21.617089289996652 → 21.674997139997032"
+      "detail": "insight 21.587671055555447 → 21.645566049999903"
     },
     {
       "name": "夜潮的「小页」可观察，并出现轻轻照护的按钮",
@@ -510,7 +555,7 @@
       "detail": ""
     },
     {
-      "name": "移动端图志可开，横向页签可见（6 个）",
+      "name": "移动端图志可开，横向页签可见（7 个）",
       "ok": true,
       "detail": ""
     },
@@ -521,6 +566,11 @@
     },
     {
       "name": "新一季开头：上一季的信被带到了案头",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新一季补页重新铺开：3 手牌 / 2 墨 / 0 落页 / 未结卷",
       "ok": true,
       "detail": ""
     },
@@ -584,6 +634,8 @@
     "04-heart-panel.png",
     "23-heart-filled.png",
     "12-codex.png",
+    "51-page-scroll.png",
+    "52-page-scroll-placed.png",
     "05-academy.png",
     "06-atelier.png",
     "07-ledger.png",

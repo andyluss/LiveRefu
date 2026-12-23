@@ -3,6 +3,29 @@
 > 实验区项目自记；时间取东八区。世界与设计细节见 `README.md` 与 `docs/`。
 
 
+## [1.3.0] - 2026-12-23 12:52 · 主线 B《补页成图》正式接入：图志第七页签
+
+### 新增
+
+- **《补页成图》主线玩法 B**：`src/content/pageScroll.js`（10 套互文 / 40 张页袋 / 5×5 卷面 / 卷评 / 清洗 / 归档）、`src/ui/pageScroll.js`（图志补页、望潮夜卷面卡、馆运簿《往季卷面》）、`src/ui/codex.js` 第 7 页签「补页」与选牌 / 旋转 / 落页 / 留白交互、`src/sim/engine.js` 的 `pagePlace` / `pageLeaveBlank` / 换潮与结卷、`src/main.js` 状态写回 / `meta.pageScrolls` 归档 / toast。
+- **规则**：一季 12 潮、每潮 2 墨、手中 3 张、5×5 卷面（中心卷心页）；边对边「接页」+1、全部邻边接上且 ≥2 邻居「合页」+2、页心成套「互文」+2/对（10 套）、余墨「留白」+2/墨；卷评四档；不新增货币、不写数值、不改 8 馆运阈值。
+- **入口**：图志「补页」、案头「补页 · 万卷图志」卡、小柜「补页」；望潮夜结尾新增「这一季的补页卷面」卡；`meta.pageScrolls` 收进馆运簿《往季卷面》。新一季重新铺卷。
+- `tests/pageScroll.test.mjs` 5 项（总 38）；QA 新增 10 项（总 121）；新增截图 `51-page-scroll.png`、`52-page-scroll-placed.png`（50 主流程 + 2 fallback = 52 张）。
+
+### 变更
+
+- 图志 6 → 7 页签（新增「补页」）；案头 / 小柜 / howto 加入口；`meta` 新增 `pageScrolls`（最近 24 卷）。
+- `package.json` 1.2.3 → **1.3.0**；`SAVE_VERSION` 不变；`hydrateRun` 清洗 `pageScroll`——旧档缺页时十二潮内以当前潮起一卷，长潮旧档为 null，下一季再开。
+- `docs/proposals/buye-design.md` 增加 v1.3 接入回执；`mainline-gameplay-directions.md` 记录 B 落地；README / design-notes §13 / balance-notes §12 / world-bible / qa-report 同步。
+- 与原型差异：游戏内没有“结束本潮”，「留白 · 本潮不落页」只锁本潮落页、潮钟照走；余墨不按也会在换潮时自动留白。其余规则一致。
+
+### Verification
+
+- `npm test` → **38 / 38**（新增 pageScroll 5 项）；`npm run playtest` → **8 / 8**。
+- `npm run qa` → **121 / 121**、50 张截图、0 console error；`npm run qa:fallback` → 6 / 6、2 张；共 **52 张截图**。
+- 新增 QA：7 页签 / 25 格 / 3 手牌 / 2 墨 / 卷心页、选牌旋转 90°、落页互文计分、留白、换潮补牌、案头入口、结卷归档、馆运簿卷面、新季重置。
+- `npm run check` → 通过；`node tools/check_changelog.ts` → 8/8。
+
 ## [1.2.3] - 2026-12-22 21:38 · 主线 B《补页成图》设计稿与可点击验证原型
 
 ### 新增

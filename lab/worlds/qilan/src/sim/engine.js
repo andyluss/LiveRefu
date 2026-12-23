@@ -21,6 +21,11 @@ import {
 import { resolveEnding } from './ending.js';
 import { SHORE_BY_ID, maxObserveStage } from '../content/shore.js';
 import { ROBOT_LOG_BY_ID, nextRobotLog } from '../content/robotYears.js';
+import {
+  PAGE_SCROLL_SIZE, PAGE_SCROLL_CELLS, PAGE_SCROLL_TIDES, PAGE_SCROLL_INKS, PAGE_SCROLL_HAND,
+  PAGE_SCROLL_CENTER_INDEX, pageRecipeFor, rotatePageEdges, refillPageHand,
+  newPageScroll, pageSeedFromRun, pageScore, finalizePageScroll, sanitizePageScroll,
+} from '../content/pageScroll.js';
 
 export const SAVE_VERSION = 1;
 
@@ -98,6 +103,8 @@ export function createRun(now = 0) {
     robotLogs: [],
     afterglow: 0,
     mending: { scraps: 1, books: 1, mendedScraps: 0, mendedBooks: 0 },
+    // v1.3：主线玩法 B《补页成图》的卷面（一季一卷）
+    pageScroll: newPageScroll(pageSeedFromRun(now), 1),
 
     seenEvents: [],
     activeEvent: null,
@@ -450,6 +457,8 @@ function finishPhase(s, { offline = false } = {}) {
     s.mending.books += 1;
     pushNote(s, { kind: 'system', tone: 'info', title: '一册旧书受潮了', text: '不知谁把一册旧书落在了窗边。书页鼓起来，像在轻轻喘气；去织卷坊修一修，还能读。' });
   }
+  // v1.3：补页换潮（余墨留白 / 补手牌 / 第 13 潮结卷）
+  advancePageScrollForPhase(s, newPhase);
   checkEvents(s);
 }
 
@@ -610,6 +619,146 @@ export function mendBook(state) {
   return s;
 }
 
+// ── v1.3 · 补页成图（主线 B） ───────────────────────────────────────────────
+
+const PAGE_DIRS = [
+  { dr: -1, dc: 0, e: 0, n: 2 }, { dr: 0, dc: 1, e: 1, n: 3 },
+  { dr: 1, dc: 0, e: 2, n: 0 }, { dr: 0, dc: -1, e: 3, n: 1 },
+];
+function pageNeighborIndices(cellIndex) {
+  const r = Math.floor(cellIndex / PAGE_SCROLL_SIZE), c = cellIndex % PAGE_SCROLL_SIZE;
+  const out = [];
+  for (const d of PAGE_DIRS) {
+    const nr = r + d.dr, nc = c + d.dc;
+    if (nr < 0 || nr >= PAGE_SCROLL_SIZE || nc < 0 || nc >= PAGE_SCROLL_SIZE) continue;
+    out.push({ index: nr * PAGE_SCROLL_SIZE + nc, ...d });
+  }
+  return out;
+}
+function pageAdjacent(scroll, cellIndex) {
+  return pageNeighborIndices(cellIndex).some(({ index }) => !!scroll.board[index]);
+}
+
+/** 落一张页片：手牌 handIndex，空格 cellIndex，旋转 rotation×90°（顺时针）。 */
+export function pagePlace(state, handIndex, cellIndex, rotation = 0) {
+  const s = clone(state);
+  const ps = s.pageScroll;
+  if (!ps) fail('NO_PAGE_SCROLL', '这一季还没有铺开补页卷面。');
+  if (ps.finished) fail('PAGE_SCROLL_DONE', '这一卷已经结卷了；去图志「补页」看看吧。');
+  if (!isInt(handIndex) || handIndex < 0 || handIndex >= ps.hand.length) fail('BAD_PAGE_HAND', '手里没有这张页片。');
+  if (!isInt(cellIndex) || cellIndex < 0 || cellIndex >= PAGE_SCROLL_CELLS) fail('BAD_PAGE_CELL', '卷面上没有这一格。');
+  if (ps.board[cellIndex]) fail('PAGE_CELL_FILLED', '这一格已经有页片了。');
+  if (ps.ink <= 0) fail('PAGE_NO_INK', '本潮的两点墨已经用完了；等下一潮，或让余墨留白。');
+  if (!pageAdjacent(ps, cellIndex)) fail('PAGE_NOT_ADJACENT', '要挨着已有的页片放；点亮的空格才行。');
+
+  const tile = ps.hand[handIndex];
+  const rot = ((Math.floor(Number(rotation) || 0) % 4) + 4) % 4;
+  const edges = rotatePageEdges(tile.edges, rot);
+  let matched = 0, occupied = 0, joints = false;
+  const recipes = [];
+  for (const d of pageNeighborIndices(cellIndex)) {
+    const nb = ps.board[d.index];
+    if (!nb) continue;
+    occupied += 1;
+    if (edges[d.e] === nb.edges[d.n]) matched += 1;
+    const rec = pageRecipeFor(tile.theme, nb.theme);
+    if (rec) recipes.push(rec);
+  }
+  joints = occupied >= 2 && matched === occupied;
+
+  ps.board[cellIndex] = { id: tile.id, theme: tile.theme, edges };
+  ps.hand.splice(handIndex, 1);
+  ps.ink -= 1;
+  ps.placed += 1;
+  ps.edgeHits += matched;
+  if (joints) ps.joint += 1;
+  const fresh = [];
+  for (const rec of recipes) {
+    ps.recipeHits += 1;
+    if (!ps.recipeNames.includes(rec.name)) { ps.recipeNames.push(rec.name); fresh.push(rec.name); }
+  }
+  const bits = [];
+  bits.push(matched > 0 ? `接上 ${matched}/${occupied} 条边` : `落下一张「${tile.theme}」页，边上留着缝`);
+  if (joints) bits.push('合页 +2');
+  if (recipes.length) bits.push(`互文「${recipes.map((r) => r.name).join('、')}」+${recipes.length * 2}`);
+  if (fresh.length) bits.push(`新入录：${fresh.join('、')}`);
+  if (ps.ink === 0) bits.push('本潮两点墨已用尽');
+  ps.log = Array.isArray(ps.log) ? ps.log : [];
+  ps.log.unshift({ kind: recipes.length ? 'recipe' : 'place', text: `第 ${ps.tide} 潮 · ${bits.join('；')}。` });
+  ps.log = ps.log.slice(0, 18);
+  ps.score = pageScore(ps);
+
+  if (ps.placed >= PAGE_SCROLL_CELLS - 1) {
+    const grade = finalizePageScroll(ps);
+    pushNote(s, {
+      kind: 'system', tone: 'gold', title: `补页收卷 · ${grade.name}`,
+      text: `《万卷图志》的补页收卷了：卷评「${grade.name}」，卷面分 ${ps.score}。${ps.recipeNames.length ? `互文录：${ps.recipeNames.join('、')}。` : ''}`,
+    });
+  }
+  return s;
+}
+
+/** 本潮余墨不落页：余墨 → 留白 + 余韵（2 分 / 点）。 */
+export function pageLeaveBlank(state) {
+  const s = clone(state);
+  const ps = s.pageScroll;
+  if (!ps) fail('NO_PAGE_SCROLL', '这一季还没有铺开补页卷面。');
+  if (ps.finished) fail('PAGE_SCROLL_DONE', '这一卷已经结卷了。');
+  if (ps.ink <= 0) fail('PAGE_NO_INK', '本潮的两点墨已经用完了。');
+  const n = ps.ink;
+  ps.blanks += n;
+  ps.blankPoints += n * 2;
+  ps.ink = 0;
+  ps.score = pageScore(ps);
+  ps.log = Array.isArray(ps.log) ? ps.log : [];
+  ps.log.unshift({ kind: 'blank', text: `第 ${ps.tide} 潮 · 留白 ×${n}：空着的也是图的一部分，余韵 +${n * 2}。` });
+  ps.log = ps.log.slice(0, 18);
+  return s;
+}
+
+/** 潮水换潮：余墨转留白；第 13 潮起结卷；否则补手牌、墨回 2。 */
+function advancePageScrollForPhase(s, newPhase) {
+  const ps = s.pageScroll;
+  if (!ps || ps.finished || newPhase <= ps.tide) return;
+  if (ps.ink > 0) {
+    ps.blanks += ps.ink;
+    ps.blankPoints += ps.ink * 2;
+    ps.log = Array.isArray(ps.log) ? ps.log : [];
+    ps.log.unshift({ kind: 'blank', text: `第 ${ps.tide} 潮 · 余墨 ${ps.ink} 点化作留白，余韵 +${ps.ink * 2}。` });
+    ps.ink = 0;
+  }
+  ps.score = pageScore(ps);
+  if (newPhase > PAGE_SCROLL_TIDES) {
+    const grade = finalizePageScroll(ps);
+    pushNote(s, {
+      kind: 'system', tone: 'gold', title: `补页收卷 · ${grade.name}`,
+      text: `十二潮走完，《万卷图志》的补页收卷了：卷评「${grade.name}」，卷面分 ${ps.score}。${ps.recipeNames.length ? `互文录：${ps.recipeNames.join('、')}。` : '下一季再铺一卷吧。'}`,
+    });
+    return;
+  }
+  ps.tide = newPhase;
+  ps.ink = PAGE_SCROLL_INKS;
+  refillPageHand(ps);
+  ps.log = Array.isArray(ps.log) ? ps.log : [];
+  ps.log.unshift({ kind: 'tide', text: `第 ${newPhase} 潮。手中页片补到 ${ps.hand.length} 张，墨补到 ${PAGE_SCROLL_INKS} 点。` });
+  ps.log = ps.log.slice(0, 18);
+  ps.score = pageScore(ps);
+}
+
+/** 望潮夜前若卷面还没走完十二潮（旧档 / 调试跳潮），按当前状态结卷。 */
+function ensurePageScrollFinal(s) {
+  const ps = s.pageScroll;
+  if (!ps || ps.finished) return;
+  if (ps.ink > 0) {
+    ps.blanks += ps.ink; ps.blankPoints += ps.ink * 2; ps.ink = 0;
+  }
+  const grade = finalizePageScroll(ps);
+  pushNote(s, {
+    kind: 'system', tone: 'gold', title: `补页收卷 · ${grade.name}`,
+    text: `《万卷图志》的补页收卷了：卷评「${grade.name}」，卷面分 ${ps.score}。`,
+  });
+}
+
 export function startLesson(state, apprenticeId, methodId) {
   const s = clone(state);
   const app = s.apprentices[apprenticeId];
@@ -745,6 +894,7 @@ export function holdFinale(state) {
   if (s.ended) fail('ALREADY_ENDED', '望潮夜已经举行过了。');
   if (!readyForFinale(s)) fail('FINALE_NOT_READY', '十二潮还没走完。等最后一潮的灯落下，再上望潮台。');
   if (s.activeEvent || s.pendingEvents.length) fail('EVENT_ACTIVE', '先把案头等你回应的笺处理完，再主持望潮夜。');
+  ensurePageScrollFinal(s);
   const id = resolveEnding(s);
   if (!ENDING_IDS.includes(id)) fail('BAD_ENDING', `未知馆运：${id}`);
   s.endingId = id;
@@ -903,6 +1053,14 @@ export function hydrateRun(raw) {
     };
     // 旧档没有 mending 字段：给一点初始手尾，等同新季（仅当两个 key 都缺）
     if (!isObj(raw.mending)) s.mending = { scraps: 1, books: 1, mendedScraps: 0, mendedBooks: 0 };
+    // v1.3 补页：已有则清洗；旧档缺省时，若仍在十二潮内，按当前潮启一卷；长潮旧档保持 null。
+    {
+      const pageSeed = pageSeedFromRun(s.startedAt);
+      if (raw.pageScroll !== undefined && raw.pageScroll !== null) {
+        s.pageScroll = sanitizePageScroll(raw.pageScroll, pageSeed, s.phase);
+      } else s.pageScroll = null;
+      if (!s.pageScroll) s.pageScroll = s.phase <= SEASON_PHASES ? newPageScroll(pageSeed, s.phase) : null;
+    }
     return s;
   } catch {
     return null;

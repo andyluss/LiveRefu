@@ -9,6 +9,7 @@ import { VOLUMES } from '../content/volumes.js';
 import { TRACKS, TRACK_BY_ID, EDITION_BY_ID, EDITIONS } from '../content/world.js';
 import { icon } from './icons.js';
 import { codexShoreHTML } from './shore.js';
+import { pageScrollHTML } from './pageScroll.js';
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,6 +22,7 @@ const TABS = [
   { id: 'volumes', label: '卷灵', hint: '藏卷' },
   { id: 'timeline', label: '年表', hint: '馆史与口述' },
   { id: 'shore', label: '滩上', hint: '潮间手记' },
+  { id: 'pages', label: '补页', hint: '万卷图志' },
   { id: 'glossary', label: '词条', hint: '岛上的词' },
 ];
 const PERSON_BY_ID = Object.fromEntries(DOSSIERS.map((d) => [d.id, d]));
@@ -188,7 +190,7 @@ function glossaryHTML() {
 /**
  * 创建图志视图。返回 div 节点（含关闭按钮，onClose 由外面处理）。
  */
-export function createCodexView({ getState = () => null, getMeta = null, meta: initialMeta = null, onClose = () => {}, initialTab = 'chapters', initialChapter = 'planet', initialPerson = 'tang' } = {}) {
+export function createCodexView({ getState = () => null, getMeta = null, meta: initialMeta = null, onClose = () => {}, onPageAction = null, onPageToast = null, initialTab = 'chapters', initialChapter = 'planet', initialPerson = 'tang' } = {}) {
   const view = {
     tab: TABS.some((t) => t.id === initialTab) ? initialTab : 'chapters',
     chapter: CHAPTER_BY_ID[initialChapter] ? initialChapter : CODEX_CHAPTERS[0].id,
@@ -197,6 +199,12 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
   };
   let state = getState();
   let meta = initialMeta || {};
+  let pageSel = null, pageRot = 0;
+  const toastPage = (text, tone = 'info') => { if (text && onPageToast) onPageToast(text, tone); };
+  function pageFocus(selector) {
+    const f = selector ? mainEl.querySelector(selector) : null;
+    if (f) { try { f.focus({ preventScroll: true }); } catch { /* ignore */ } }
+  }
 
   const el = document.createElement('div');
   el.className = 'codex-view';
@@ -255,6 +263,9 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
       mainEl.innerHTML = timelineHTML();
     } else if (view.tab === 'shore') {
       mainEl.innerHTML = codexShoreHTML(meta, state);
+    } else if (view.tab === 'pages') {
+      if (pageSel !== null && !state?.pageScroll?.hand?.[pageSel]) pageSel = null;
+      mainEl.innerHTML = pageScrollHTML(state, meta, { sel: pageSel, rot: pageRot });
     } else {
       mainEl.innerHTML = glossaryHTML();
       bindGlossary();
@@ -283,8 +294,64 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
     input.addEventListener('input', apply);
     apply();
   }
+  function selectPageHand(i) {
+    const ps = state?.pageScroll;
+    if (!ps || ps.finished || !ps.hand?.[i]) return;
+    pageSel = pageSel === i ? null : i;
+    pageRot = 0;
+    renderMain({ resetScroll: false });
+    pageFocus(pageSel !== null ? '.ps-hand-tile.is-selected' : `[data-page-hand="${i}"]`);
+  }
+  function rotatePageSelection() {
+    const ps = state?.pageScroll;
+    if (!ps || ps.finished || pageSel === null) return;
+    pageRot = (pageRot + 1) % 4;
+    renderMain({ resetScroll: false });
+    pageFocus('[data-page-action="rotate"]');
+  }
+  function pageOutcomeMessage(before, after, kind) {
+    const bs = before?.pageScroll || {}, ps = after?.pageScroll || {};
+    if (ps.finished) return `结卷：「${ps.grade?.name || '一页初生'}」· 卷面分 ${ps.score}。`;
+    if (kind === 'blank') {
+      const n = Math.max(0, (ps.blanks || 0) - (bs.blanks || 0));
+      return `留白 ×${n}：余韵 +${n * 2}。空着也是图的一部分。`;
+    }
+    const matched = (ps.edgeHits || 0) - (bs.edgeHits || 0);
+    const joint = (ps.joint || 0) - (bs.joint || 0);
+    const rHits = (ps.recipeHits || 0) - (bs.recipeHits || 0);
+    const fresh = (ps.recipeNames || []).filter((n) => !(bs.recipeNames || []).includes(n));
+    return `落页：接上 ${matched} 条边${joint ? ` · 合页 +${joint * 2}` : ''}${rHits ? ` · 互文 +${rHits * 2}` : ''}${fresh.length ? `（新入录：${fresh.join('、')}）` : ''}。`;
+  }
+  function doPagePlace(cellIndex) {
+    if (!state?.pageScroll || state.pageScroll.finished) return;
+    if (pageSel === null) { toastPage('先点一张手牌，再选位置。', 'info'); return; }
+    const before = state;
+    if (!onPageAction) return;
+    const res = onPageAction('place', { hand: pageSel, cell: cellIndex, rotation: pageRot });
+    if (!res?.ok) { toastPage(res?.error || '这一笔没落成。', 'warn'); return; }
+    state = getState(); if (getMeta) meta = getMeta();
+    const after = state;
+    pageSel = null; pageRot = 0;
+    renderMain({ resetScroll: false });
+    toastPage(pageOutcomeMessage(before, after, 'place'), after.pageScroll?.finished ? 'gold' : 'good');
+    pageFocus('.ps-hand-tile');
+  }
+  function doPageLeaveBlank() {
+    if (!state?.pageScroll || state.pageScroll.finished || state.pageScroll.ink <= 0) return;
+    const before = state;
+    if (!onPageAction) return;
+    const res = onPageAction('leave-blank', {});
+    if (!res?.ok) { toastPage(res?.error || '这一笔没留成。', 'warn'); return; }
+    state = getState(); if (getMeta) meta = getMeta();
+    pageSel = null; pageRot = 0;
+    renderMain({ resetScroll: false });
+    toastPage(pageOutcomeMessage(before, state, 'blank'), 'info');
+    pageFocus('.ps-hand-tile');
+  }
+
   function setTab(id) {
     if (!TABS.some((t) => t.id === id)) return;
+    if (view.tab !== id) { pageSel = null; pageRot = 0; }
     view.tab = id;
     updateTabs(); renderSide(); renderMain({ resetScroll: true });
     el.querySelector(`[data-codex-tab="${id}"]`)?.focus({ preventScroll: true });
@@ -311,6 +378,14 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
     if (ch) { setChapter(ch.dataset.codexChapter); return; }
     const pp = e.target.closest('[data-codex-person]');
     if (pp) { setPerson(pp.dataset.codexPerson); return; }
+    if (view.tab === 'pages') {
+      const pa = e.target.closest('[data-page-action]');
+      if (pa) { if (pa.dataset.pageAction === 'rotate') rotatePageSelection(); else if (pa.dataset.pageAction === 'leave-blank') doPageLeaveBlank(); return; }
+      const ph = e.target.closest('[data-page-hand]');
+      if (ph) { selectPageHand(Number(ph.dataset.pageHand)); return; }
+      const pc = e.target.closest('[data-page-cell]');
+      if (pc) { doPagePlace(Number(pc.dataset.pageCell)); return; }
+    }
     const place = e.target.closest('[data-cm-place]');
     if (place && view.tab === 'chapters') { /* 地图只是装饰；不抢正文焦点 */ }
   });
@@ -320,6 +395,14 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
     const idx = TABS.findIndex((t) => t.id === view.tab);
     const next = TABS[(idx + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
     setTab(next.id);
+  });
+
+  el.addEventListener('keydown', (e) => {
+    if (view.tab !== 'pages') return;
+    const tag = (e.target?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); rotatePageSelection(); return; }
+    if (/^[1-3]$/.test(e.key)) { e.preventDefault(); selectPageHand(Number(e.key) - 1); }
   });
 
   updateTabs(); renderSide(); renderMain({ resetScroll: true });

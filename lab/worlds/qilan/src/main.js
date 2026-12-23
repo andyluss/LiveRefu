@@ -25,6 +25,7 @@ import {
   maxObserveStage, noteIdFor, shoreRewardFor, shoreLogOf,
 } from './content/shore.js';
 import { shoreScreenHTML } from './ui/shore.js';
+import { withPageScrollEntry, normalizePageScrolls } from './content/pageScroll.js';
 import {
   buildTideReport, withTideReport, withChronicleEntry, findChronicle, getPrevChronicle,
   buildOldEchoes, returnNoteChoices, RETURN_NOTE_BY_ID, findReturnNote, chronicalOf,
@@ -42,7 +43,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const app = {
   screen: 'title',
   state: null,
-  meta: { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [] },
+  meta: { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [] },
   modal: null,
   panelLoc: null,
   panelReturn: null,
@@ -99,7 +100,7 @@ function fmtMMSS(sec) {
 }
 function esc(s) { return V.esc(s); }
 
-function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [] }; }
+function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [] }; }
 function loadMeta() {
   const m = readJSON(META_KEY);
   const base = defaultMeta();
@@ -111,6 +112,7 @@ function loadMeta() {
   base.chronicle = Array.isArray(m.chronicle) ? m.chronicle.filter((e) => e && typeof e === 'object' && e.start !== undefined).slice(-60) : [];
   base.shore = { notes: Array.isArray(m.shore?.notes) ? [...new Set(m.shore.notes.filter((id) => SHORE_NOTE_BY_ID[id]))] : [] };
   base.returnNotes = Array.isArray(m.returnNotes) ? m.returnNotes.filter((n) => n && typeof n.text === 'string').slice(-60) : [];
+  base.pageScrolls = normalizePageScrolls(m.pageScrolls);
   return base;
 }
 function readLightPref() { try { return localStorage.getItem(LIGHT_KEY) === '1'; } catch { return false; } }
@@ -661,6 +663,7 @@ function showEndingScreen(state) {
   if (!app.meta.endings.includes(id)) { app.meta.endings.push(id); saveMeta(); }
   app.state = state;
   app.meta = withChronicleEntry(app.meta, state);
+  app.meta = withPageScrollEntry(app.meta, state);
   saveMeta();
   cancelWalk();
   closeAnyModal({ silent: true, skipAfter: true });
@@ -777,6 +780,19 @@ function replaceModalContent(html, { type = 'event-result', dismissible = true, 
     try { f?.focus({ preventScroll: true }); } catch { /* ignore */ }
   });
 }
+function applyPageAction(action, payload = {}) {
+  try {
+    if (!app.state) return { ok: false, error: '这一季还没开始。' };
+    if (action === 'place') app.state = E.pagePlace(app.state, payload.hand, payload.cell, payload.rotation || 0);
+    else if (action === 'leave-blank') app.state = E.pageLeaveBlank(app.state);
+    else return { ok: false, error: '未知的补页动作。' };
+    saveState();
+    updateHud();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err?.message || '这一笔没落成。' };
+  }
+}
 function openCodex(initialTab = 'chapters', initialChapter = 'planet') {
   let st = app.state; // 标题页也可以使用已存在的归档（但不要改成续玩）
   const view = createCodexView({
@@ -785,6 +801,8 @@ function openCodex(initialTab = 'chapters', initialChapter = 'planet') {
     meta: app.meta,
     initialTab, initialChapter,
     onClose: () => closeAnyModal(),
+    onPageAction: (action, payload) => applyPageAction(action, payload),
+    onPageToast: (text, tone = 'info') => toastMsg(text, tone),
   });
   app.codexView = view;
   openModal({ type: 'codex', label: '万卷图志', node: view.el, wide: true, dismissible: true, className: 'modal-codex' });
@@ -1108,6 +1126,7 @@ const ACTIONS = {
   'new-game': () => { requestNewGame(); },
   'confirm-new': () => { closeAnyModal({ silent: true, skipAfter: true }); startNewRun(); },
   'open-codex': () => openCodex(),
+  'open-codex-pages': () => openCodex('pages'),
   'open-howto': () => openHowto(),
   'open-endings': () => openEndings(),
   'open-overview': () => openOverview(),
@@ -1496,6 +1515,7 @@ function handleNewNotes(newNotes) {
     else if (n.kind === 'system' && n.title === '余潮已尽') { toastMsg('余潮已尽：去望潮台「收灯过冬」，或留馆守夜。', 'gold'); if (app.sound?.isEnabled()) app.sound.chime?.('soft'); }
     else if (n.kind === 'system' && n.title === '潮水送来一页残页') { toastMsg('潮水送来一页残页：去浮根圃可以回浆。', 'info'); }
     else if (n.kind === 'system' && n.title === '一册旧书受潮了') { toastMsg('一册旧书受潮了：去织卷坊可以修一修。', 'info'); }
+    else if (n.kind === 'system' && n.title.startsWith('补页收卷')) { toastMsg(`${n.title}：去图志「补页」看看这一卷。`, 'gold'); if (app.sound?.isEnabled()) app.sound.chime?.('success'); }
   }
   updateHud();
 }

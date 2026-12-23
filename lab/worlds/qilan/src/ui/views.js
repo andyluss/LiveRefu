@@ -21,6 +21,7 @@ import { canStartLesson } from '../sim/engine.js';
 import { ENDING_CRITERIA } from '../sim/ending.js';
 import { PHENOLOGIES, phenoForPhase, phenoLabel, treeWhisper } from '../content/phenology.js';
 import { robotAge, unlockedRobotLogs, questionJar } from '../content/robotYears.js';
+import { pageScrollEndingHTML, pageScrollGalleryHTML } from './pageScroll.js';
 import { shoreEntryHTML } from './shore.js';
 import {
   chronicalOf, findChronicle, getPrevChronicle, returnNoteChoices, RETURN_NOTE_BY_ID,
@@ -599,11 +600,21 @@ export function deskHTML(state, meta = {}) {
   const reports = [...(state.tideReports || [])].slice(-5).reverse();
   const hasLetter = !!(prev && prev.letter && prev.letter.text);
   const hasEchoes = hasLetter || oldEchoes.length || live.length;
+  const ps = state.pageScroll;
+  const psLine = ps?.finished
+    ? `这一季的卷面已收：「${esc(ps.grade?.name || '一页初生')}」· 卷面分 ${ps.score} · 互文录 ${ps.recipeNames?.length || 0}/10`
+    : ps
+      ? `第 ${ps.tide} / 12 潮 · 墨 ${ps.ink} / 2 · 落页 ${ps.placed} / 24 · 互文录 ${ps.recipeNames?.length || 0} / 10 · 留白 ${ps.blanks}`
+      : '这一季的卷面还没铺开；下一季开季时会在图志里等你。';
   return `<div class="sheet desk-sheet">
     ${sheetHead('案头 · THE LISTENER’S DESK', '信、课记，与还没做完的小事', '潮钟在翻开案头时暂歇。', 'desk')}
     <section class="desk-guide">
       <div class="ps-head"><h3>案头便笺</h3><span>想做的几件小事 · 不做完也没关系</span></div>
       <ul class="guide-list">${guide.map((g) => `<li class="${g.done ? 'is-done' : ''}"><span class="guide-check">${g.done ? icon('check', 15) : icon(GUIDE_ICONS[g.id] || 'spark', 15)}</span><div><b>${esc(g.label)}</b><small>${esc(g.detail)}</small></div></li>`).join('')}</ul>
+    </section>
+    <section class="desk-page-scroll" aria-label="万卷图志 · 补页">
+      <div class="ps-head"><h3>${icon('scroll', 15)} 补页 · 万卷图志</h3><span>一季十二潮 · 两点墨 · 二十五格一卷图</span></div>
+      <div class="dps-row"><p>${psLine}。边对边是接页，心对心是互文，留白也算数——不做也不影响结局。</p><button class="btn btn-glass btn-small" type="button" data-action="open-codex-pages">${icon('arrowRight', 14)} 去补一页</button></div>
     </section>
     ${phenologyHTML(state)}
     ${hasEchoes ? `<section class="desk-echoes" aria-label="回声">
@@ -706,6 +717,7 @@ export function endingsGalleryHTML(meta) {
         </details>`).join('')}
       </div>
     </section>` : ''}
+    ${pageScrollGalleryHTML(meta)}
     <div class="sheet-foot"><button class="btn btn-primary" type="button" data-action="close-modal">合上馆运簿</button></div>
   </div>`;
 }
@@ -756,6 +768,7 @@ export function endingHTML(def, state, meta) {
           <div><small>出师</small><b>${graduatedCount(state)}<i> / 3</i></b></div>
         </div>
       </section>
+      ${pageScrollEndingHTML(state)}
       <section class="ending-fates">
         <h2><span>他们后来</span><small>WHAT BECAME OF THEM</small></h2>
         <div class="fate-grid">${fates.map(({ info, a, text, label }) => `<article class="fate-card" style="--ac:${info.color}">
@@ -843,7 +856,8 @@ export function menuHTML(state, { paused = false, soundEnabled = false, meta = {
     ${sheetHead('听卷人的小柜 · THE LISTENER’S CABINET', '歇一会儿，或翻翻别的', '翻开小柜时，潮钟会暂歇。', 'desk')}
     <div class="menu-now"><span class="menu-now-seal">${icon('clock', 16)}</span><div><b>${esc(info.fullName)}</b><small>第 ${state?.phase || 1} 潮 · 馆历一一二年大潮季</small></div><span class="menu-now-state">${paused ? '潮钟已暂歇' : '潮水正走'}</span></div>
     <div class="menu-grid">
-      <button class="menu-item" type="button" data-action="open-codex"><span>${icon('book', 20)}</span><div><b>万卷图志</b><small>八章正典、人物志、卷灵、年表、滩上与词条</small></div>${icon('right', 15)}</button>
+      <button class="menu-item" type="button" data-action="open-codex"><span>${icon('book', 20)}</span><div><b>万卷图志</b><small>八章正典、人物志、卷灵、年表、滩上、补页与词条</small></div>${icon('right', 15)}</button>
+      <button class="menu-item" type="button" data-action="open-codex-pages"><span>${icon('scroll', 20)}</span><div><b>补页 · 万卷图志</b><small>一季十二潮 · 两点墨 · 二十五格一卷图</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="open-endings"><span>${icon('moonStars', 20)}</span><div><b>馆运簿</b><small>${(meta.endings || []).length} / 8 种馆运已抵达</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="enter-night-watch"><span>${icon('moon', 20)}</span><div><b>守夜</b><small>不推进潮钟、不产出；只是看一会儿海、树与灯</small></div>${icon('right', 15)}</button>
       <button class="menu-item" type="button" data-action="open-howto"><span>${icon('eye', 20)}</span><div><b>入馆须知</b><small>怎么走、怎么看、怎么把这一季过完</small></div>${icon('right', 15)}</button>
@@ -901,6 +915,7 @@ export function howtoHTML() {
         <h3><span>01</span> 你在做什么</h3>
         <p>你是听卷人阿澄。一季有 <b>12 潮</b>，每潮 90 秒。每天四潮：晨、午、暮、夜；走完三轮，就可以上望潮台主持<b>望潮夜</b>，让这一季的「馆运」落定。落定后还能留在长潮里继续玩。</p>
         <p>没有唯一的正确路线。账要算平，书要入藏，学徒要带，边界要守，岛上的人也要有灯可坐。</p>
+        <p><b>补页成图</b>：图志第七栏「补页」里有一张 5×5 卷面——每潮两点墨，把潮水送来的页片补进《万卷图志》。边对边是接页，心对心是互文，留白也算数；不做不影响结局，做了会多一页自己的图。</p>
       </section>
       <section>
         <h3><span>02</span> 七扇潮窗</h3>

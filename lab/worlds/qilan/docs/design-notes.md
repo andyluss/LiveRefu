@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.2.1 · 2026-12-22  
+> v1.3.0 · 2026-12-23  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -227,3 +227,18 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **兼容**：`SAVE_VERSION` 仍为 1；hydrate 清洗 `robotRest` / `robotLogs` / `afterglow` / `mending`；旧档缺少 `mending` 时补初始 1/1（与 idempotent hydrate 一致）；没有其它 schema 变更。
 - **测试**：`tests/v12-extras.test.mjs` 4 项（总 33）：机器年轮内容、轮休效果与回岗、余潮递減与重置、修补成本与潮水供给 + hydrate 清洗；QA 新增 10 项（总 111）覆盖问题罐、轮休、两处修补、结局按钮 / 收灯确认 / 余潮 3→2、守夜不推进潮钟与退出；新增 `50-night-watch.png`（主流程 48 + fallback 2 = 50）。
 - **未做 / 持续注意**：没有新增资源、货币、结局条件；`afterglow` 是软引导（到 0 不强制收灯 / 仍可长潮）；收灯的“开新一季”由确认弹层触发，QA 只验证到确认弹层与取消，未在自动化里实际完成一次「收灯→新季」点击（`startNewRun` 路径由 G2 的 menu new-game 覆盖）；机器轮休 / 修补是可选机制，不强制。
+
+
+---
+
+### 13. v1.3 主线玩法 B《补页成图》接入（2026-12-23）
+
+**定位**：设计稿 `docs/proposals/buye-design.md` 的 v0.1 规则；用户试玩原型后按推荐确认（保留旋转 / 4 类页心 / 留白 2 分 / 奖励只做图志与卷评）并接入。**没有新货币、馆心或公信奖励，不改 8 馆运阈值**。
+
+- **内容层** `src/content/pageScroll.js`：`PAGE_THEMES`（潮 / 根 / 字 / 灯）、`PAGE_RECIPES`（10 套互文 + 一句页下注）、`PAGE_GRADES`（万卷潮生 / 留白见月 / 半卷云烟 / 一页初生）；`buildPageDeck(seed)` 40 张页片（每种页心 10 张，边纹两枚本页心 + 两枚随机，洗匀）；`newPageScroll(seed, phase)`、`rotatePageEdges`、`pageRecipeFor`、`pageGradeFor`、`pageScore`、`finalizePageScroll`、`sanitizePageScroll`、`buildPageArchive` / `withPageScrollEntry` / `normalizePageScrolls`。种子由 `pageSeedFromRun(startedAt)` 派生（同一起点同袋）。
+- **状态** `state.pageScroll = { seed, tide, ink, board[25], hand[3], bag, placed, edgeHits, joint, recipeHits, recipeNames, blanks, blankPoints, score, finished, grade, log }`。`createRun` 新建（第 1 潮）；`hydrateRun` 清洗，旧档缺 `pageScroll`：`phase<=12` 以当前潮启一卷、长潮旧档为 `null`（下一季再开）。
+- **引擎**：`E.pagePlace(state, handIndex, cellIndex, rotation)`：校验手牌 / 空格 / 邻接 / 墨；计算接页、合页、互文；消费墨、落页、入互文录、写 `pageScroll.log`；到 24 格即结卷（通常第 12 潮第二次落页）。`E.pageLeaveBlank`：把本潮余墨转留白 + 余韵 2 / 墨并清零墨（**不推进潮钟**）。`finishPhase`：每潮余墨自动转留白；第 13 潮起 `finalizePageScroll` 并推「补页收卷」便笺。`holdFinale` 兜底把未结卷的卷面结卷（调试跳潮 / 旧档）。
+- **UI**：`src/ui/pageScroll.js` 渲染图志「补页」页签（5×5 卷面、手牌、旋转、留白、互文录、这一潮、规则、往季卷面）与望潮夜卷面卡、馆运簿《往季卷面》；`src/ui/codex.js` 加第 7 页签「补页」与选牌 / 旋转 / 落页 / 留白事件（含 R、1–3 键）；`views.js` 在案头、小柜、howto 加入口；`main.js` 的 `applyPageAction` 负责写回 state / saveState / toast，`showEndingScreen` 调 `withPageScrollEntry` 写 `meta.pageScrolls`；`loadMeta` 归一化。
+- **与原型差异**：游戏内没有“结束本潮”按钮（不能跳钟）；「留白 · 本潮不落页」只锁本潮落页、潮钟继续；余墨不按也会在换潮时自动留白。其余规则一致。
+- **验证**：`tests/pageScroll.test.mjs` 5 项（总 38）；QA 121/121、主流程 50 张截图 + fallback 2 = 52，新增 `51-page-scroll.png`、`52-page-scroll-placed.png`；`playtest` 8/8 不变。QA 新覆盖：7 页签、25 格、选牌旋转、落页互文、留白、换潮补牌、案头入口、结卷归档、馆运簿卷面、新季重置。
+- **未覆盖**：E2E 未逐潮点满 12 潮（单测整季自动跑完）；旧长潮档本季无补页；`留白见月`/`万卷潮生` 的整季 UI 路径没有在 E2E 里逐条点击。
