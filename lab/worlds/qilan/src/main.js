@@ -305,7 +305,7 @@ function saveLetter() {
 
 function renderShore({ focusKey = null } = {}) {
   if (!app.shoreOpen || !app.state || !els.shoreScreen) return;
-  els.shoreScreen.innerHTML = shoreScreenHTML(app.state, app.meta, { activeId: app.shoreActive });
+  els.shoreScreen.innerHTML = shoreScreenHTML(app.state, app.meta, { activeId: app.shoreActive, scene: isSceneMode() });
   sceneifyLegacyActions(els.shoreScreen);
   mountIcons(els.shoreScreen);
   requestAnimationFrame(() => {
@@ -1162,7 +1162,15 @@ function renderPanel({ resetScroll = false, focusKey = null, focusTitle = false 
     scroller.innerHTML = sceneFocusHTML(app.panelLoc, app.state, { slotEdit: app.slotEdit, atelierTrack: app.atelierTrack, scenePick: app.scenePick, sceneArmed: app.sceneArmed }, app.worldFailed);
     mountIcons(scroller);
     scroller.scrollTop = resetScroll ? 0 : prevScroll;
-    requestAnimationFrame(() => { if (focusTitle) { try { scroller.querySelector('.sf-head h2')?.focus?.({ preventScroll: true }); } catch { /* ignore */ } } });
+    requestAnimationFrame(() => {
+      const head = scroller.querySelector('.sf-head h2');
+      if (head) head.setAttribute('tabindex', '-1');
+      if (activeKey) {
+        const next = scroller.querySelector(`[data-key="${cssEscape(activeKey)}"]`);
+        if (next && !next.disabled && next.getClientRects().length) { try { next.focus({ preventScroll: true }); } catch { /* ignore */ } return; }
+      }
+      if (focusTitle || activeKey) { try { head?.focus({ preventScroll: true }); } catch { /* ignore */ } }
+    });
     return;
   }
   scroller.innerHTML = V.panelHTML(app.panelLoc, app.state, { slotEdit: app.slotEdit, atelierTrack: app.atelierTrack }, app.worldFailed);

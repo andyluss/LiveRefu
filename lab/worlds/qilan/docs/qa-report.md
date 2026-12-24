@@ -1,8 +1,8 @@
-# QA 验收报告 · v1.6.1
+# QA 验收报告 · v1.7.0
 
-> 验收时间：v1.5 初验 2026-12-23；v1.6 场景实体补验 2026-12-24（Asia/Shanghai）  
+> 验收时间：v1.5 初验 2026-12-23；v1.6 / v1.7 场景实体补验 2026-12-24（Asia/Shanghai）  
 > 环境：macOS（本机），Node **v24.22.1**，Google Chrome **159.0.8154.108** Headless（SwiftShader 软件 WebGL，`--enable-unsafe-swiftshader --force-color-profile=srgb`），DPR 1（桌面）/ DPR 2（移动端模拟）。  
-> 原始证据：`docs/qa-results.json`（备选界面 140 项断言）、`docs/qa-scene-results.json`（默认场景实体 42 项断言）、`docs/qa-fallback-results.json`（WebGL 回退 6 项）、`screenshots/`（65 张最终截图）、`docs/balance-notes.md` §7（8 条通关策略）。
+> 原始证据：`docs/qa-results.json`（备选界面 140 项断言）、`docs/qa-scene-results.json`（默认场景实体 49 项断言）、`docs/qa-fallback-results.json`（WebGL 回退 9 项）、`screenshots/`（69 张最终截图）、`docs/balance-notes.md` §7（8 条通关策略）。
 
 ---
 
@@ -13,8 +13,8 @@
 | 内容 + 模拟 + 通关单测 | `npm test` | **49 / 49 通过**（content 7、sim 11、playtest 1、chronicle 7、phenology 3、v12-extras 4、pageScroll 5、collation 7、tidePool 4），0 fail |
 | 8 馆运通关 | `npm run playtest` | **8 / 8 条策略命中目标结局，8 个不同馆运全部可达**；`holdFinale` 均成功 |
 | 真实浏览器全流程（备选界面 `?ui=buttons`） | `npm run qa` | **140 / 140 项断言通过，54 张截图，0 console error，0 console warning**；`docs/qa-results.json` 已写入 |
-| 默认场景实体全流程 | `npm run qa:scene` | **42 / 42 项断言通过，9 张截图（57–65），0 console error，0 console warning**；`docs/qa-scene-results.json` 已写入 |
-| WebGL 禁用回退链 | `npm run qa:fallback` | **6 / 6 项断言通过，2 张截图，0 console error**；`docs/qa-fallback-results.json` 已写入 |
+| 默认场景实体全流程 | `npm run qa:scene` | **49 / 49 项断言通过，12 张截图（57–68），0 console error，0 console warning**；`docs/qa-scene-results.json` 已写入 |
+| WebGL 禁用回退链 | `npm run qa:fallback` | **9 / 9 项断言通过，3 张截图，0 console error**（含默认 scene 自动回退）；`docs/qa-fallback-results.json` 已写入 |
 | 内容/交付自检 | `npm run check` | 通过（详见 `scripts/check-content.mjs` 输出） |
 | 语法 | `node --check` 全部 `src/**/*.js` | 通过 |
 | 视觉验收 | 逐张目视 1440×900 与 390×844 关键截图 | 通过：标题、到馆帖、浮岛、五窗+两窗、信笺、图志（含补页）、留馆、结局、年轮、潮间带、归馆笺、归返笺、听树、移动端 |
@@ -40,16 +40,16 @@
 | G 刷新续玩 / 离线潮息 / 移动端 | 13 | reload 后主按钮「续守上一潮」、恢复第三槽+已入藏卷、**读档恢复校书进度（自然志 / 卷一定本 / 牌组 9 张）**、**读档恢复潮池（礁石 2 / 遮荫 1 / 来过 4 位）**、离线 1h 归馆笺、潮息封顶 8 潮等量文案、移动端标题/游戏/**潮间带**/面板/图志（8 页签）/小柜无横向溢出、资源文字标签可见、图钉隐藏、底栏 7 项 |
 | G2 跨季年轮 | 10 | 新一季开头上一季的信自动出现（可跳过）、旧物回声来自上一季结局/旗标、新一季潮报归零、案头保留信与旧物回声、**案头岛历四候 + 听树**、潮间带手记 / 年轮跨季保留，新一季图志「滩上」仍能读；**新一季补页重新铺开（3 手牌 / 2 墨 / 0 落页 / 未结卷）**、**新一季校书重新开始（未选路 / 空牌组）**、**新一季潮池重新积水（往季潮池保留 1 池）** |
 | H 稳定性 | 3 | 全程 console error / exception = 0、馆运簿跨周目保留、**v1.1 跨周目数据已落盘（年轮 / 手记 / 归返笺 / 馆运）** |
-| **合计** | **140** | v1.0.2 的 70 项 → v1.1 的 96 项（重写/更名 6、新增 26）→ v1.2 第一程 +5 → v1.2 完成 +10 → v1.3 补页成图 +10 → v1.4 校书有灵 +11 → v1.5 一池一世界 +8；另回退 QA 6 项 |
+| **合计** | **140** | v1.0.2 的 70 项 → v1.1 的 96 项（重写/更名 6、新增 26）→ v1.2 第一程 +5 → v1.2 完成 +10 → v1.3 补页成图 +10 → v1.4 校书有灵 +11 → v1.5 一池一世界 +8；另回退 QA 9 项 |
 
 
-### 2.1 截图索引（`screenshots/`，65 张）
+### 2.1 截图索引（`screenshots/`，69 张）
 
-**桌面 1440×900（56 张）**：`01-title` · `02-intro` · `03-island-day` · `04-heart-panel` · `05-academy` · `06-atelier` · `07-ledger` · `08-quiet-vault` · `09-garden` · `10-terrace` · `11-event-letter` · `12-codex` · `13-idle` · `14-ending` · `19-return` · `36-title-spun` · `20-codex-title` · `21-ending-gallery-empty` · `22-howto` · `23-heart-filled` · `24-event-result` · `25-desk` · `26-overview` · `27-menu` · `28-confirm-finale` · `29-ending-mid` · `30-ending-bottom` · `31-ending-gallery-after` · `32-long-tide` · `37-ending-yearring` · `38-return-notes` · `39-ending-chronicle` · `40-light-tide` · `41-tide-report` · `42-shore` · `43-shore-observed` · `44-codex-shore` · `46-old-letter` · `47-new-season-echoes` · `48-gallery-chronicle` · `49-tree-whisper` · `50-night-watch` · `51-page-scroll` · `52-page-scroll-placed` · `53-collation-paths` · `54-collation-battle` · `55-collation-result` · `56-tide-pool` · `57-title-scene` · `58-world-scene` · `59-desk-scene` · `60-codex-pages-scene` · `61-garden-scene` · `62-collation-scene` · `64-ending-scene` · `65-event-letter-scene`
+**桌面 1440×900（59 张）**：`01-title` · `02-intro` · `03-island-day` · `04-heart-panel` · `05-academy` · `06-atelier` · `07-ledger` · `08-quiet-vault` · `09-garden` · `10-terrace` · `11-event-letter` · `12-codex` · `13-idle` · `14-ending` · `19-return` · `36-title-spun` · `20-codex-title` · `21-ending-gallery-empty` · `22-howto` · `23-heart-filled` · `24-event-result` · `25-desk` · `26-overview` · `27-menu` · `28-confirm-finale` · `29-ending-mid` · `30-ending-bottom` · `31-ending-gallery-after` · `32-long-tide` · `37-ending-yearring` · `38-return-notes` · `39-ending-chronicle` · `40-light-tide` · `41-tide-report` · `42-shore` · `43-shore-observed` · `44-codex-shore` · `46-old-letter` · `47-new-season-echoes` · `48-gallery-chronicle` · `49-tree-whisper` · `50-night-watch` · `51-page-scroll` · `52-page-scroll-placed` · `53-collation-paths` · `54-collation-battle` · `55-collation-result` · `56-tide-pool` · `57-title-scene` · `58-world-scene` · `59-desk-scene` · `60-codex-pages-scene` · `61-garden-scene` · `62-collation-scene` · `64-ending-scene` · `65-event-letter-scene` · `66-shore-scene` · `67-night-watch-scene` · `68-idle-scene`
 **移动端 390×844 @2x（7 张）**：`15-mobile-title` · `16-mobile-game` · `17-mobile-panel` · `18-mobile-codex` · `33-mobile-menu` · `45-mobile-shore` · `63-mobile-scene`
-**WebGL 禁用回退 1440×900（2 张）**：`34-fallback-title` · `35-fallback-game`
+**WebGL 禁用回退 1440×900（3 张）**：`34-fallback-title` · `35-fallback-game` · `69-fallback-auto-scene`
 
-v1.6 新截图 57–65：标题 scene（默认 scene / 铜环），世界 scene（静默 HUD / 木牌 / 案头），案头场景（10 件实体），补页 scene，浮根圃 + 后园潮池 scene，校书 scene，望潮夜结局 scene，未拆来信实体 scene，移动端 scene。
+v1.6/v1.7 新截图 57–69：标题 scene（默认 scene / 铜环），世界 scene（静默 HUD / 木牌 / 案头），案头场景（10 件实体），补页 scene，浮根圃 + 后园潮池 scene，校书 scene，望潮夜结局 scene，未拆来信实体 scene，听风滩 scene，守夜 scene，留馆 scene，移动端 scene，WebGL 自动回退 scene。
 
 逐张目视检查过：标题排版无换行溢出/无字体裁切、星球与浮岛是首屏主角；七窗侧栏信息层级与滚动正常；信笺/结果/图志/结局排版无重叠；留馆中心卡可读；手机端无横向滚动条、底栏七项完整、面板为底部抽屉；回退模式 CSS 星球/浮岛可接受，七窗底栏与潮心馆可操作。
 
@@ -86,28 +86,31 @@ v1.6 新截图 57–65：标题 scene（默认 scene / 铜环），世界 scene�
 | 无 WebGL 仍能开新局并弹到馆帖（`worldFailed=true`） | ✓ |
 | CSS 浮岛 fallback 可见；七窗底栏 7 项完整 | ✓ |
 | 回退模式下潮心馆侧栏照常打开（3 张潮眼卡） | ✓ |
-| console error = 0（仅标题 scene 1 条降级 warning） | ✓ |
+| 第二程：默认 scene + WebGL 被禁：标题铜环实体在、旧标题导航隐藏 | ✓ |
+| 进入游戏时世界失败 → 自动临时切 `data-ui-mode=buttons`，HUD 与七窗底栏 7 项回来 | ✓ |
+| 自动回退不写偏好：`meta.settings.uiButtons` 仍为 `false` | ✓ |
+| console error = 0（降级 warning 2 条，不阻断） | ✓ |
 
-截图：`34-fallback-title.png`、`35-fallback-game.png`；机器结果：`docs/qa-fallback-results.json`。
+截图：`34-fallback-title.png`、`35-fallback-game.png`、`69-fallback-auto-scene.png`；机器结果：`docs/qa-fallback-results.json`。
 
 ---
 
-### 2.5 v1.6 场景实体优先 QA（`scripts/qa-scene.mjs`，42 项）
+### 2.5 v1.6–v1.7 场景实体优先 QA（`scripts/qa-scene.mjs`，49 项）
 
-独立 profile、独立端口 8847、默认 URL（不带 `?ui=buttons`）——**默认就是 scene 模式**。42 项断言全部真实点击 / 键盘，截图 9 张 `57–65`：
+独立 profile、独立端口 8847、默认 URL（不带 `?ui=buttons`）——**默认就是 scene 模式**。49 项断言全部真实点击 / 键盘，截图 12 张 `57–68`：
 
 - **标题**（3）：`data-ui-mode=scene`、旧导航 / 标题按钮隐藏；铜环 / 书 / 铜册 / 木牌 / 风铃 5 实体；无可见 `.btn`；大书开图志 8 书签 / 8 章 / 无 `.btn`；铜环进新季到馆帖，帖上铜环为实体。
-- **世界 + 设置**（7）：静默 HUD、8 枚木牌 / 案头牌、无可见 `.btn` / `data-action`；「设」打开设置；打开「显示界面按钮（备选）」→ `data-ui-mode=buttons` + 原 HUD / 底栏回来；再关 → scene；案头 10 实体；无 `.btn`。
+- **世界 + 设置**（8，含焦点）：静默 HUD、8 枚木牌 / 案头牌、无可见 `.btn` / `data-action`；「设」打开设置；打开「显示界面按钮（备选）」→ `data-ui-mode=buttons` + 原 HUD / 底栏回来；再关 → scene；案头 10 实体；无 `.btn`。**焦点**：打开近景后 `document.activeElement` 是 `.sf-head h2`（`tabindex=-1`）。
 - **补页 / 图志（scene）**（5）：案头大书 → 图志 → 补页，3 手牌 + 2 纸签实体 + 0 `.btn`；选牌 → 转面 → 落格 → `placed=1 / ink=1`；合上图志仍在案头场景。
-- **浮根圃 + 潮池**（5）：点木牌自动走 → garden；3 口述石 / 3 条口述 / 7 潮池照料实体；换口述石；添石 → 白扣来（stone 2 / care 1 / everMet 3）；让光 → 灰弦来红碗走（shade 1 / care 0 / everMet 4）。
-- **其余六窗**（11）：潮心馆（石座 → 卷种石 → 读法签 → stars/flow）、育才院（选阿栎 → 亲授 → task）、织卷坊（书签 → 书脊 → 精校本入藏）、青芷账房（随喜 / 俭省 / 代工）、缄默库（选页蛾 → 共驾）、望潮台（大灯未满禁用、铜册开馆运簿）——每窗都断言 `VIS_BTN === 0`。
+- **浮根圃 + 潮池 + 听风滩**（8）：点木牌自动走 → garden；3 口述石 / 3 条口述 / 7 潮池照料实体；换口述石；添石 → 白扣来（stone 2 / care 1 / everMet 3）；让光 → 灰弦来红碗走（shade 1 / care 0 / everMet 4）。**听风滩**：点 `garden-shore` 石阶 → `.shore-spot` + 4 个 `shore-*` 实体 / 0 `.btn`；点 `shore-observe` → 手记 +1；点 `shore-back` 回世界、无遗留面板；截图 `66-shore-scene.png`。
+- **其余六窗**（12）：潮心馆（石座 → 卷种石 → 读法签 → stars/flow）、育才院（选阿栎 → 亲授 → task）、织卷坊（书签 → 书脊 → 精校本入藏）、青芷账房（随喜 / 俭省 / 代工）、缄默库（选页蛾 → 共驾）、望潮台（大灯未满禁用、铜册开馆运簿）——每窗都断言 `VIS_BTN === 0`；潮心馆点卷种石后焦点留在 `data-entity="heart-track-stars"`；**守夜** / **留馆** 整屏 0 `.btn`（纸面实体存在，截图 `67-night-watch-scene.png` / `68-idle-scene.png`）。
 - **校书（scene）**（3）：三条书函 ribbon + 0 `.btn`；自然志 → 开卷一《潮生》→ 5 手牌 / 3 灯油；点手牌出牌。
 - **信笺 · 未拆来信（scene）**（4）：第 2 潮 `advance(93)` 后 `activeEvent="night-school"` 但不自动弹层；场景浮出 `event-letter` 实体（未拆的来信）；点它 → 3 个回笺选项；选「夜校的八把椅子」→ 结果笺（`scene-paper-act`、`.btn=0`）；收好 → 事件入账、来信实体消失。新截图 `65-event-letter-scene.png`。
 - **望潮夜 · 结局（scene）**（3）：第 13 潮望潮台大灯可举；第一下只是竖起灯柄（is-armed）；第二下举灯 → ending；结局页 `.scene-paper-act` ≥8、`.btn` = 0，新截图 `64-ending-scene.png`。
 - **移动端**（1）：390×844 reload 后仍是 scene、标题实体在、无横向溢出。
 - **稳定性**（1）：console error / exception = 0。
 
-**边界**：来笺已由未拆来信实体进入（回笺选项是纸面大卡）；听风滩 / 留馆 / 守夜整屏仍用原纸面控件（scene 下 `.btn` 已转纸面动作；未全部实体化）；场景 QA 未跑完整一季到结局之外的分支（旧 `npm run qa`（`?ui=buttons`，140 项）继续覆盖全季 / 离线 / 年轮 / 三条主线完整回归）。
+**边界**：来笺已由未拆来信实体进入（回笺选项是纸面大卡）；听风滩的观察 / 照护 / 回岸与留馆 / 守夜的纸面动作已全部是 `data-entity` 或 `.scene-paper-act`（0 `.btn`），未做场景 QA 的完整一季所有分支（旧 `npm run qa`（`?ui=buttons`，140 项）继续覆盖全季 / 离线 / 年轮 / 三条主线完整回归）。
 
 ## 3. 单测覆盖（`npm test` → 49 项）
 
@@ -178,7 +181,7 @@ v1.6 新截图 57–65：标题 scene（默认 scene / 铜环），世界 scene�
 
 ## 5. 残余风险 / 未自动化项
 
-1. **WebGL 不可用的回退**：已由 `npm run qa:fallback` 自动覆盖入口、新局、CSS 浮岛与潮心馆面板（6/6，0 console error；仅 1 条标题降级 warning）。未在回退模式整季通关/跑事件与结局；`scripts/qa.mjs` 的 96 项主验收仍是 WebGL 正常路径。潮间带是纸面全屏场景（不依赖 WebGL），理论可在回退下打开，但 fallback QA 未点进去验收。
+1. **WebGL 不可用的回退**：已由 `npm run qa:fallback` 自动覆盖入口、新局、CSS 浮岛、潮心馆面板与 v1.7 **默认 scene 自动回退**（9/9，3 张截图，0 console error；2 条降级 warning，不阻断）。进入游戏世界失败会自动临时切备选界面，`meta.settings.uiButtons` 保持 false；未在回退模式整季通关 / 跑事件与结局；`scripts/qa.mjs` 的 140 项主验收仍是 WebGL 正常路径。潮间带是纸面全屏场景（不依赖 WebGL），fallback QA 仍未点进去验收。
 7. **新自然主义两程的边界**：潮间带为纸面潮滩（未做 3D 滩地），轻潮只收起 HUD/馆势、打开潮窗仍显示完整细目；旧物回声与旧信只在开新季 / 案头出现，不注入事件流；物候仅改树冠叶色与自发光。v1.2 已实现提案全部动作（含机器年轮、余潮 / 守夜 / 收灯、残页回浆 / 旧书修补）；**「收灯过冬 → 开新一季」的确认弹层 / 取消在 QA 中验证，实际确认后走 `startNewRun` 的路径由 G2 小柜「重新开始本季」覆盖，未在自动化里亲自点下「收灯过冬 · 开新一季」**；守夜与余潮为软引导，不强制结束长潮。真机触屏与低端 GPU 仍未自动覆盖。
 2. **浏览器矩阵**：只在 macOS Chrome 159 Headless（SwiftShader）实测。未跑 Safari/Firefox/Edge；CSS 使用 `color-mix()`, `backdrop-filter`, `dvh`, `:has`（未用）等现代特性，Safari 16+/Firefox 113+ 预期可用但未验证。
 3. **真机触屏**：移动端通过 CDP 设备度量 + touch emulation 验证（点击以 mouse 事件发送仍能命中，因为主交互是 click）；未验证 iOS 手势滚动/地址栏收起对 `100dvh` 的影响、真实触摸拖拽世界。
@@ -188,7 +191,7 @@ v1.6 新截图 57–65：标题 scene（默认 scene / 铜环），世界 scene�
 7. **v1.3《补页成图》边界**：没有新货币 / 馆心 / 公信奖励，不改 8 馆运阈值；只改图志、望潮夜卷面卡、馆运簿与卷评。**E2E 没有在 UI 里逐潮点满 12 潮**——完整 24 格 / 12 潮流程由 `tests/pageScroll.test.mjs` 的整季自动用例覆盖；QA 验证了选牌、旋转、落页、互文、留白、换潮、归档、新季重置。旧档兼容：十二潮内的旧档读取时以当前潮起一卷；已进入长潮的旧档本季无补页，下一季开新卷。`leave-blank` 在游戏内不是“结束本潮”（潮钟照走），只锁住本潮落页；这一处与原型不同，已在设计回执注明。
 8. **v1.4《校书有灵》边界**：每卷每季只能校一次；存疑本不扣分但也不能重开这一卷（新一季再来）。定本 +1 烛思（最多 +6），不改 8 馆运阈值；另有 3 张奖励牌三选一的牌组生长。QA 的 UI 自动策略只走自然志的卷一（定本）；三条路 × 六卷自动定本、批注/存疑/覆校等牌组由 `tests/collation.test.mjs` 覆盖，未在 E2E 逐卷点。难度偏温和；同席牌仅临时加入一场。
 9. **v1.5《一池一世界》边界**：`present` 每次由 env 重算，不是「拥有」；条件变了邻居立即走（已来过会记着，仍进归档）。第 13 潮起入冬、本季不再照料；新一季重新积水，往季进 `meta.tidePools`。QA 的 UI 只走「添石 → 让光」两次照料；七位邻居全部来过由单测用 7 次照料 + 3 次换潮覆盖。没有喂食 / 捕捉 / 产出；旧长潮档本季无池。
-10. **v1.6 场景实体优先边界**：默认 scene 覆盖标题 / 世界 / 七窗 / 案头 / 补页 / 校书 / 潮池 / 设置 / 望潮夜结局；阅读纸页里的旧 `.btn` 已转 `.scene-paper-act`（保留 data-action）；未拆来信已实体化，但来笺正文 / 落笔结果、听风滩 / 留馆 / 守夜仍待完全实体化；场景 QA 覆盖到望潮夜举灯 / 结局，未跑完整一季分支（旧 QA 走备选全季）。3D 世界失败会自动临时打开备选界面；未做 2D 实体世界 fallback。
+10. **v1.7 场景实体优先边界**：默认 scene 覆盖标题 / 世界 / 七窗 / 案头 / 补页 / 校书 / 潮池 / 设置 / 未拆来信 / 望潮夜结局 / 听风滩 / 留馆 / 守夜；阅读纸页旧 `.btn` 均已转 `.scene-paper-act`；来笺正文 / 落笔结果仍以纸面控件承载；场景 QA 49 项覆盖到望潮夜结局、来信、听风滩、守夜与留馆，未跑完整一季所有分支（旧 QA 走备选全季）。3D 世界失败会自动临时打开备选界面；未做 2D 实体世界 fallback。
 
 ---
 
@@ -199,7 +202,8 @@ cd lab/worlds/qilan
 npm test            # 49 项单测
 npm run playtest    # 8 条策略 / 8 馆运
 npm run qa          # 自起 8846 静态服务 + 无头 Chrome；重写主流程 screenshots/ 与 docs/qa-results.json
-npm run qa:fallback # 自起 8847 服务 + 无头 Chrome（禁用 WebGL）；写回退 2 张截图与 docs/qa-fallback-results.json
+npm run qa:scene    # 自起 8847 服务 + 无头 Chrome（默认 scene）；12 张截图 + docs/qa-scene-results.json
+npm run qa:fallback # 自起 8847 服务 + 无头 Chrome（禁用 WebGL）；3 张截图（含自动回退） + docs/qa-fallback-results.json
 npm run check       # 内容/交付自检（含截图存在性）
 ./run.sh            # 开玩 → http://127.0.0.1:8804/
 ```

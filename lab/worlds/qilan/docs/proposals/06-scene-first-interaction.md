@@ -2,7 +2,7 @@
 
 ## 让手先碰到东西，把按钮收进抽屉
 
-**方向提案 v0.1 · 2026-12-24 · 已拍板（“按推荐做”）· v1.6.0 首程落地**  
+**方向提案 v0.1 · 2026-12-24 · 已拍板（“按推荐做”）· v1.7.0 场景收尾落地**  
 当前基线：v1.5.0（七窗 · 图志 8 页签 · 补页成图 · 校书有灵 · 一池一世界 · 望潮夜 · 潮间带）  
 关联：[`docs/design-notes.md`](../design-notes.md) · [`docs/proposals/01-new-naturalism-improvement.md`](01-new-naturalism-improvement.md) · [`docs/proposals/02-mainline-gameplay-directions.md`](02-mainline-gameplay-directions.md)
 
@@ -344,7 +344,7 @@
 - **主线**：图志 8 页签作为书签（`data-entity`）；`pageScrollHTML(..., { scene })` 的「转面 / 留白」改为纸签；`collationHTML(..., { scene })` 的选路 / 开卷 / 沙漏 / 不取牌改为书函 / 纸签；潮池 7 照料为池边实体（`tidePoolHTML(state,{scene:true})`）；到馆帖按钮为铜环实体（`intro-ring`）。图志、案头、馆运簿仍保留纸面阅读层。
 - **设置**：`settingsHTML` + `toggleUiButtons`；「显示界面按钮（备选）」默认关；`meta.settings` 跨季保存；说明切换立即生效；**设置入口**：小柜 /「设」印 / `Esc`（无面板时）。
 - **WebGL 不可用**：`ensureWorldStage` 失败时，如果当前是 scene 模式，**临时 `forceUiButtons` + `applyUiMode()` + toast**，自动把备选界面露出来，不让人困在无按钮也无场景的世界（`?ui=buttons` 仍走原 fallback QA）。
-- **QA**：`scripts/qa-scene.mjs` 42 项（`docs/qa-scene-results.json`）、9 张截图 `57–65`；旧 `npm run qa` 140 / 140（`?ui=buttons`）；`qa:fallback` 6 / 6；单测 49 / 49；playtest 8 / 8；截图 65。
+- **QA**：`scripts/qa-scene.mjs` **49 项**（`docs/qa-scene-results.json`）、12 张截图 `57–68`；旧 `npm run qa` 140 / 140（`?ui=buttons`）；`qa:fallback` **9 / 9**（3 张截图，含自动回退）；单测 49 / 49；playtest 8 / 8；截图 **69**。
 
 ### 12.2 首程边界（未在本次完成，后续接着做）
 
@@ -354,3 +354,12 @@
 4. **WebGL 不可用的 2D 实体世界**：目前自动切备选界面（推荐项 6 的默认做法），未做纸面岛屿 fallback。
 5. **Scene QA 覆盖到望潮夜 / 结局与来信**：`setPhase(13) → 望潮台大灯 → 两步举灯 → ending`（64-ending-scene）、`advance(93) → 未拆来信 → 回笺 → 结果笺 → 收好`（65-event-letter-scene）均已自动验证；但没有场景 QA 的完整一季全分支（旧 QA 全季路径走备选界面）。
 6. **细部手感**：未见明显布局溢出（1440 / 390 均通过）；文字偏小 / 空间留白仍可打磨；标题拖拽自动化有一次时序 flake，重跑通过。下一步优先补「结局 + 来笺 + 听风滩」的实体化与场景全季 QA。
+
+
+### 12.3 v1.7.0 收尾（2026-12-24）
+
+- **听风滩**：`shoreScreenHTML(..., { scene: isSceneMode() })`；低潮石阶 / 观察镜 / 照护叶 / 回岸石阶与 `shore-spot` 均是 `data-entity`，scene 下 0 `.btn`；`?ui=buttons` 旧路径保持原按钮。场景 QA：进入 → 看一会儿 → 手记 +1 → 回岸 → 无遗留面板；`66-shore-scene.png`。
+- **留馆 / 守夜**：整屏的「回到案前 / 听树 / 回到灯下」在 scene 下为 `.scene-paper-act`（0 `.btn`）；QA 断言并截图 `67-night-watch-scene.png` / `68-idle-scene.png`。
+- **无障碍焦点**：近景 `h2` 可聚焦（`tabindex=-1`）；实体动作后焦点回同一 `data-key` 的实体（heart-track-stars 断言）；键盘 Tab 可继续。
+- **WebGL 自动回退 QA**：`qa:fallback` 第二程（默认 scene + 禁用 WebGL）验证：标题铜环实体仍在 → 进游戏自动 `forceUiButtons` / `data-ui-mode=buttons`、HUD 与 7 底栏回来、`meta.settings.uiButtons` 仍 false；`69-fallback-auto-scene.png`；`qa:fallback` 9 / 9、3 张截图。
+- **计数**：`qa:scene` 49 / 49、12 张截图（57–68）；`qa` 140 / 140；`qa:fallback` 9 / 9；`npm test` 49；`playtest` 8；截图 **69**；`npm run check` 通过。**无规则 / 数值 / 存档变化**。

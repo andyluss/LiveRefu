@@ -131,6 +131,7 @@ async function main() {
   check('收好来信 → 事件入账、潮钟恢复、未拆来信实体消失', (await q('window.__QILAN__.state.seenEvents.includes("night-school") && window.__QILAN__.state.activeEvent === null && document.querySelector("[data-entity=event-letter]")?.hidden === true')));
 
   await clickSel('[data-entity="world-pin-desk"]'); await waitFor('window.__QILAN__.panel === "desk"', 4000); await sleep(450);
+  check('场景焦点：打开近景后焦点落到场景标题（h2 tabindex=-1）', (await q('document.activeElement?.tagName === "H2" && !!document.activeElement.closest(".scene-focus") && document.activeElement.getAttribute("tabindex") === "-1"')));
   check('走到听潮埠案头：全屏场景 / 10 件实体 / 零 .btn', (await q('document.querySelector(".scene-focus")?.dataset.sceneFocus === "desk" && document.querySelectorAll(".sf-dobj").length === 10 && ' + VIS_BTN + ' === 0')));
   await shot('59-desk-scene.png');
   await clickSel('[data-entity="desk-book"]'); await waitFor('window.__QILAN__.modal === "codex"', 5000); await sleep(500);
@@ -155,7 +156,14 @@ async function main() {
   check('潮池添石（实体）：礁石 2 / 照料 1 / 白扣来 / 来过 3 位', (await q('window.__QILAN__.state.tidePool.env.stone === 2 && window.__QILAN__.state.tidePool.care === 1 && window.__QILAN__.state.tidePool.present.includes("barnacle") && window.__QILAN__.state.tidePool.everMet.length === 3')));
   await clickSel('[data-entity="tide-pool-sun"]'); await sleep(550);
   check('潮池让光（实体）：灰弦来 / 红碗走 / 照料 0 / 来过 4 位', (await q('window.__QILAN__.state.tidePool.env.shade === 1 && window.__QILAN__.state.tidePool.present.includes("bird") && !window.__QILAN__.state.tidePool.present.includes("anemone") && window.__QILAN__.state.tidePool.everMet.length === 4 && window.__QILAN__.state.tidePool.care === 0')));
-  await clickSel('[data-entity="garden-exit"]'); await waitFor('window.__QILAN__.panel === null', 3000); await sleep(300);
+  await clickSel('[data-entity="garden-shore"]'); await waitFor('window.__QILAN__.shoreOpen === true', 5000); await sleep(700);
+  check('听风滩（scene）：石阶 → 纸面潮滩；观察 / 照护 / 回岸都是场景实体 / 零 .btn', (await q('!!document.querySelector(".shore-screen .shore-spot") && document.querySelectorAll(".shore-screen [data-entity^=shore-]").length >= 4 && document.querySelectorAll(".shore-screen .btn").length === 0 && ' + VIS_BTN + ' === 0')));
+  const shoreBefore = await q('Object.values(window.__QILAN__.state.shoreLog.observed).reduce((a, b) => a + (Number(b) || 0), 0)');
+  await shot('66-shore-scene.png');
+  await clickSel('[data-entity="shore-observe"]'); await sleep(650);
+  check('听风滩（scene）：点「看一会儿」→ 手记 +1（只看、不采集）', (await q('Object.values(window.__QILAN__.state.shoreLog.observed).reduce((a, b) => a + (Number(b) || 0), 0) > ' + shoreBefore)));
+  await clickSel('[data-entity="shore-back"]'); await waitFor('window.__QILAN__.shoreOpen === false', 4000); await sleep(500);
+  check('回岸石阶 → 回到世界（潮滩关闭 / 无遗留面板）', (await q('window.__QILAN__.shoreOpen === false && window.__QILAN__.panel === null')));
 
   console.log('\nD. 其余六窗：场景实体动作');
   // 潮心馆
@@ -163,6 +171,7 @@ async function main() {
   check('潮心馆：3 座潮眼石座 / 6 枚卷种石 / 3 枚读法签 / 零 .btn', (await q('document.querySelectorAll(".sf-orb").length === 3 && document.querySelectorAll(".sf-stone").length >= 3 && document.querySelectorAll(".sf-seal").length === 3 && ' + VIS_BTN + ' === 0')));
   await clickSel('[data-entity="heart-slot-2"]'); await sleep(250);
   await clickSel('[data-entity="heart-track-stars"]'); await sleep(450);
+  check('场景焦点：点选后焦点留在被触发的实体上（键盘可继续）', (await q('document.activeElement?.dataset?.entity === "heart-track-stars"')));
   await clickSel('[data-entity="heart-mode-flow"]'); await sleep(450);
   check('潮心馆（实体）：第 3 股潮眼 → 星图数理 · 流读', (await q('window.__QILAN__.state.slots[2]?.track === "stars" && window.__QILAN__.state.slots[2]?.mode === "flow"')));
   await escape(); await waitFor('window.__QILAN__.panel === null', 3000); await sleep(250);
@@ -203,6 +212,20 @@ async function main() {
   check('望潮台铜册可翻馆运簿（8 张 0 解锁，scene 打开）', (await q('document.querySelectorAll(".gallery-card").length === 8 && document.querySelectorAll(".gallery-card.is-unlocked").length === 0')));
   await escape(); await waitFor('window.__QILAN__.modal === null', 3000);
   await clickSel('[data-entity="terrace-exit"]'); await waitFor('window.__QILAN__.panel === null', 3000); await sleep(300);
+
+  // 守夜（整屏纸面场景；回到灯下是纸面实体）
+  await ev('window.__QILAN__.teleport("terrace")'); await waitFor('window.__QILAN__.panel === "terrace"', 6000); await sleep(350);
+  await clickSel('[data-entity="terrace-night"]'); await waitFor('window.__QILAN__.nightWatch === true', 5000); await sleep(650);
+  check('守夜（scene）：整屏夜色 / 回到灯下是纸面实体 / 零 .btn', (await q('!!document.querySelector("#night-watch-screen .scene-paper-act") && document.querySelectorAll("#night-watch-screen .btn").length === 0 && ' + VIS_BTN + ' === 0')));
+  await shot('67-night-watch-scene.png');
+  await clickSel('#night-watch-screen [data-action="exit-night-watch"]'); await waitFor('window.__QILAN__.nightWatch === false', 4000); await sleep(400);
+
+  // 留馆（长椅 -> 沉浸挂机；回到案前 / 听树均为纸面实体）
+  await ev('window.__QILAN__.openPanel("desk")'); await waitFor('window.__QILAN__.panel === "desk"', 4000); await sleep(350);
+  await clickSel('[data-entity="desk-idle"]'); await waitFor('window.__QILAN__.idle === true', 5000); await sleep(650);
+  check('留馆（scene）：长椅 → 留馆 / 回到案前与听树是纸面实体 / 零 .btn', (await q('!!document.querySelector("#idle-hud .scene-paper-act") && document.querySelectorAll("#idle-hud .btn").length === 0 && ' + VIS_BTN + ' === 0')));
+  await shot('68-idle-scene.png');
+  await clickSel('#idle-hud [data-action="exit-idle"]'); await waitFor('window.__QILAN__.idle === false', 4000); await sleep(400);
 
   console.log('\nE. 校书场景变体（图志书签 → 校书房）');
   await ev('window.__QILAN__.openPanel("desk")'); await waitFor('window.__QILAN__.panel === "desk"', 4000); await sleep(350);

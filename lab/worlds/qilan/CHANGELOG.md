@@ -3,6 +3,25 @@
 > 实验区项目自记；时间取东八区。世界与设计细节见 `README.md` 与 `docs/`。
 
 
+## [1.7.0] - 2026-12-24 13:44 · 场景收尾：听风滩 / 留馆 / 守夜实体化、焦点无障碍与 WebGL 自动回退 QA
+
+### 新增
+
+- **听风滩 scene 变体**：`shoreScreenHTML(state, meta, { activeId, scene: isSceneMode() })`；`shore-spot` / `shore-now-chip` 改 `data-entity` + `data-act`；观察镜（`shore-observe`）、照护叶（`shore-care`）、回岸石阶（`shore-back`）为 `.scene-paper-act` 实体；scene 下 0 `.btn`；`?ui=buttons` 保留旧按钮。
+- **留馆 / 守夜**：整屏「回到案前 / 听树 / 回到灯下」scene 下为 `.scene-paper-act` 纸面实体（0 `.btn`），纳入场景 QA。
+- **无障碍焦点**：`renderPanel` scene 分支给 `.sf-head h2` 设 `tabindex=-1` 并聚焦；动作后按 `data-key` 还原焦点到实体（如 `heart-track-stars`）；原生 `<button>` + `data-entity` 不依赖指针。
+- **WebGL 自动回退 QA**：`qa-fallback` 第二程以默认 scene + 禁用 WebGL 启动；标题铜环实体仍在 → 进入游戏世界失败 → 自动 `forceUiButtons` / `data-ui-mode=buttons`，HUD 与七窗底栏 7 项回来，`meta.settings.uiButtons` 仍 `false`（不写偏好）；截图 `69-fallback-auto-scene.png`。
+- **QA 计数**：`qa:scene` 42 → **49 / 49**、9 → **12 张截图（57–68）**（新增焦点 2、听风滩 3、守夜 1、留馆 1）；`qa:fallback` 6 → **9 / 9**、2 → **3 张截图（34/35/69）**；旧 `qa` 仍 140 / 140；`npm test` 49 / 49；`playtest` 8 / 8；截图 **69**。
+- 文档：README v1.7、design-notes §17、qa-report v1.7（§2.3 / §2.5 补项）、06 号提案 §12.3 收尾；`package.json` 1.6.1 → **1.7.0**。
+
+### 变更
+
+- 只改呈现 / 交互层与 QA，**不改规则、数值、8 馆运、三条主线、存档版本**；`qa:fallback` 第二程验证的是既有 `forceUiButtons` 自动回退机制。
+
+### Verification
+
+- `npm run qa:scene` → **49 / 49**（12 张截图 `57–68`）；`npm run qa` → **140 / 140**；`npm run qa:fallback` → **9 / 9**（3 张截图）；`npm test` → 49 / 49；`npm run playtest` → 8 / 8；`npm run check` 通过；总截图 **69 张**，0 console error。
+
 ## [1.6.1] - 2026-12-24 13:21 · 信笺场景实体化：未拆的来信、回笺选项与纸面动作
 
 ### 新增

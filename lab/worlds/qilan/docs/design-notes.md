@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.6.1 · 2026-12-24  
+> v1.7.0 · 2026-12-24  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -288,7 +288,21 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **面板复用**：`renderPanel` 在 scene 下渲染 `sceneFocusHTML` 到原 `#panel-content`；`#side-panel` 由 CSS 改为全屏（`.scene-focus`）；`app.panelLoc='desk'` 作为伪窗（`openPanel` 放行）；`panelMutate` / `refreshAll` / 潮钟暂停（`app.panelLoc`）不变。`closePanel` 清 `scenePick` / `sceneArmed`。
 - **场景变体**：`tidePoolHTML(state,{scene:true})` 7 个 `tp-action tp-obj` + `data-entity="tide-pool-*"`；`pageScrollHTML(...,{scene})` 的 rotate / leave-blank 变 `.ps-entity-btn`；`collationHTML(...,{scene})` 的 path / start / end-turn / skip 变 `.cl-scene-ribbon` / `.cl-scene-link`；`codex.js` `createCodexView({scene})`；图志 tab 加 `data-entity="codex-bookmark-*"`；intro `introHTML(meta,{scene})` 把 `intro-done` 换成 `.scene-intro-ring[data-entity="intro-ring"]`。
 - **设置**：`openSettings`（type=settings，`settingsHTML`）；`toggleUiButtons` 立即应用、保存、重渲染面板；`Esc` 在无面板的 scene 下打开设置；`settingsHTML` 是唯一保留常规 `.btn` 的系统页。
-- **QA**：`scripts/qa-scene.mjs`（端口 8847，独立 profile）42 项、9 张截图 `57–65`、`docs/qa-scene-results.json`；旧 `qa.mjs` / `qa-fallback.mjs` 改用 `?ui=buttons`。`npm run check` 需 `screenshots ≥ 64` 与 scene 产物。
+- **QA**：`scripts/qa-scene.mjs`（端口 8847，独立 profile）49 项、12 张截图 `57–68`（v1.7）、`docs/qa-scene-results.json`；旧 `qa.mjs` / `qa-fallback.mjs` 改用 `?ui=buttons`。`npm run check` 需 `screenshots ≥ 69` 与 scene 产物。
 - **纸面动作**：`sceneifyLegacyActions(root)` 在 scene 下把阅读纸页 / 结局 / 听风滩 / 守夜 / 留馆里遗留的 `.btn` 转为 `.scene-paper-act`（保留 `data-action`、`data-entity` 与无障碍），旧 `?ui=buttons` 不转换。scene QA 已覆盖 `setPhase(13) → 望潮台大灯两步举灯 → ending`（64-ending-scene）。
 - **来信实体**：scene 下 `activeEvent` 不再自动弹层；`#scene-event-letter`（`data-entity="event-letter"`、`data-act="open-event-letter"`）浮在潮钟下，点击才 `openEventModal()`；`applySceneEventLetter()` 在 modal / idle / shore / night-watch 中隐藏；`event-opt` 加 `data-entity`；旧 `?ui=buttons` 仍自动弹层。
 - **已知边界**：来笺落笔结果 / 听风滩 / 留馆 / 守夜整屏仍保留纸面动作，尚未完全实体化；scene QA 覆盖到望潮夜 / 结局与未拆来信，未跑完整一季分支（旧 QA 覆盖全季）；未做 2D 实体世界 fallback。后续按提案 §12.2 继续。
+
+
+---
+
+### 17. v1.7 场景收尾：听风滩 / 留馆 / 守夜 + 焦点无障碍 + WebGL 自动回退 QA（2026-12-24）
+
+**承接 06 号提案 §12.2 的剩余边界项**；无规则 / 数值 / 存档变化。
+
+- **听风滩 scene 变体**：`shoreScreenHTML(state, meta, { activeId, scene: isSceneMode() })`。scene 下 `shore-spot` / `shore-now-chip` 用 `data-entity` + `data-act`（`shore-item`）；观察镜（`shore-observe`）、照护叶（`shore-care`）、回岸石阶（`shore-back`）改为 `.scene-paper-act` 实体；`renderShore` 传 `scene`；`?ui=buttons` 旧路径保留原 `.btn` 与 data-action。旧 QA 的 `[data-action="shore-*"]` 选择器只在 fallback 下。
+- **留馆 / 守夜**：沿用 `sceneifyLegacyActions`；`enterNightWatch` / `enterIdle` 后的「回到灯下 / 回到案前 / 听树」为 `.scene-paper-act`（`data-entity` + `data-action` 双留），scene 下 0 个 `.btn`。
+- **焦点无障碍**：`renderPanel` scene 分支为 `.sf-head h2` 设 `tabindex=-1` 并聚焦；`focusKey` 动作后按 `data-key` 把焦点还回触发的实体（如选卷种石后回到 `heart-track-stars`）；`Tab` 仍可继续走到下一个原生按钮。
+- **WebGL 自动回退 QA**：`qa-fallback.mjs` 增加第二程（清 localStorage、默认 URL 不带 `?ui=buttons`、禁用 WebGL）：标题仍显铜环实体；进入游戏世界失败 → `forceUiButtons` 立即切 `data-ui-mode=buttons`，HUD / 底栏 7 项回来，`meta.settings.uiButtons` 仍 false；截图 `69-fallback-auto-scene.png`。`qa:fallback` 9 / 9、3 张截图。
+- **QA**：`qa-scene` 49 / 49、12 张截图 `57–68`（新增 66–68），新增 7 项：焦点 2、听风滩 3、守夜 1、留馆 1；`qa` 140 / 140；tests 49；playtest 8；截图 69。
+- **边界**：来笺正文 / 落笔结果仍是纸面；听风滩 / 留馆 / 守夜动作以纸面实体按钮承载（原生 button + data-entity，不是 3D 实物）；无 2D 实体世界 fallback。

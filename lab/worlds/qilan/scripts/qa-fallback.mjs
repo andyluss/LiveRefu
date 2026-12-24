@@ -55,10 +55,22 @@ try {
   await shot('35-fallback-game.png');
   await click('.dock-loc[data-location="heart"]'); await waitFor('window.__QILAN__.panel === "heart"', 5000); await sleep(400);
   check('回退模式下潮窗侧栏照常打开与操作（潮心馆）', await q('window.__QILAN__.panel === "heart" && document.querySelectorAll(".slot-card").length === 3'));
-  check('回退模式 console error = 0（只有标题 scene 的 1 条降级 warn）', errors.length === 0, errors.slice(0, 3).join(' | '));
-  const report = { ranAt: new Date().toISOString(), checks, failed, errors, warnings, screenshots: ['34-fallback-title.png', '35-fallback-game.png'] };
+
+  // ── 第二程：默认 scene（不带 ?ui=buttons）+ WebGL 被禁 → 进入游戏时自动临时打开备选界面 ──
+  await ev('localStorage.clear()');
+  await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
+  await waitFor('window.__QILAN__ && window.__QILAN__.screen === "title"'); await sleep(2300);
+  check('默认 scene + WebGL 被禁：标题场景实体可见（铜环），旧标题导航隐藏', await q('document.body.dataset.uiMode === "scene" && !!document.querySelector("[data-entity=title-ring]") && getComputedStyle(document.querySelector(".title-nav")).display === "none"'));
+  await click('[data-entity="title-ring"]'); await waitFor('window.__QILAN__.screen === "game"', 12000); await sleep(1400);
+  check('默认 scene 进入游戏：世界失败 → 自动临时打开备选界面（data-ui-mode=buttons / HUD 与七窗底栏回来）', await q('window.__QILAN__.worldFailed === true && document.body.dataset.uiMode === "buttons" && getComputedStyle(document.querySelector(".hud-actions")).display !== "none" && document.querySelectorAll(".dock-loc").length === 7'));
+  check('自动回退不写偏好：meta.settings.uiButtons 仍为 false（下次仍是 scene）', await q('window.__QILAN__.meta.settings.uiButtons === false'));
+  if ((await q('window.__QILAN__.modal')) === 'intro') await click('[data-action="intro-done"]');
+  await waitFor('window.__QILAN__.modal === null', 5000); await sleep(600);
+  await shot('69-fallback-auto-scene.png');
+  check(`回退模式 console error = 0（降级 warn ${warnings.length} 条，不阻断）`, errors.length === 0, errors.slice(0, 3).join(' | '));
+  const report = { ranAt: new Date().toISOString(), checks, failed, errors, warnings, screenshots: ['34-fallback-title.png', '35-fallback-game.png', '69-fallback-auto-scene.png'] };
   writeFileSync(resolve(ROOT, 'docs', 'qa-fallback-results.json'), JSON.stringify(report, null, 2));
-  console.log(`\n${failed ? `✗ fallback QA 有 ${failed} 项失败` : `✓ fallback QA 全部通过：${checks.length} 项检查，2 张截图，0 console error`}`);
+  console.log(`\n${failed ? `✗ fallback QA 有 ${failed} 项失败` : `✓ fallback QA 全部通过：${checks.length} 项检查，3 张截图，0 console error`}`);
   process.exitCode = failed ? 1 : 0;
 } catch (e) {
   console.error('QA fallback 中断：', e); process.exitCode = 1;

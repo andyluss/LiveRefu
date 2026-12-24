@@ -31,6 +31,7 @@ export function shoreEntryHTML(state) {
 
 /** 主潮滩全屏视图。ui = { activeId }。 */
 export function shoreScreenHTML(state, meta, ui = {}) {
+  const scene = !!ui.scene;
   const info = phaseInfo(state.phase, state.phaseT);
   const low = isLowTide(state.phase);
   const items = shoreItemsAt(state.phase);
@@ -47,7 +48,8 @@ export function shoreScreenHTML(state, meta, ui = {}) {
   const spotHTML = items.map((it) => {
     const st = Number(log.observed[it.id]) || 0;
     const cared = !!log.cared[it.id];
-    return `<button class="shore-spot ${it.id === activeId ? 'is-active' : ''} ${st > 0 ? 'is-seen' : ''}" type="button" data-action="shore-item" data-shore="${it.id}" data-key="shore-spot-${it.id}" style="left:${it.x}%;top:${it.y}%;--sc:${it.color}" aria-label="${esc(it.name)}，${esc(it.species)}${st > 0 ? '（已见过）' : ''}">
+    const act = scene ? `data-entity="shore-spot-${it.id}" data-act="shore-item"` : 'data-action="shore-item"';
+    return `<button class="shore-spot ${it.id === activeId ? 'is-active' : ''} ${st > 0 ? 'is-seen' : ''}" type="button" ${act} data-shore="${it.id}" data-key="shore-spot-${it.id}" style="left:${it.x}%;top:${it.y}%;--sc:${it.color}" aria-label="${esc(it.name)}，${esc(it.species)}${st > 0 ? '（已见过）' : ''}">
       <span class="shore-spot-halo" aria-hidden="true"></span>
       <span class="shore-spot-glyph" aria-hidden="true">${shorePortrait(it.id)}</span>
       <span class="shore-spot-name">${esc(it.name)}</span>
@@ -57,7 +59,8 @@ export function shoreScreenHTML(state, meta, ui = {}) {
 
   const listHTML = items.map((it) => {
     const st = Number(log.observed[it.id]) || 0;
-    return `<button class="shore-now-chip ${it.id === activeId ? 'is-on' : ''}" type="button" data-action="shore-item" data-shore="${it.id}" data-key="shore-now-${it.id}" aria-pressed="${it.id === activeId}"><span style="--sc:${it.color}" class="shore-now-dot">${esc(it.glyph)}</span>${esc(it.name)}${st > 0 ? ` <small>${st >= maxObserveStage(it) ? '已记' : '见过'}</small>` : ''}</button>`;
+    const act = scene ? `data-entity="shore-now-${it.id}" data-act="shore-item"` : 'data-action="shore-item"';
+    return `<button class="shore-now-chip ${it.id === activeId ? 'is-on' : ''}" type="button" ${act} data-shore="${it.id}" data-key="shore-now-${it.id}" aria-pressed="${it.id === activeId}"><span style="--sc:${it.color}" class="shore-now-dot">${esc(it.glyph)}</span>${esc(it.name)}${st > 0 ? ` <small>${st >= maxObserveStage(it) ? '已记' : '见过'}</small>` : ''}</button>`;
   }).join('');
 
   let cardHTML = '';
@@ -78,8 +81,12 @@ export function shoreScreenHTML(state, meta, ui = {}) {
       ${st === 0 ? `<p class="shore-invite">${active.kind === 'neighbor' ? '它就在那里。你可以看一会儿——不用做任何事，也不用把它带走。' : '潮水把它留在石缝边。看一会儿，再决定要不要记下来。'}</p>` : ''}
       ${cared && active.care ? `<p class="shore-care"><span>${icon('leaf', 14)} 你轻轻做过一件事</span>${esc(active.care.after)}</p>` : ''}
       <div class="shore-actions">
-        ${nextStage ? `<button class="btn btn-primary btn-small" type="button" data-action="shore-observe" data-shore="${active.id}" data-key="shore-look-${active.id}">${st === 0 ? '看一会儿' : '再看一会儿'} ${icon('eye', 14)}</button>` : `<span class="shore-done">${icon('check', 14)} 已经看够了</span>`}
-        ${active.care && st >= 1 && !cared ? `<button class="btn btn-glass btn-small" type="button" data-action="shore-care" data-shore="${active.id}" data-key="shore-care-${active.id}">${esc(active.care.label)}</button>` : ''}
+        ${nextStage ? (scene
+          ? `<button class="scene-paper-act shore-entity-observe" type="button" data-entity="shore-observe" data-act="shore-observe" data-shore="${active.id}" data-key="shore-look-${active.id}"><i>看</i><span>${st === 0 ? '看一会儿' : '再看一会儿'}</span> ${icon('eye', 14)}</button>`
+          : `<button class="btn btn-primary btn-small" type="button" data-action="shore-observe" data-shore="${active.id}" data-key="shore-look-${active.id}">${st === 0 ? '看一会儿' : '再看一会儿'} ${icon('eye', 14)}</button>`) : `<span class="shore-done">${icon('check', 14)} 已经看够了</span>`}
+        ${active.care && st >= 1 && !cared ? (scene
+          ? `<button class="scene-paper-act is-small shore-entity-care" type="button" data-entity="shore-care" data-act="shore-care" data-shore="${active.id}" data-key="shore-care-${active.id}"><i>${icon('leaf', 12)}</i>${esc(active.care.label)}</button>`
+          : `<button class="btn btn-glass btn-small" type="button" data-action="shore-care" data-shore="${active.id}" data-key="shore-care-${active.id}">${esc(active.care.label)}</button>`) : ''}
       </div>
       ${st === 0 ? `<p class="shore-tip">看一会儿，会记下一笔手记${active.kind === 'neighbor' ? '，第一眼还会得一点烛思' : ''}。不催你，也不给你打分。</p>` : ''}
       ${st > 0 ? `<p class="shore-tip">手记在《万卷图志》的「滩上」里会一直留着；这一潮看不完的，下一潮再来。</p>` : ''}
@@ -90,7 +97,7 @@ export function shoreScreenHTML(state, meta, ui = {}) {
 
   return `<div class="shore-inner">
     <header class="shore-top">
-      <button class="btn btn-glass btn-small shore-back" type="button" data-action="shore-back" data-key="shore-back">${icon('arrowLeft', 15)} 回浮根圃</button>
+      ${scene ? `<button class="scene-paper-act is-small shore-back" type="button" data-entity="shore-back" data-act="shore-back" data-key="shore-back">${icon('arrowLeft', 15)} 回浮根圃</button>` : `<button class="btn btn-glass btn-small shore-back" type="button" data-action="shore-back" data-key="shore-back">${icon('arrowLeft', 15)} 回浮根圃</button>`}
       <div class="shore-heading"><div class="shore-eyebrow">THE INTERTIDAL · 潮间带</div><h2 id="shore-title" tabindex="-1">听风滩 <small>潮退时，来坐一会儿</small></h2></div>
       <div class="shore-tide"><span class="shore-tide-dot" aria-hidden="true"></span><div><b>${esc(info.partName)} · 低潮</b><small>潮水还有 <span id="shore-remain">${mm}:${ss}</span> 回来</small></div></div>
     </header>

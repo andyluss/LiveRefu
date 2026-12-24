@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T05:27:09.395Z",
+  "ranAt": "2026-12-24T05:41:14.867Z",
   "mode": "scene",
   "viewport": {
     "desktop": [
@@ -86,6 +86,11 @@
       "detail": ""
     },
     {
+      "name": "场景焦点：打开近景后焦点落到场景标题（h2 tabindex=-1）",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "走到听潮埠案头：全屏场景 / 10 件实体 / 零 .btn",
       "ok": true,
       "detail": ""
@@ -126,7 +131,27 @@
       "detail": ""
     },
     {
+      "name": "听风滩（scene）：石阶 → 纸面潮滩；观察 / 照护 / 回岸都是场景实体 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "听风滩（scene）：点「看一会儿」→ 手记 +1（只看、不采集）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "回岸石阶 → 回到世界（潮滩关闭 / 无遗留面板）",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "潮心馆：3 座潮眼石座 / 6 枚卷种石 / 3 枚读法签 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "场景焦点：点选后焦点留在被触发的实体上（键盘可继续）",
       "ok": true,
       "detail": ""
     },
@@ -186,6 +211,16 @@
       "detail": ""
     },
     {
+      "name": "守夜（scene）：整屏夜色 / 回到灯下是纸面实体 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "留馆（scene）：长椅 → 留馆 / 回到案前与听树是纸面实体 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "校书（scene）：三条书函（scene ribbon）/ 8 页签 / 零 .btn",
       "ok": true,
       "detail": ""
@@ -236,6 +271,9 @@
     "59-desk-scene.png",
     "60-codex-pages-scene.png",
     "61-garden-scene.png",
+    "66-shore-scene.png",
+    "67-night-watch-scene.png",
+    "68-idle-scene.png",
     "62-collation-scene.png",
     "64-ending-scene.png",
     "63-mobile-scene.png"

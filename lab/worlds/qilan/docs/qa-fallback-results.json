@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T05:25:10.630Z",
+  "ranAt": "2026-12-24T05:41:38.647Z",
   "checks": [
     {
       "name": "WebGL 被禁时标题仍显示（CSS 场景 fallback 可见）",
@@ -27,7 +27,22 @@
       "detail": ""
     },
     {
-      "name": "回退模式 console error = 0（只有标题 scene 的 1 条降级 warn）",
+      "name": "默认 scene + WebGL 被禁：标题场景实体可见（铜环），旧标题导航隐藏",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "默认 scene 进入游戏：世界失败 → 自动临时打开备选界面（data-ui-mode=buttons / HUD 与七窗底栏回来）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "自动回退不写偏好：meta.settings.uiButtons 仍为 false（下次仍是 scene）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "回退模式 console error = 0（降级 warn 2 条，不阻断）",
       "ok": true,
       "detail": ""
     }
@@ -35,10 +50,12 @@
   "failed": 0,
   "errors": [],
   "warnings": [
+    "[qilan-title] 3D 标题场景初始化失败，已降级： WebGL2 context unavailable",
     "[qilan-title] 3D 标题场景初始化失败，已降级： WebGL2 context unavailable"
   ],
   "screenshots": [
     "34-fallback-title.png",
-    "35-fallback-game.png"
+    "35-fallback-game.png",
+    "69-fallback-auto-scene.png"
   ]
 }
