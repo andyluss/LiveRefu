@@ -225,8 +225,9 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/proposals/buye-design.md`](docs/proposals/buye-design.md) | **《补页成图》玩法设计稿 v0.1 + v1.3 接入回执**：5×5 卷面、十二潮、两点墨、10 套互文、留白、卷评、接入方案、验证标准与待确认问题 |
 | [`docs/proposals/collation-design.md`](docs/proposals/collation-design.md) | **《校书有灵》玩法设计稿 + v1.4 接入回执**：三条路、24 张校勘牌、6 卷、四回合三灯油、同席、奖励与校书录 |
 | [`docs/proposals/tide-pool-design.md`](docs/proposals/tide-pool-design.md) | **《一池一世界》玩法设计稿 + v1.5 接入回执**：五环境、七位邻居、每潮两次照料、潮池卡与馆运簿 |
+| [`docs/proposals/scene-first-interaction.md`](docs/proposals/scene-first-interaction.md) | **场景实体优先交互提案 · 回到场景里**（v0.1，待拍板）：默认全部从场景实体进入、UI 按钮收进设置备选；实体清单 / 备选界面 / 无障碍 / 技术方案 / 分期与验收 |
 | [`docs/prototypes/buye-prototype.html`](docs/prototypes/buye-prototype.html) | **《补页成图》可点击验证原型**（独立单页，零依赖）：系统 / 浅色 / 深色三态；预览见 [中盘](docs/prototypes/buye-preview.png) / [结卷](docs/prototypes/buye-finish.png) |
-| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.5.0） |
+| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.5.1） |
 
 ---
 
