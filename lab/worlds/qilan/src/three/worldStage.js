@@ -707,6 +707,7 @@ export function createWorldStage(canvas, options = {}) {
         frames: frameCount, render: { calls: info.render.calls, triangles: info.render.triangles },
         phase: clockPhase, phaseT: +clockT.toFixed(2),
         bounds: { rx: ISLAND_BOUNDS.rx, rz: ISLAND_BOUNDS.rz, cz: ISLAND_BOUNDS.centerZ }, layoutScale: LAYOUT_SCALE,
+        ground: { topAlpha: art.terrain?.top?.material?.opacity ?? 1, topTransparent: !!art.terrain?.top?.material?.transparent, leafBed: !!art.terrain?.leafBed, leafBedOpaque: art.terrain?.leafBed ? art.terrain.leafBed.material.transparent === false : false, pathLift: art.paths?.group?.position?.y ?? 0 },
         pheno: art.getPheno?.() ?? null,
         rays: art.getRays?.() ?? 0,
       };

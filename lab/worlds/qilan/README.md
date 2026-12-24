@@ -111,6 +111,14 @@ cd lab/worlds/qilan
 - **去哪了**：望潮夜结局新增「这一季，你在灯下校了几卷」校书录；`meta.collations` 进馆运簿《往季校书录》；新一季重新选路。**没有新货币，只定本 +1 烛思，不改 8 馆运阈值**。
 - **验证**：`tests/collation.test.mjs` 7 项（总 45）；QA 新增 11 项（总 132），截图 53–55；`playtest` 8/8 不变。设计稿：[`docs/proposals/04-collation-design.md`](docs/proposals/04-collation-design.md)。
 
+### v1.10 · 岛顶草地 / 沙地半透明：透出「荷叶托底」的叶脉，不再像悬空的实心板
+
+- **岛顶地面**：`buildTerrain` 的 `topMat` 改为 `transparent: true, opacity: 0.84, depthWrite: false`（`renderOrder=-1`），草地与沙地保留原 vertex color，但能让下面的叶脉透出来。
+- **荷叶托底**：岛面下 `-0.155` 铺一层 `leafBed`（比岛面大 2.2% 的不透明叶盘，1024 贴图：放射叶脉 18 条 + 同心叶脉 + 叶缘 + 小缺口）——透过半透明地面看到叶脉，岛缘露出半叶围边；地面不再像悬空实心板。托底用不透明材质，先于透明岛面绘制，避免透明排序把叶盘盖在草地上。
+- **步道不穿帮**：`paths` 组整体抬 4cm，确保 ±3.5cm 的岛面起伏不会顶穿广场 / 石径 / 落脚石而露出叶脉；`leafBed` 不参与碰撞 / 寻路。
+- **验证**：`qa:scene` 增 1 项「岛顶半透明：opacity 0.84 / 不写深度 / 叶脉托底 / 步道抬 4cm」→ **51 / 51**、12 张截图；旧 `qa` 140 / 140；`qa:fallback` 9 / 9；`npm test` 49 / 49；`playtest` 8 / 8；截图 69。`getDebug().ground` 暴露 `topAlpha / topTransparent / leafBed / leafBedOpaque / pathLift`。
+- 新截图：[58-world-scene.png](screenshots/58-world-scene.png)（默认 scene）· [03-island-day.png](screenshots/03-island-day.png)（HUD）；`09-garden` / mobile 等随 QA 重拍。无规则 / 数值 / 存档变化。
+
 ### v1.9 · 岛的实际占地铺开：`×1.16` 岛面、建筑外扩、路径 / 码头 / 寻路跟随
 
 - **岛面**：`ISLAND_BOUNDS rx 18.2 → 21.1`、`rz 14.2 → 16.5`（×1.16，面积约 **+35%**）；地形 / 岸线 / 植被 / 树 / 岩石按新边界重新生成。
@@ -237,13 +245,13 @@ screenshots/            QA 生成 69 张最终截图（旧主流程 54 + 场景�
 npm test            # 49 项：内容结构 / 模拟规则 / 8 馆运通关 / 潮间带与年轮回声 / 物候 / 机器年轮 / 余潮 / 修补 / 补页成图 / 校书有灵 / 一池一世界
 npm run playtest    # 8 条确定性策略 → 8 个不同结局（实测 8/8）
 npm run qa          # 备选界面（?ui=buttons）旧全流程 140 项断言 + 54 张截图 + 0 console error
-npm run qa:scene    # 默认场景实体全流程 50 项断言 + 12 张截图 + 0 console error
+npm run qa:scene    # 默认场景实体全流程 51 项断言 + 12 张截图 + 0 console error
 npm run qa:fallback # 禁用 WebGL 的回退链路 9 项断言 + 3 张截图 + 0 console error
 npm run check       # 内容 / 交付 / 文档自检
 npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 1440 --height 900
 ```
 
-**最近一次验收（2026-12-24）**：`npm test` 49/49 通过；`npm run playtest` 8/8；`npm run qa` **140/140** 通过、54 张截图；`npm run qa:scene` **50/50** 通过、12 张截图；`npm run qa:fallback` **9/9** 通过、3 张截图；合计 **69 张截图、0 console error**。证据在 [`docs/qa-results.json`](docs/qa-results.json)、[`docs/qa-fallback-results.json`](docs/qa-fallback-results.json) 与 [`docs/qa-report.md`](docs/qa-report.md)。细节与残余风险（Safari/Firefox、真机触屏、低端 GPU 帧率等）见该报告。
+**最近一次验收（2026-12-24）**：`npm test` 49/49 通过；`npm run playtest` 8/8；`npm run qa` **140/140** 通过、54 张截图；`npm run qa:scene` **51/51** 通过、12 张截图；`npm run qa:fallback` **9/9** 通过、3 张截图；合计 **69 张截图、0 console error**。证据在 [`docs/qa-results.json`](docs/qa-results.json)、[`docs/qa-fallback-results.json`](docs/qa-fallback-results.json) 与 [`docs/qa-report.md`](docs/qa-report.md)。细节与残余风险（Safari/Firefox、真机触屏、低端 GPU 帧率等）见该报告。
 
 > 环境：macOS + Node v24.22.1 + Chrome 159 Headless（SwiftShader 软件 WebGL）。`scripts/qa.mjs` 会自己启动静态服务器（默认 8846）与 Chrome，不需要显示器；可用 `QILAN_QA_PORT` / `CHROME` 覆盖。
 
@@ -257,7 +265,7 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/canon-brief.md`](docs/canon-brief.md) | 给内容作者与美术的速查简报 |
 | [`docs/design-notes.md`](docs/design-notes.md) | 设计命题、视觉 / UX / 3D / 架构决策、踩坑与已知边界 |
 | [`docs/balance-notes.md`](docs/balance-notes.md) | **最终数值**：公式、初始状态、行动、学徒、潮息、8 馆运阈值与 8 条通关证据 |
-| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：v1.9 的场景 QA 50 项 + 备选界面 QA 140 项 + 回退 9 项、49 项单测、v1.0.2 基线、缺陷修复表、残余风险 |
+| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：v1.10 的场景 QA 51 项 + 备选界面 QA 140 项 + 回退 9 项、49 项单测、v1.0.2 基线、缺陷修复表、残余风险 |
 | [`docs/qa-results.json`](docs/qa-results.json) | 最近一次 QA 的机器可读结果（逐条断言 + 截图清单） |
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
 | [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |

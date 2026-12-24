@@ -3,6 +3,17 @@
 > 实验区项目自记；时间取东八区。世界与设计细节见 `README.md` 与 `docs/`。
 
 
+## [1.10.0] - 2026-12-24 14:21 · 岛顶草地 / 沙地半透明：透出荷叶托底叶脉，不再像悬空实心板
+
+### 变更
+
+- **半透明岛顶**：`buildTerrain` 的 `topMat` → `transparent: true, opacity: 0.84, depthWrite: false`（`top.renderOrder=-1`）；草地 / 沙地保留原 vertex color 与 `receiveShadow`，让下层叶脉透出来。
+- **荷叶托底**：岛面下 `y=-0.155` 铺 `leafBed`（`CircleGeometry`，按 `rx*1.022 / rz*1.022` 比岛面大 2.2%）；1024² canvas 贴图：中心深青绿→边缘浅绿，18 条放射叶脉 + 4 圈同心叶脉 + 叶缘线 + 小缺口；叶盘用不透明材质先于透明 top 绘制，避免透明排序盖住地面；岛缘露出叶盘围边。
+- **步道防穿帮**：`paths` group `position.y = 0.04`，广场 / 石径 / 落脚石盖住 ±3.5cm 的岛面起伏；否则透明地面会偶尔顶穿广场露出叶脉。叶盘不参与碰撞 / 寻路。
+- **可诊断**：`getDebug().ground = { topAlpha, topTransparent, leafBed, leafBedOpaque, pathLift }`。
+- **QA**：`qa:scene` +1「岛顶半透明」→ **51 / 51**、12 张截图；旧 `qa` 140 / 140；`qa:fallback` 9 / 9；`npm test` 49 / 49；`playtest` 8 / 8；截图 **69 张**；`npm run check` 通过。
+- 文档：README v1.10、design-notes §20、qa-report v1.10；`package.json` 1.9.0 → **1.10.0**。**不改数值、规则、8 馆运、三条主线、存档版本。**
+
 ## [1.9.0] - 2026-12-24 14:04 · 岛的实际占地铺开：×1.16 岛面、建筑外扩、路径 / 码头 / 寻路跟随
 
 ### 变更

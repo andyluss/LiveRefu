@@ -557,10 +557,53 @@ function buildTerrain(root) {
   topGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   topGeo.setIndex(idx);
   topGeo.computeVertexNormals();
-  const topMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0 });
+  // v1.10：岛顶草地 / 沙地半透明——透出下面这层「荷叶托底」的叶脉，不再像一块悬空实心板
+  const topMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, transparent: true, opacity: 0.86, depthWrite: false });
   const top = new THREE.Mesh(topGeo, topMat);
   top.receiveShadow = true;
+  top.renderOrder = -1;
   root.add(top);
+
+  // 荷叶托底：一片比岛面略大的半透明叶盘（放射叶脉 + 同心叶脉 + 边缘 + 小缺口），铺在地面下 -0.155
+  const leafBedTex = makeTex(1024, 1024, (c, w, h) => {
+    c.fillStyle = '#8fce93'; c.fillRect(0, 0, w, h); // 整张不透明，贴合圆几何，避免 alpha 被忽略成黑边
+    const cx = w / 2, cy = h / 2, R = w * 0.5;
+    c.save();
+    c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.clip();
+    const grad = c.createRadialGradient(cx, cy, R * 0.05, cx, cy, R);
+    grad.addColorStop(0, '#13544a');
+    grad.addColorStop(0.62, '#22785a');
+    grad.addColorStop(0.93, '#58aa78');
+    grad.addColorStop(1, '#9bd196');
+    c.fillStyle = grad; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * TAU + 0.08;
+      c.beginPath();
+      c.moveTo(cx + Math.cos(a) * R * 0.08, cy + Math.sin(a) * R * 0.08);
+      c.quadraticCurveTo(cx + Math.cos(a + 0.07) * R * 0.56, cy + Math.sin(a + 0.07) * R * 0.56, cx + Math.cos(a - 0.015) * R * 0.985, cy + Math.sin(a - 0.015) * R * 0.985);
+      c.strokeStyle = i % 3 === 0 ? 'rgba(238,250,205,0.32)' : 'rgba(212,248,206,0.2)';
+      c.lineWidth = i % 3 === 0 ? 5.5 : 3.2; c.lineCap = 'round'; c.stroke();
+    }
+    for (const rr of [0.26, 0.45, 0.64, 0.81]) {
+      c.beginPath(); c.ellipse(cx, cy, R * rr, R * rr * 0.86, 0, 0, TAU);
+      c.strokeStyle = 'rgba(230,250,214,0.15)'; c.lineWidth = 3; c.stroke();
+    }
+    c.beginPath(); c.arc(cx, cy, R - 3, 0, TAU); c.strokeStyle = 'rgba(225,250,200,0.45)'; c.lineWidth = 7; c.stroke();
+    c.restore();
+    // 荷叶的小缺口：朝一侧收一道深色窄缝（不透明纹理下用颜色而不是 alpha 挖空）
+    c.save();
+    c.beginPath(); c.moveTo(cx + Math.cos(0.55) * R * 0.25, cy + Math.sin(0.55) * R * 0.25);
+    c.lineTo(cx + Math.cos(0.47) * R * 1.01, cy + Math.sin(0.47) * R * 1.01);
+    c.lineTo(cx + Math.cos(0.63) * R * 1.01, cy + Math.sin(0.63) * R * 1.01);
+    c.closePath(); c.fillStyle = 'rgba(16,68,56,0.92)'; c.fill(); c.restore();
+  });
+  leafBedTex.anisotropy = 8;
+  const leafBedMat = new THREE.MeshStandardMaterial({ map: leafBedTex, roughness: 0.56, metalness: 0.02, side: THREE.DoubleSide, color: '#eafff2' });
+  const leafBed = new THREE.Mesh(new THREE.CircleGeometry(1, 96), leafBedMat);
+  leafBed.rotation.x = -Math.PI / 2;
+  leafBed.scale.set(rx * 1.022, rz * 1.022, 1);
+  leafBed.position.set(0, -0.155, cz);
+  root.add(leafBed);
 
   // 岛的侧壁与浮根底座（倒锥形）
   const levels = [
@@ -655,7 +698,7 @@ function buildTerrain(root) {
     root.add(g); floaters.push(g);
   }
 
-  return { top, under, floaters, rootGroup, tipMats: [] };
+  return { top, under, leafBed, floaters, rootGroup, tipMats: [] };
 }
 
 function ribbonGeometry(points, width, y = 0.04, closed = false) {
@@ -693,6 +736,7 @@ function buildPaths(root) {
   const accentMat = std('#f7d794', { roughness: 0.65, metalness: 0.12 });
   const group = new THREE.Group();
   group.name = 'paths';
+  group.position.y = 0.04; // v1.10: 半透明岛面有 ±0.035 起伏，抬 4cm 让广场 / 步道仍稳稳盖住叶脉
   root.add(group);
 
   function addRibbon(points, width, { closed = false, base = true, accent = false } = {}) {

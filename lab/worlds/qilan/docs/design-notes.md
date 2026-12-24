@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.9.0 · 2026-12-24  
+> v1.10.0 · 2026-12-24  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -332,3 +332,17 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **取景**：v1.8 的 21.5/.61 不足以容纳 1.16× 岛面 → 桌面 `25.5 / .63`、窄屏 `29.5 / .66`；滚轮上限仍 32；`resetToSpawn` / 翻窗口 / 传送均用新默认。
 - **QA**：`qa-scene` 取景断言升级为 `bounds.rx≥21 && rz≥16.4 && layoutScale===1.16 && dist≥25 && elev≥.62`（仍 50 / 50，12 张）；旧 `qa` 的 `teleportPoint(3.4,10.5)` 改为 `(3.94,12.15)` → 140 / 140；`qa:fallback` 9 / 9；tests 49；playtest 8；截图 69（`03-island-day` / `58-world-scene` 等重拍）。
 - **边界**：这是几何坐标 / 路径 / 寻路层的改变；建筑与树本身大小未放大（只把间距铺开），中央广场 / 环线半径不变（留白更多在环外）。若后续还想更松，可再调 `LAYOUT_SCALE` 与 `DEFAULT_DIST` 比例。
+
+
+---
+
+### 20. v1.10 岛顶草地 / 沙地半透明 + 荷叶托底（2026-12-24）
+
+**动机**：用户反馈「给架在荷叶上的地面加点半透明，这样看起来才不像悬空的」，并确认目标为「岛顶整块草地与沙地」。只改呈现，不改规则 / 数值 / 存档。
+
+- **半透明地面**：`buildTerrain().topMat` 由不透明 `MeshStandardMaterial` → `transparent: true, opacity: 0.84, depthWrite: false`，`top.renderOrder = -1`；仍保留原 vertex color 的草 / 沙渐变、`receiveShadow`。
+- **荷叶托底（leafBed）**：在 `y=-0.155` 铺 `CircleGeometry(1, 96)`，按岛面椭圆 `rx*1.022 / rz*1.022` 放大（岛缘露出约 2.2% 的叶盘围边，含一侧小缺口）；1024² Canvas 贴图：中心深青绿→边缘浅绿，18 条放射叶脉 + 4 圈同心叶脉 + 叶缘线。**托底材质不透明**（不使用 alpha/透明排序）——因为实测三层透明（top / leafBed / glass）会按 renderOrder 排序把叶盘盖在草地上；改为不透明 opaque 先画，透明 top 后画，才能得到 0.84 草色 + 0.16 叶脉的正确混合。叶脉只在草地 / 沙地露出，不会盖住建筑或树。
+- **路径防穿帮**：`paths` group `position.y = 0.04`（原广场 0.012 / 路径 0.032–0.045，而地形有 ±0.035 噪声；不抬的话透明地面会偶尔顶穿广场，在中央广场看到叶脉）。抬 4cm 后 plaza / 石径 / 落脚石都稳稳盖住，不参与碰撞。
+- **可诊断**：`worldStage.getDebug().ground = { topAlpha, topTransparent, leafBed, leafBedOpaque, pathLift }`；`buildTerrain` 返回 `leafBed`。
+- **QA**：`qa-scene` 增 1 项半透明地面断言 → **51 / 51**、12 张截图（`58-world-scene` / `03-island-day` 等重拍，`09-garden` 等）；旧 `qa` 140 / 140；`qa:fallback` 9 / 9；tests 49；playtest 8；截图 69。视觉上：草地 / 沙地透出叶脉、岛缘有一圈半透明感的叶盘边（实际是叶盘不透明 + 地面半透明叠加）。
+- **边界**：叶盘只做视觉，不是新的可走地形 / 碰撞；夜间 / 不可行走区域不变。若要更「透」，调 `topMat.opacity`（0.80–0.90）即可；若要更明显叶缘，调 `leafBed.scale` 1.022。
