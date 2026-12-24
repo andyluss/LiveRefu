@@ -19,7 +19,7 @@
 | 潮间带 · 听风滩 | 年轮与回声 |
 | ![潮间带](screenshots/42-shore.png) | ![年轮](screenshots/39-ending-chronicle.png) |
 
-> 更多截图（56 张）在 [`screenshots/`](screenshots/)，从标题、到馆帖、七窗、信笺、图志（补页 / 校书）、后园潮池、结局、年轮、潮间带、听树、守夜、归馆笺到移动端全套都有。
+> 更多截图（64 张）在 [`screenshots/`](screenshots/)，从标题、到馆帖、七窗、信笺、图志（补页 / 校书）、后园潮池、结局、年轮、潮间带、听树、守夜、归馆笺到移动端全套都有；其中 `57–64` 是**场景实体优先**（默认 scene 模式）的验收截图。
 
 ---
 
@@ -111,6 +111,19 @@ cd lab/worlds/qilan
 - **去哪了**：望潮夜结局新增「这一季，你在灯下校了几卷」校书录；`meta.collations` 进馆运簿《往季校书录》；新一季重新选路。**没有新货币，只定本 +1 烛思，不改 8 馆运阈值**。
 - **验证**：`tests/collation.test.mjs` 7 项（总 45）；QA 新增 11 项（总 132），截图 53–55；`playtest` 8/8 不变。设计稿：[`docs/proposals/04-collation-design.md`](docs/proposals/04-collation-design.md)。
 
+### v1.6 · 场景实体优先交互——「回到场景里」（默认 scene 模式）
+
+> 默认不再从按钮进入世界：**走到、看见、碰到场景里的东西**。所有原有界面按钮收进「设置 → 交互 → 显示界面按钮（备选）」，默认关闭；打开后 HUD / 底栏 / 图钉 / 七窗面板按钮回来，场景实体仍可用。
+
+- **标题**：没有导航按钮——**听卷铜环**（新季 / 续守）、石座**大书**（图志）、**铜册**（馆运簿）、**木牌**（须知）、檐下**风铃**（声景）；右上角一枚「设」印可开设置。
+- **世界**：静默 HUD（只留潮钟 / 天气 + 一句提示）；7 块**潮窗木牌** + **听潮埠案头**牌；走近或点木牌，阿澄自己走过去。案头是一张摊着 10 件东西的桌子：图志、馆运簿、馆势碑、须知、便笺、风铃、听树、留馆、小柜、回标题。
+- **七窗全屏近景**（不再用右滑面板）：潮心馆的 3 座**潮眼石座** + 6 枚**卷种石** + 3 枚**读法签**；育才院 3 位**学徒** + 3 件**教法物** + **答辩铃**；织卷坊 3 条**书架书签** + 3 本**书脊** + 3 份**装帧样本** + 受潮旧书；青芷账房 3 张**阅览牌** + 3 只**用度壶** + **募捐匣 / 工单 / 借据**；缄默库 3 枚**政策印** + 3 台**机器** + 限位铜环 / 轮休布；浮根圃 3 块**口述石** + 下滩石阶 + 石臼 + **后园潮池**（7 件照料实体 + 池里的邻居）；望潮台**大灯 / 铜册 / 长椅 / 夜灯石 / 船**。
+- **主线也走实体**：图志页签是 8 条**书签**；补页的「转面 / 留白」是纸签，手牌与卷面直接点；校书的选路 / 开卷 / 把沙漏翻过 / 结卷不取牌都是**纸签 / 书函**；潮池 7 件照料都在池边；到馆帖主按钮是**铜环**。
+- **两步确认**：望潮夜 = 碰一下大灯 → 再碰一下**把灯举起来**；收灯 = 拿灯罩 → 再碰一下**盖灯罩**（不用通用确认弹窗）。
+- **设置 → 交互**：`meta.settings.uiButtons`，默认 `false`；打开「显示界面按钮（备选）」后原 HUD / 底栏 / 图钉 / 旧七窗面板全部回来，实体仍可用。旧 QA 走 `?ui=buttons` 兼容路径；备选偏好跨季保存。
+- **验证**：`npm run qa:scene` **38 / 38**（8 张截图 `57–64`）、旧 `npm run qa` 仍 **140 / 140**（备选界面路径）、`qa:fallback` 6 / 6；`npm test` 49 / 49；`playtest` 8 / 8；截图合计 **64 张**。设计/实现记录：[`docs/proposals/06-scene-first-interaction.md`](docs/proposals/06-scene-first-interaction.md) 与 `docs/design-notes.md` §16。
+- **边界**：阅读纸页（图志内文、馆运簿、到馆帖正文、来笺正文 / 落笔、结局纸面）与听风滩 / 留馆 / 守夜整屏仍保留原纸面控件，后续可继续实体化；数值、规则、8 馆运与三条主线未改。
+
 ### v1.5 · 主线玩法 D《一池一世界》——后园潮池生态缸
 
 - **浮根圃 → 后园潮池**：一汪自己的潮水。每潮 **2 次照料**（添石 / 理草 / 遮荫 / 让光 / 挖深 / 填浅 / 晾旧页）；五项环境**水深 / 遮荫 / 礁石 / 海草 / 纸气**决定谁来。
@@ -177,7 +190,7 @@ scripts/                playtest.mjs · qa.mjs · check-content.mjs · shot.mjs
 tests/                  content.test.mjs · sim.test.mjs · playtest.test.mjs · chronicle.test.mjs · phenology.test.mjs · v12-extras.test.mjs · pageScroll.test.mjs · collation.test.mjs · tidePool.test.mjs（49 项）
 docs/                   world-bible · canon-brief · design-notes · balance-notes · qa-report · qa-results.json · build-contract（历史契约） · theory/ · proposals/ · prototypes/
 vendor/three.module.js  Three.js r187
-screenshots/            QA 生成 56 张最终截图（主流程 54 + WebGL 回退 2）
+screenshots/            QA 生成 64 张最终截图（旧主流程 54 + 场景实体 8 + WebGL 回退 2）
 ```
 
 - **纯模拟核心**：所有动作返回新 state；`hydrateRun` 做存档清洗；时间由调用方给，单测可完整快进一季。
@@ -196,13 +209,14 @@ screenshots/            QA 生成 56 张最终截图（主流程 54 + WebGL 回�
 ```bash
 npm test            # 49 项：内容结构 / 模拟规则 / 8 馆运通关 / 潮间带与年轮回声 / 物候 / 机器年轮 / 余潮 / 修补 / 补页成图 / 校书有灵 / 一池一世界
 npm run playtest    # 8 条确定性策略 → 8 个不同结局（实测 8/8）
-npm run qa          # 自起服务器 + 无头 Chrome 全流程 140 项断言 + 54 张截图 + 0 console error
+npm run qa          # 备选界面（?ui=buttons）旧全流程 140 项断言 + 54 张截图 + 0 console error
+npm run qa:scene    # 默认场景实体全流程 38 项断言 + 8 张截图 + 0 console error
 npm run qa:fallback # 禁用 WebGL 的回退链路 6 项断言 + 2 张截图 + 0 console error
 npm run check       # 内容 / 交付 / 文档自检
 npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 1440 --height 900
 ```
 
-**最近一次验收（2026-12-23）**：`npm test` 49/49 通过；`npm run playtest` 8/8；`npm run qa` **140/140** 通过、54 张截图；`npm run qa:fallback` **6/6** 通过、2 张截图；合计 **56 张截图、0 console error**。证据在 [`docs/qa-results.json`](docs/qa-results.json)、[`docs/qa-fallback-results.json`](docs/qa-fallback-results.json) 与 [`docs/qa-report.md`](docs/qa-report.md)。细节与残余风险（Safari/Firefox、真机触屏、低端 GPU 帧率等）见该报告。
+**最近一次验收（2026-12-24）**：`npm test` 49/49 通过；`npm run playtest` 8/8；`npm run qa` **140/140** 通过、54 张截图；`npm run qa:scene` **38/38** 通过、8 张截图；`npm run qa:fallback` **6/6** 通过、2 张截图；合计 **64 张截图、0 console error**。证据在 [`docs/qa-results.json`](docs/qa-results.json)、[`docs/qa-fallback-results.json`](docs/qa-fallback-results.json) 与 [`docs/qa-report.md`](docs/qa-report.md)。细节与残余风险（Safari/Firefox、真机触屏、低端 GPU 帧率等）见该报告。
 
 > 环境：macOS + Node v24.22.1 + Chrome 159 Headless（SwiftShader 软件 WebGL）。`scripts/qa.mjs` 会自己启动静态服务器（默认 8846）与 Chrome，不需要显示器；可用 `QILAN_QA_PORT` / `CHROME` 覆盖。
 
@@ -216,7 +230,7 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/canon-brief.md`](docs/canon-brief.md) | 给内容作者与美术的速查简报 |
 | [`docs/design-notes.md`](docs/design-notes.md) | 设计命题、视觉 / UX / 3D / 架构决策、踩坑与已知边界 |
 | [`docs/balance-notes.md`](docs/balance-notes.md) | **最终数值**：公式、初始状态、行动、学徒、潮息、8 馆运阈值与 8 条通关证据 |
-| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：v1.5 的 140 项 QA、49 项单测、v1.0.2 基线、缺陷修复表、残余风险 |
+| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：v1.6 的场景 QA 38 项 + 备选界面 QA 140 项、49 项单测、v1.0.2 基线、缺陷修复表、残余风险 |
 | [`docs/qa-results.json`](docs/qa-results.json) | 最近一次 QA 的机器可读结果（逐条断言 + 截图清单） |
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
 | [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |
@@ -225,15 +239,15 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/proposals/03-buye-design.md`](docs/proposals/03-buye-design.md) | **《补页成图》玩法设计稿 v0.1 + v1.3 接入回执**：5×5 卷面、十二潮、两点墨、10 套互文、留白、卷评、接入方案、验证标准与待确认问题 |
 | [`docs/proposals/04-collation-design.md`](docs/proposals/04-collation-design.md) | **《校书有灵》玩法设计稿 + v1.4 接入回执**：三条路、24 张校勘牌、6 卷、四回合三灯油、同席、奖励与校书录 |
 | [`docs/proposals/05-tide-pool-design.md`](docs/proposals/05-tide-pool-design.md) | **《一池一世界》玩法设计稿 + v1.5 接入回执**：五环境、七位邻居、每潮两次照料、潮池卡与馆运簿 |
-| [`docs/proposals/06-scene-first-interaction.md`](docs/proposals/06-scene-first-interaction.md) | **场景实体优先交互提案 · 回到场景里**（v0.1，待拍板）：默认全部从场景实体进入、UI 按钮收进设置备选；实体清单 / 备选界面 / 无障碍 / 技术方案 / 分期与验收 |
+| [`docs/proposals/06-scene-first-interaction.md`](docs/proposals/06-scene-first-interaction.md) | **场景实体优先交互提案 · 回到场景里**（v0.1，**已拍板；v1.6.0 首程落地**）：默认全部从场景实体进入、UI 按钮收进设置备选；实体清单 / 备选界面 / 无障碍 / 技术方案 / 分期与验收 |
 | [`docs/prototypes/buye-prototype.html`](docs/prototypes/buye-prototype.html) | **《补页成图》可点击验证原型**（独立单页，零依赖）：系统 / 浅色 / 深色三态；预览见 [中盘](docs/prototypes/buye-preview.png) / [结卷](docs/prototypes/buye-finish.png) |
-| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.5.1） |
+| [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.6.0） |
 
 ---
 
 ## 已知边界
 
-- 只在 macOS Chrome 无头环境中完成自动化验收；Safari / Firefox / 真机触屏 / 真实听感 / 低端 GPU 帧率未自动覆盖（详见 `docs/qa-report.md` §5）。WebGL 被禁用时的标题与世界回退由 `npm run qa:fallback` 覆盖（进入游戏、七窗侧栏可用；未跑完整一季）。
+- v1.6 场景实体默认模式已覆盖标题 / 世界 / 七窗 / 补页 / 校书 / 潮池 / 设置 / 望潮夜结局；来笺、听风滩 / 留馆 / 守夜整屏仍走原纸面控件（阅读纸页的旧 .btn 已转为纸面动作，但未全部实体化）；未做场景 QA 全季通关（备选界面 QA 覆盖全季）。\n- 只在 macOS Chrome 无头环境中完成自动化验收；Safari / Firefox / 真机触屏 / 真实听感 / 低端 GPU 帧率未自动覆盖（详见 `docs/qa-report.md` §5）。WebGL 被禁用时的标题与世界回退由 `npm run qa:fallback` 覆盖（进入游戏、七窗侧栏可用；未跑完整一季）。
 - 世界没有物理碰撞与建筑内部；点地寻路是网格 A* + 圆形避让。
 - 单存档槽；新季覆盖本季存档，馆运簿、已见结局、年轮与信、归返簿、潮间手记与到馆帖标记跨周目保留；年轮 / 旧信仅存在本机 `localStorage`，不上传。
 - v1.2 的物候对 3D 只改潮心树冠叶色 / 自发光，不改其它模型与环境；「听树」为纯叙事弹层，不提供数值增益。机器轮休与修补是轻量可选机制：轮休有真实成本（该潮机器不工作），修补只有小额偿付；完整结算仍以 `balance-notes` 为准。

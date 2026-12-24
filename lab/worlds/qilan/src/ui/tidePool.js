@@ -50,7 +50,8 @@ function neighborLogHTML(tp) {
 }
 
 /** 浮根圃里的「后园潮池」section。 */
-export function tidePoolHTML(state) {
+export function tidePoolHTML(state, opts = {}) {
+  const scene = !!opts.scene;
   const tp = state?.tidePool;
   if (!tp) {
     return `<section class="panel-section tp-wrap tp-empty" aria-label="后园潮池">
@@ -68,7 +69,13 @@ export function tidePoolHTML(state) {
     ${pondHTML(tp)}
     ${envGridHTML(tp)}
     <div class="tp-care-head"><span>这一潮的照料 ${tp.finished ? '· 潮池已入冬' : `· 还有 ${tp.care} 次`}</span><small>每潮照料回 2；做了什么，池水都会记得。</small></div>
-    <div class="tp-actions" role="group" aria-label="照料潮池">${TIDE_POOL_ACTIONS.map((a) => `<button class="btn btn-glass btn-small tp-action" type="button" data-action="tide-pool" data-pool-action="${a.id}" data-key="tp-${a.id}" title="${esc(a.hint)}" ${tidePoolCanAct(tp, a.id) ? '' : 'disabled'}><i>${esc(a.glyph)}</i><span>${esc(a.label)}</span></button>`).join('')}</div>
+    <div class="tp-actions ${scene ? 'is-scene' : ''}" role="group" aria-label="照料潮池">${TIDE_POOL_ACTIONS.map((a) => {
+      const attrs = scene
+        ? `data-entity="tide-pool-${a.id}" data-act="tide-pool" data-pool-action="${a.id}" data-key="tp-${a.id}"`
+        : `data-action="tide-pool" data-pool-action="${a.id}" data-key="tp-${a.id}"`;
+      const cls = scene ? 'tp-action tp-obj' : 'btn btn-glass btn-small tp-action';
+      return `<button class="${cls}" type="button" ${attrs} title="${esc(a.hint)}" ${tidePoolCanAct(tp, a.id) ? '' : 'disabled'}><i>${esc(a.glyph)}</i><span>${esc(a.label)}</span></button>`;
+    }).join('')}</div>
     <div class="tp-subhead"><div><b>潮池的邻居</b><span>来过 ${everCount} 位 · 此刻 ${tp.present?.length || 0} 位在池边</span></div><small>条件合适，它们会自己来</small></div>
     ${neighborListHTML(tp)}
     <div class="tp-subhead"><div><b>池边记事</b></div><small>最近的几件小事</small></div>

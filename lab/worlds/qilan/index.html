@@ -52,6 +52,7 @@
           <button id="btn-secondary" class="btn btn-ghost btn-hero" type="button" data-action="new-game" hidden>另开新季</button>
           <button class="btn-quiet" type="button" data-action="open-howto">怎么守馆 <span aria-hidden="true">→</span></button>
         </div>
+        <div id="title-scene-layer" class="title-scene-layer" aria-label="标题场景实体"></div>
         <p class="title-save-state" id="title-save-hint">自动存档于本机 · 单季约 20 分钟 · 可挂机、可长潮</p>
         <div class="title-facts" aria-label="世界速览">
           <div><strong>12</strong><span>潮 · 一季大潮</span></div>
@@ -119,6 +120,7 @@
     </aside>
 
     <div id="interaction-prompt" class="interaction-prompt" hidden></div>
+    <div class="scene-world-hint" aria-hidden="true"><b>岛上的东西，伸手就能碰</b><span>走到七扇窗前，或点图上的木牌；码头边那张旧木案，摊着图志与铜册。</span></div>
 
     <nav class="location-dock" id="location-dock" aria-label="七扇潮窗"></nav>
 
@@ -168,6 +170,7 @@
   </section>
 
   <!-- ── 弹层根 / 提示 ──────────────────────────────────────────────────────── -->
+  <button id="scene-settings-seal" class="scene-settings-seal" type="button" data-entity="settings-seal" data-act="open-settings" aria-label="打开设置：场景实体与备选界面"><span>设</span><small>设置</small></button>
   <div id="modal-root" hidden></div>
   <div id="boot-veil" class="boot-veil" aria-hidden="true"><div class="boot-inner"><span class="boot-seal">栖</span><span class="boot-kicker">潮水正在漫过台阶……</span><div class="boot-line"><i></i></div></div></div>
   <noscript><div class="noscript">《栖澜 · 万卷潮》需要启用 JavaScript 才能打开潮窗、漫步浮岛与照看万卷馆。</div></noscript>

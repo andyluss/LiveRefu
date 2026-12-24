@@ -109,7 +109,9 @@ export function sideStatusHTML(state) {
 
 // ── 潮窗牌（地图钉）与底栏 ──────────────────────────────────────────────────
 export function pinsHTML() {
-  return LOCATIONS.map((l) => `<button class="world-pin" type="button" data-action="go-location" data-location="${l.id}" data-key="pin-${l.id}" style="--lc:${l.color}" aria-label="前往${esc(l.name)}"><span class="wp-glyph">${esc(l.glyph)}</span><span class="wp-name">${esc(l.name)}</span><span class="wp-stem"></span></button>`).join('');
+  const locs = LOCATIONS.map((l) => `<button class="world-pin" type="button" data-entity="world-pin-${l.id}" data-act="go-location" data-anchor="${l.id}" data-location="${l.id}" data-key="pin-${l.id}" style="--lc:${l.color}" aria-label="前往${esc(l.name)}"><span class="wp-glyph">${esc(l.glyph)}</span><span class="wp-name">${esc(l.name)}</span><span class="wp-stem"></span></button>`).join('');
+  const desk = `<button class="world-pin world-pin-desk" type="button" data-entity="world-pin-desk" data-act="open-desk-scene" data-anchor="desk" data-key="pin-desk" hidden aria-label="听潮埠的旧木案：图志、馆运簿、须知与小柜"><span class="wp-glyph">案</span><span class="wp-name">听潮埠案头</span><span class="wp-stem"></span></button>`;
+  return locs + desk;
 }
 export function dockHTML() {
   return LOCATIONS.map((l) => `<button class="dock-loc" type="button" data-action="go-location" data-location="${l.id}" data-key="dock-${l.id}" style="--lc:${l.color}" aria-label="前往${esc(l.name)}：${esc(l.tagline)}"><span class="dock-glyph">${esc(l.glyph)}</span><span class="dock-text"><b>${esc(l.name)}</b><small>${esc(l.en.split(' ')[0])}</small></span></button>`).join('');
@@ -819,7 +821,8 @@ export function endingHTML(def, state, meta) {
 }
 
 // ── 到馆帖 / 归馆笺 / 菜单 / 确认 ────────────────────────────────────────────
-export function introHTML(meta) {
+export function introHTML(meta, opts = {}) {
+  const scene = !!opts.scene;
   return `<div class="intro-sheet">
     <div class="intro-eyebrow"><span></span>到馆帖 · 馆历一一二年 · 大潮季 · 第 1 日<span></span></div>
     <div class="intro-seal" aria-hidden="true">听</div>
@@ -835,7 +838,7 @@ export function introHTML(meta) {
       <div><span>${icon('cash', 20)}</span><b>青芷账房</b><small>一本现实的账，别让灯熄了</small></div>
     </div>
     <div class="intro-tip">${icon('info', 15)} 不知道从哪儿开始时，点右上角的 <b>案头</b>，那里有「案头便笺」。低潮时，浮根圃西边的石阶会露出通往听风滩的路。也可以先按住星球拖一拖，看看这座岛。</div>
-    <div class="intro-foot"><button class="btn btn-primary btn-hero" type="button" data-action="intro-done" data-autofocus>接过听卷铜环 ${icon('arrowRight', 18)}</button><small>自动存档 · 馆历一一二年 · 大潮季</small></div>
+    <div class="intro-foot">${scene ? `<button class="scene-intro-ring" type="button" data-action="intro-done" data-entity="intro-ring" data-autofocus><span class="sir-ico" aria-hidden="true">听</span><span class="sir-copy"><b>接过听卷铜环</b><small>把这一季的潮水收进掌心 · 自动存档</small></span><span class="sir-arrow" aria-hidden="true">${icon('arrowRight', 18)}</span></button>` : `<button class="btn btn-primary btn-hero" type="button" data-action="intro-done" data-autofocus>接过听卷铜环 ${icon('arrowRight', 18)}</button>`}<small>自动存档 · 馆历一一二年 · 大潮季</small></div>
   </div>`;
 }
 

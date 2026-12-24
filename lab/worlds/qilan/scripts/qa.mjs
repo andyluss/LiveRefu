@@ -95,7 +95,7 @@ const loadReady = async () => { await waitFor('window.__QILAN__', 20000); await 
 async function main() {
   // 1) 静态服务器
   server = spawn(process.execPath, ['serve.mjs', String(QA_PORT)], { cwd: ROOT, stdio: 'ignore' });
-  for (let i = 0; i < 80; i++) { try { const r = await fetch(`http://127.0.0.1:${QA_PORT}/`); if (r.ok) break; } catch { /* retry */ } await sleep(120); }
+  for (let i = 0; i < 80; i++) { try { const r = await fetch(`http://127.0.0.1:${QA_PORT}/?ui=buttons`); if (r.ok) break; } catch { /* retry */ } await sleep(120); }
   // 2) Chrome
   chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions', '--force-color-profile=srgb', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profile}`, `--window-size=${SHOT_W},${SHOT_H}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   let errbuf = ''; chrome.stderr.on('data', (d) => { errbuf += d.toString(); });
@@ -120,7 +120,7 @@ async function main() {
 
   // ── A. 标题页 ───────────────────────────────────────────────────────────────
   console.log('\nA. 标题页 / 图志 / 馆运簿 / 须知');
-  await send('Page.navigate', { url: `http://127.0.0.1:${QA_PORT}/` });
+  await send('Page.navigate', { url: `http://127.0.0.1:${QA_PORT}/?ui=buttons` });
   await openGame(); await sleep(700);
   check('标题页进入 title 屏', (await q('window.__QILAN__.screen')) === 'title');
   check('标题 3D 已出帧且未失败', (await q('window.__QILAN__.titleInfo?.ok && window.__QILAN__.titleInfo.frames > 20')));

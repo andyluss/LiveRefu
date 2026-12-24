@@ -18,7 +18,7 @@ const required = [
   'docs/world-bible.md', 'docs/canon-brief.md', 'docs/design-notes.md', 'docs/balance-notes.md', 'docs/qa-report.md',
   'docs/build-contract.md', 'src/three/titleScene.js', 'src/three/worldStage.js', 'src/three/worldArt.js',
   'src/three/avatar.js', 'src/audio/soundscape.js', 'src/content/codex.js', 'src/content/events.js', 'src/content/volumes.js',
-  'src/content/endings.js', 'src/content/apprentices.js', 'src/ui/codex.js', 'src/ui/views.js', 'src/ui/shore.js', 'src/ui/shoreArt.js', 'src/content/shore.js', 'src/content/phenology.js', 'src/content/robotYears.js', 'src/content/pageScroll.js', 'src/ui/pageScroll.js', 'src/content/collation.js', 'src/ui/collation.js', 'src/content/tidePool.js', 'src/ui/tidePool.js', 'src/sim/chronicle.js', 'scripts/playtest.mjs', 'scripts/qa.mjs', 'scripts/qa-fallback.mjs', 'docs/qa-results.json', 'docs/qa-fallback-results.json', 'docs/theory/new-naturalism.md', 'docs/proposals/01-new-naturalism-improvement.md',
+  'src/content/endings.js', 'src/content/apprentices.js', 'src/ui/codex.js', 'src/ui/views.js', 'src/ui/shore.js', 'src/ui/shoreArt.js', 'src/content/shore.js', 'src/content/phenology.js', 'src/content/robotYears.js', 'src/content/pageScroll.js', 'src/ui/pageScroll.js', 'src/content/collation.js', 'src/ui/collation.js', 'src/content/tidePool.js', 'src/ui/tidePool.js', 'src/ui/sceneViews.js', 'src/sim/chronicle.js', 'scripts/playtest.mjs', 'scripts/qa.mjs', 'scripts/qa-scene.mjs', 'scripts/qa-fallback.mjs', 'docs/qa-results.json', 'docs/qa-scene-results.json', 'docs/qa-fallback-results.json', 'docs/theory/new-naturalism.md', 'docs/proposals/01-new-naturalism-improvement.md',
   'tests/sim.test.mjs', 'tests/content.test.mjs', 'tests/playtest.test.mjs', 'tests/chronicle.test.mjs', 'tests/phenology.test.mjs', 'tests/v12-extras.test.mjs', 'tests/pageScroll.test.mjs', 'tests/collation.test.mjs', 'tests/tidePool.test.mjs', 'assets/favicon.svg',
 ];
 for (const f of required) ok(existsSync(resolve(ROOT, f)), `存在 ${f}`);
@@ -36,8 +36,8 @@ ok(css.includes('[hidden] { display: none !important; }') || css.includes('[hidd
 console.log('\n4) 截图与资源');
 const shotDir = resolve(ROOT, 'screenshots');
 const shots = existsSync(shotDir) ? readdirSync(shotDir).filter((f) => /\.(png|jpg|webp)$/i.test(f)) : [];
-ok(shots.length >= 56, `screenshots/ 有 ${shots.length} 张截图（≥ 56）`);
-for (const must of ['01-title.png', '03-island-day.png', '04-heart-panel.png', '12-codex.png', '14-ending.png', '15-mobile-title.png', '16-mobile-game.png', '34-fallback-title.png', '35-fallback-game.png', '36-title-spun.png', '37-ending-yearring.png', '39-ending-chronicle.png', '40-light-tide.png', '42-shore.png', '44-codex-shore.png', '45-mobile-shore.png', '47-new-season-echoes.png', '49-tree-whisper.png', '50-night-watch.png', '51-page-scroll.png', '52-page-scroll-placed.png', '53-collation-paths.png', '54-collation-battle.png', '55-collation-result.png', '56-tide-pool.png']) {
+ok(shots.length >= 64, `screenshots/ 有 ${shots.length} 张截图（≥ 64）`);
+for (const must of ['01-title.png', '03-island-day.png', '04-heart-panel.png', '12-codex.png', '14-ending.png', '15-mobile-title.png', '16-mobile-game.png', '34-fallback-title.png', '35-fallback-game.png', '36-title-spun.png', '37-ending-yearring.png', '39-ending-chronicle.png', '40-light-tide.png', '42-shore.png', '44-codex-shore.png', '45-mobile-shore.png', '47-new-season-echoes.png', '49-tree-whisper.png', '50-night-watch.png', '51-page-scroll.png', '52-page-scroll-placed.png', '53-collation-paths.png', '54-collation-battle.png', '55-collation-result.png', '56-tide-pool.png', '57-title-scene.png', '58-world-scene.png', '59-desk-scene.png', '60-codex-pages-scene.png', '61-garden-scene.png', '62-collation-scene.png', '63-mobile-scene.png', '64-ending-scene.png']) {
   ok(shots.includes(must), `关键截图存在 ${must}`);
 }
 const total = shots.reduce((n, f) => n + statSync(resolve(shotDir, f)).size, 0);

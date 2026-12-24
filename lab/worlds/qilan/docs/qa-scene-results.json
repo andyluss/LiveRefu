@@ -1,0 +1,222 @@
+{
+  "ranAt": "2026-12-24T05:18:36.218Z",
+  "mode": "scene",
+  "viewport": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "platform": "darwin",
+  "chrome": "headless",
+  "node": "v24.22.1",
+  "checks": [
+    {
+      "name": "默认 scene 模式：body[data-ui-mode=scene] / 旧标题导航与按钮隐藏",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "标题实体：铜环 / 书 / 铜册 / 木牌 / 风铃（5 个）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "标题页没有 gameplay .btn 可见；旧按钮没有露出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "标题大书可开图志：8 条书签 / 8 章 / 无通用 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "铜环 → 新一季到馆帖；帖上的铜环是实体（无通用 .btn）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "世界层静默 HUD：HUD 按钮 / 资源 / 底栏 / 馆势侧栏全隐藏，只剩潮钟与提示",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "世界实体：7 块潮窗木牌 + 听潮埠案头牌 = 8；场景里没有可见 .btn / data-action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "小柜设置：可开、默认 uiButtons=false",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "设置开启备选界面：data-ui-mode=buttons；旧 HUD / 底栏 / 标题按钮回来；场景实体仍在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "再关备选界面：回到 scene；uiButtons=false",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "走到听潮埠案头：全屏场景 / 10 件实体 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "图志补页（scene）：卷面 / 3 手牌 / 2 个场景实体控件 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "补页（scene）：选页 → 转面 → 落格 → 卷面 placed 1 / 墨 1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "合上图志后仍在听潮埠案头场景（不是掉回旧面板）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "走浮根圃木牌 → 全屏近景：3 块口述石 / 3 条口述 / 后园潮池 7 个照料实体",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "口述石可换一块：第三块口述文字出现",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "潮池添石（实体）：礁石 2 / 照料 1 / 白扣来 / 来过 3 位",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "潮池让光（实体）：灰弦来 / 红碗走 / 照料 0 / 来过 4 位",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "潮心馆：3 座潮眼石座 / 6 枚卷种石 / 3 枚读法签 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "潮心馆（实体）：第 3 股潮眼 → 星图数理 · 流读",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "育才院：3 位学徒 / 3 种教法实体 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "育才院（实体）：选阿栎 → 亲授 → 课业开始（task / 关窗后潮钟继续）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "织卷坊：6 条书签 / 3 个书脊 / 3 个装帧样本 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "织卷坊（实体）：诗与歌书签 → 《潮间带手记》→ 精校本入藏",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "青芷账房：3 阅览牌 / 3 用度壶 / 3 周转实体 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "青芷账房（实体）：随喜共阅 / 俭省用度 / 接一单代工",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "缄默库：3 枚政策印 / 3 台机器 / 详细实体 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "缄默库（实体）：选页蛾 → 把政策印按成「共驾」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "望潮台：大灯未满潮时禁用 / 铜册 / 长椅 / 夜灯石 / 渡船 = 5 个实体 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "望潮台铜册可翻馆运簿（8 张 0 解锁，scene 打开）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "校书（scene）：三条书函（scene ribbon）/ 8 页签 / 零 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "校书（scene）：抱起自然志书函 → 开卷一《潮生》→ 5 手牌 3 灯油",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "校书（scene）：点手牌即出牌，场景日志 / 状态更新",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "第 13 潮望潮台：大灯点亮可举 / 无 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "大灯两步确认：第一下只是把灯柄立起来（is-armed）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "第二下举灯 → 望潮夜结局；结局页的纸面动作不再是通用 .btn",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "移动端 390：默认仍是 scene / 标题实体在 / 无横向溢出",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "全程 console error / 未捕获异常 = 0",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failed": 0,
+  "consoleErrors": [],
+  "consoleWarns": [],
+  "screenshots": [
+    "57-title-scene.png",
+    "58-world-scene.png",
+    "59-desk-scene.png",
+    "60-codex-pages-scene.png",
+    "61-garden-scene.png",
+    "62-collation-scene.png",
+    "64-ending-scene.png",
+    "63-mobile-scene.png"
+  ]
+}

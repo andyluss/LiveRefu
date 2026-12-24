@@ -193,7 +193,7 @@ function glossaryHTML() {
 /**
  * 创建图志视图。返回 div 节点（含关闭按钮，onClose 由外面处理）。
  */
-export function createCodexView({ getState = () => null, getMeta = null, meta: initialMeta = null, onClose = () => {}, onPageAction = null, onPageToast = null, onCollationAction = null, initialTab = 'chapters', initialChapter = 'planet', initialPerson = 'tang' } = {}) {
+export function createCodexView({ getState = () => null, getMeta = null, meta: initialMeta = null, onClose = () => {}, onPageAction = null, onPageToast = null, onCollationAction = null, initialTab = 'chapters', initialChapter = 'planet', initialPerson = 'tang', scene = false } = {}) {
   const view = {
     tab: TABS.some((t) => t.id === initialTab) ? initialTab : 'chapters',
     chapter: CHAPTER_BY_ID[initialChapter] ? initialChapter : CODEX_CHAPTERS[0].id,
@@ -216,7 +216,7 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
     <header class="codex-head">
       <div class="codex-brand"><span class="codex-seal" aria-hidden="true">志</span><div><h2 id="codex-title">万卷图志</h2><p>THE MYRIAD CODEX <i>·</i> 栖澜万卷馆</p></div></div>
       <div class="codex-tabs" role="tablist" aria-label="图志栏目"></div>
-      <button class="icon-btn codex-close" type="button" aria-label="合上图志" data-codex-close>${icon('close', 20)}</button>
+      <button class="icon-btn codex-close" type="button" aria-label="合上图志" data-codex-close data-entity="codex-close">${icon('close', 20)}</button>
     </header>
     <div class="codex-body">
       <nav class="codex-side" aria-label="图志目录" hidden></nav>
@@ -230,7 +230,7 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
   const bodyEl = el.querySelector('.codex-body');
   const closeBtn = el.querySelector('[data-codex-close]');
 
-  tabsEl.innerHTML = TABS.map((t) => `<button class="codex-tab" type="button" role="tab" data-codex-tab="${t.id}" aria-selected="false"><span>${t.label}</span><small>${t.hint}</small></button>`).join('');
+  tabsEl.innerHTML = TABS.map((t) => `<button class="codex-tab" type="button" role="tab" data-codex-tab="${t.id}" data-entity="codex-bookmark-${t.id}" aria-selected="false"><span>${t.label}</span><small>${t.hint}</small></button>`).join('');
 
   function updateTabs() {
     tabsEl.querySelectorAll('[data-codex-tab]').forEach((b) => {
@@ -269,10 +269,10 @@ export function createCodexView({ getState = () => null, getMeta = null, meta: i
       mainEl.innerHTML = codexShoreHTML(meta, state);
     } else if (view.tab === 'pages') {
       if (pageSel !== null && !state?.pageScroll?.hand?.[pageSel]) pageSel = null;
-      mainEl.innerHTML = pageScrollHTML(state, meta, { sel: pageSel, rot: pageRot });
+      mainEl.innerHTML = pageScrollHTML(state, meta, { sel: pageSel, rot: pageRot, scene: !!scene });
     } else if (view.tab === 'collation') {
       syncCollationTarget();
-      mainEl.innerHTML = collationHTML(state, meta, { target: collationTarget, companion: collationCompanion });
+      mainEl.innerHTML = collationHTML(state, meta, { target: collationTarget, companion: collationCompanion, scene: !!scene });
     } else {
       mainEl.innerHTML = glossaryHTML();
       bindGlossary();

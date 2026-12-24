@@ -79,7 +79,9 @@ function battleHTML(cur, ui, state) {
       return cardFaceHTML(card, `data-collation-card="${i}"`, 'cl-hand-card', !can, why);
     }).join('')}</div>
     <div class="cl-battle-foot">
-      <button class="btn btn-primary btn-small" type="button" data-collation-action="end-turn">${cur.turn >= cur.maxTurns ? '结束最后一回合' : '结束本回合'} ${icon('arrowRight', 14)}</button>
+      ${ui.scene
+        ? `<button class="cl-scene-ribbon" type="button" data-entity="collation-end-turn" data-collation-action="end-turn"><i>漏</i><span>${cur.turn >= cur.maxTurns ? '翻过最后一把沙' : '翻过沙漏 · 结束本回合'}</span></button>`
+        : `<button class="btn btn-primary btn-small" type="button" data-collation-action="end-turn">${cur.turn >= cur.maxTurns ? '结束最后一回合' : '结束本回合'} ${icon('arrowRight', 14)}</button>`}
       ${comp ? `<span class="cl-companion-line">${icon('people', 13)} 同席：${esc(comp.name)} · ${esc(comp.line)}</span>` : ''}
       <span class="cl-turn-note">${cur.turn >= cur.maxTurns ? '这一回合结束就结卷：未清的疑点留作存疑。' : '回合结束会弃掉手牌，再抽 5 张、灯油回 3 点。'}</span>
     </div>
@@ -87,7 +89,7 @@ function battleHTML(cur, ui, state) {
   </div>`;
 }
 
-function resultHTML(cur, pending, state) {
+function resultHTML(cur, pending, state, scene = false) {
   const cs = COLLATION_CASE_BY_ID[pending.caseId];
   const ding = pending.result === 'dingben';
   const cleared = cur ? cur.doubts.filter((d) => d.done).length : 0;
@@ -106,11 +108,12 @@ function resultHTML(cur, pending, state) {
     </div>
     <div class="cl-reward-head"><h4>${icon('scroll', 15)} 挑一张校勘牌，夹进这一季的牌组</h4><small>三选一 · 也可以不取</small></div>
     <div class="cl-rewards">${pending.choices.map((id) => { const c = COLLATION_CARD_BY_ID[id]; return c ? cardFaceHTML(c, `data-collation-reward="${id}"`, 'cl-reward-card') : ''; }).join('')}</div>
-    <div class="cl-result-foot"><button class="btn btn-quiet btn-small" type="button" data-collation-skip-reward>这一卷不取牌，合上这一卷</button></div>
+    <div class="cl-result-foot"><button class="${scene ? 'cl-scene-link' : 'btn btn-quiet btn-small'}" type="button" data-entity="collation-skip-reward" data-collation-skip-reward>这一卷不取牌，合上这一卷</button></div>
   </div>`;
 }
 
 function caseListHTML(state, ui) {
+  const scene = !!ui.scene;
   const c = state.collation;
   const unlocked = new Set(collationUnlockedCases(state.phase).map((cs) => cs.id));
   const compId = COLLATION_COMPANION_BY_ID[ui.companion] ? ui.companion : 'tang';
@@ -132,7 +135,7 @@ function caseListHTML(state, ui) {
         ${done
           ? `<div class="cl-case-done-line">${icon('check', 13)} ${done.result === 'dingben' ? '定本已落；+1 烛思已记。' : '存疑本已收；不扣分。'}${done.rewardCard ? ` 取牌：${esc(COLLATION_CARD_BY_ID[done.rewardCard]?.name || '')}。` : ' 未取牌。'}</div>`
           : open
-            ? `<div class="cl-case-foot"><span>${cs.doubts.length} 处疑点 · ${COLLATION_MAX_TURNS} 回合 · 每回合 ${COLLATION_OIL} 灯油</span><button class="btn btn-primary btn-small" type="button" data-collation-start="${cs.id}">开卷校书 ${icon('arrowRight', 14)}</button></div>`
+            ? `<div class="cl-case-foot"><span>${cs.doubts.length} 处疑点 · ${COLLATION_MAX_TURNS} 回合 · 每回合 ${COLLATION_OIL} 灯油</span><button class="${scene ? 'cl-scene-ribbon' : 'btn btn-primary btn-small'}" type="button" data-entity="collation-start-${cs.id}" data-collation-start="${cs.id}">${scene ? '<i>启</i><span>解开这一卷的系带</span>' : `开卷校书 ${icon('arrowRight', 14)}`}</button></div>`
             : `<div class="cl-case-foot"><span>${icon('lock', 13)} 到第 ${cs.unlockPhase} 潮，这一卷的校笺才会送到案头。</span></div>`}
       </article>`;
     }).join('')}</div>
@@ -173,7 +176,7 @@ export function collationHTML(state, meta = {}, ui = {}) {
         <div class="cl-path-top"><span class="cl-path-glyph">${esc(p.glyph)}</span><div><div class="cl-kicker">${esc(p.en)}</div><h3>${esc(p.name)}</h3></div><span class="cl-path-count">${Object.values(p.deck).reduce((a, b) => a + b, 0)} 张起手</span></div>
         <p class="cl-path-tag">${esc(p.tagline)}</p><p class="cl-path-desc">${esc(p.desc)}</p>
         <div class="cl-path-deck">${deckSummary(p.deck)}</div>
-        ${state ? `<button class="btn btn-primary btn-small cl-path-btn" type="button" data-collation-path="${p.id}">以这条路起卷 ${icon('arrowRight', 14)}</button>` : '<small class="cl-path-lock">开季之后可选</small>'}
+        ${state ? `<button class="${ui.scene ? 'cl-scene-ribbon cl-path-btn' : 'btn btn-primary btn-small cl-path-btn'}" type="button" data-entity="collation-path-${p.id}" data-collation-path="${p.id}">${ui.scene ? `<i>${esc(p.glyph)}</i><span>抱起这只书函 · ${esc(p.name)}</span>` : `以这条路起卷 ${icon('arrowRight', 14)}`}</button>` : '<small class="cl-path-lock">开季之后可选</small>'}
       </article>`).join('')}</div>
       ${rulesHTML()}
       ${archive}
@@ -193,7 +196,7 @@ export function collationHTML(state, meta = {}, ui = {}) {
   </div>`;
   const deckDetail = `<details class="cl-deck"><summary>${icon('scroll', 13)} 本季牌组 · ${c.deck?.length || 0} 张 <small>点开看牌</small></summary><div class="cl-deck-chips">${deckListHTML(c.deck)}</div></details>`;
   if (c.pendingReward) {
-    return `<div class="cl-wrap cl-wrap-battle">${head}${statRow}${resultHTML(c.current, c.pendingReward, state)}${deckDetail}${rulesHTML()}${archive}</div>`;
+    return `<div class="cl-wrap cl-wrap-battle">${head}${statRow}${resultHTML(c.current, c.pendingReward, state, !!ui.scene)}${deckDetail}${rulesHTML()}${archive}</div>`;
   }
   if (c.current?.status === 'playing') {
     return `<div class="cl-wrap cl-wrap-battle">${head}${statRow}${battleHTML(c.current, ui, state)}${deckDetail}${rulesHTML()}</div>`;

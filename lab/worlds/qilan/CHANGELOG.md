@@ -3,6 +3,30 @@
 > 实验区项目自记；时间取东八区。世界与设计细节见 `README.md` 与 `docs/`。
 
 
+## [1.6.0] - 2026-12-24 13:10 · 场景实体优先交互首程落地：默认 scene，按钮收进设置备选
+
+### 新增
+
+- **默认场景实体模式**：`body[data-ui-mode="scene"]`（默认 `meta.settings.uiButtons=false`）。标题不再显示按钮导航，改为**铜环 / 大书 / 铜册 / 木牌 / 风铃**；世界静默 HUD，只留潮钟/天气与一句提示；七窗木牌 + **听潮埠案头**牌（8 枚世界实体）；「设」印与小柜打设置。
+- **七窗全屏近景** `src/ui/sceneViews.js`：潮心馆（3 石座 + 6 卷种石 + 3 读法签）、育才院（3 学徒 + 3 教法实体 + 答辩铃）、织卷坊（6 书签 + 3 书脊 + 3 装帧 + 受潮旧书）、青芷账房（3 阅览牌 + 3 用度壶 + 共筹/工单/借据）、缄默库（3 政策印 + 3 台机器 + 限位/轮休/日志）、浮根圃（3 口述石 + 下滩石阶 + 残页石臼 + 后园潮池 7 照料实体）、望潮台（大灯 / 铜册 / 长椅 / 夜灯石 / 船）。案头场景 10 件：图志、馆运簿、馆势碑、须知、便笺、风铃、听树、留馆、小柜、回标题。
+- **实体交互层**：`[data-entity]` + `data-act` 统一走既有 ACTIONS；`app.scenePick` 管石座/学徒/书/机器选择；`app.sceneArmed` 管“举灯 / 盖灯罩”两步确认；`openPanel('desk')` 复用原面板/潮钟暂停。`tidePoolHTML(state,{scene:true})` / `pageScrollHTML(...,{scene})` / `collationHTML(...,{scene})` 的场景变体。图志页签作为书签（`data-entity`），补页 / 校书动作改为纸签实体控件。
+- **设置 → 交互**：`meta.settings.uiButtons` 开关「显示界面按钮（备选）」，默认关；打开后原 HUD / 底栏 / 图钉 / 旧七窗面板按钮全部回来，实体仍可用；`?ui=buttons` 进入旧路径（旧 QA 用）；`meta.settings` 跨季保存。
+- **到馆帖铜环**：scene 模式下 intro 按钮换成铜环实体（`data-entity="intro-ring"`）；`titleSceneHTML` 读档状态 / 声景开关。
+- 新 QA `scripts/qa-scene.mjs`（`npm run qa:scene`）：**38 / 38**、8 张截图（57–64）、`docs/qa-scene-results.json`。覆盖标题 / 世界 / 设置开关 / 案头 / 图志补页 / 浮根圃潮池 / 七窗核心实体动作 / 校书 scene / 望潮夜举灯与结局 / 移动端。旧 `npm run qa` 仍 140 / 140（`?ui=buttons` 备选路径）；`qa:fallback` 6 / 6。
+
+### 变更
+
+- `index.html` 增 `#title-scene-layer`、`.scene-settings-seal`、`.scene-world-hint`；`views.js` 的 pins 改用 `data-entity`，并加 `world-pin-desk`（备选界面隐藏）；`worldArt.js` 加 `desk` 锚点；`main.js` 加 scene 渲染 / 实体点击派发 / 设置 / `scenePick` / `sceneArmed` 等。
+- `package.json` 1.5.1 → **1.6.0**（新增 `qa:scene`）；`check-content` 增场景 QA 产物与截图 64 阈值。
+- 文档：design-notes §16、README v1.6、qa-report 补场景 QA、`06-scene-first-interaction.md` 状态与实施回执；`SAVE_VERSION` 仍 1，不改数值、不改 8 馆运与三条主线规则。
+- 阅读纸页（图志内文、馆运簿、到馆帖正文、来笺正文/落笔、结局纸面等）仍沿用原有纸面控件；scene 模式下用 `sceneifyLegacyActions` 把它们转成**纸面动作**（去 `.btn`、保留 `data-action` 与无障碍）；听风滩 / 留馆 / 守夜整屏也适用；望潮夜举灯 / 结局已纳入 scene QA。来笺选项与听风滩/留馆/守夜仍待完全实体化。
+
+### Verification
+
+- `npm test` → **49 / 49**；`npm run playtest` → **8 / 8**。
+- `npm run qa` → **140 / 140**（`?ui=buttons` 备选界面路径）；`npm run qa:scene` → **38 / 38**；`npm run qa:fallback` → 6 / 6；截图 **64 张**（54 旧主流程 + 8 场景 + 2 fallback），0 console error。
+- `npm run check` → 通过；首屏标题拖拽自动化曾出现一次时序 flake，重跑通过（见 qa-report 残余风险）。
+
 ## [1.5.1] - 2026-12-24 12:42 · 新增「回到场景里」场景实体优先交互提案
 
 ### 新增

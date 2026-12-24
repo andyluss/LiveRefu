@@ -10,6 +10,7 @@ import { createWorldStage } from './three/worldStage.js';
 import { createSoundscape } from './audio/soundscape.js';
 import { createCodexView } from './ui/codex.js';
 import * as V from './ui/views.js';
+import { settingsHTML, titleSceneHTML, sceneFocusHTML } from './ui/sceneViews.js';
 import { icon, mountIcons } from './ui/icons.js';
 import {
   GAME, LOCATIONS, LOCATION_BY_ID, LOOSE_PAGES, LOOSE_PAGE_BY_ID, APPRENTICES, VOLUMES,
@@ -45,7 +46,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const app = {
   screen: 'title',
   state: null,
-  meta: { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [], tidePools: [] },
+  meta: { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [], tidePools: [], settings: { uiButtons: false } },
   modal: null,
   panelLoc: null,
   panelReturn: null,
@@ -63,6 +64,9 @@ const app = {
   resolvingEvent: false,
   slotEdit: null,
   atelierTrack: 'nature',
+  scenePick: null,
+  sceneArmed: null,
+  forceUiButtons: false,
   codexView: null,
   unread: 0,
   pendingReport: null,
@@ -102,7 +106,7 @@ function fmtMMSS(sec) {
 }
 function esc(s) { return V.esc(s); }
 
-function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [], tidePools: [] }; }
+function defaultMeta() { return { version: 1, endings: [], runCount: 0, introSeen: false, chronicle: [], shore: { notes: [] }, returnNotes: [], pageScrolls: [], collations: [], tidePools: [], settings: { uiButtons: false } }; }
 function loadMeta() {
   const m = readJSON(META_KEY);
   const base = defaultMeta();
@@ -117,6 +121,7 @@ function loadMeta() {
   base.pageScrolls = normalizePageScrolls(m.pageScrolls);
   base.collations = normalizeCollations(m.collations);
   base.tidePools = normalizeTidePools(m.tidePools);
+  base.settings = { uiButtons: !!m.settings?.uiButtons };
   return base;
 }
 function readLightPref() { try { return localStorage.getItem(LIGHT_KEY) === '1'; } catch { return false; } }
@@ -197,6 +202,7 @@ function rerenderEnding({ focusSel = null } = {}) {
   const winY = window.scrollY || 0;
   const sc = els.endingScreen?.scrollTop || 0;
   els.endingContent.innerHTML = V.endingHTML(def, app.state, app.meta);
+  sceneifyLegacyActions(els.endingContent);
   mountIcons(els.endingContent);
   window.scrollTo(0, winY);
   if (els.endingScreen) els.endingScreen.scrollTop = sc;
@@ -232,6 +238,7 @@ function enterNightWatch() {
   if (els.nightWatchScreen) {
     els.nightWatchScreen.hidden = false;
     els.nightWatchScreen.innerHTML = V.nightWatchHTML();
+    sceneifyLegacyActions(els.nightWatchScreen);
     mountIcons(els.nightWatchScreen);
   }
   syncStageInput(); updatePrompt(); updatePinsVisibility(); updateDock();
@@ -298,6 +305,7 @@ function saveLetter() {
 function renderShore({ focusKey = null } = {}) {
   if (!app.shoreOpen || !app.state || !els.shoreScreen) return;
   els.shoreScreen.innerHTML = shoreScreenHTML(app.state, app.meta, { activeId: app.shoreActive });
+  sceneifyLegacyActions(els.shoreScreen);
   mountIcons(els.shoreScreen);
   requestAnimationFrame(() => {
     let target = focusKey ? els.shoreScreen.querySelector(`[data-key="${focusKey}"]`) : null;
@@ -411,6 +419,7 @@ function updateSoundUI() {
   const btnIco = $('#btn-sound .hi-ico');
   if (btnIco) btnIco.innerHTML = icon(on ? 'sound' : 'soundOff', 18);
   document.body.classList.toggle('sound-on', on);
+  if (app.screen === 'title') renderTitleScene();
 }
 async function toggleSound() {
   if (!app.sound) return;
@@ -478,6 +487,38 @@ function updateTitle() {
   if (cnt) cnt.textContent = `${app.meta.endings.length} / 8`;
   updateSoundUI();
   updateTitleDebug();
+  renderTitleScene();
+}
+
+function renderTitleScene() {
+  if (!els.titleSceneLayer) return;
+  els.titleSceneLayer.innerHTML = titleSceneHTML(app.state, app.meta, { soundWanted: !!app.soundWanted });
+  mountIcons(els.titleSceneLayer);
+}
+
+function isSceneMode() { return !app.meta?.settings?.uiButtons && !app.forceUiButtons; }
+
+function applyUiMode() {
+  if (!app.meta) return;
+  const scene = isSceneMode();
+  document.body.dataset.uiMode = scene ? 'scene' : 'buttons';
+  document.body.classList.toggle('scene-ui', scene);
+  document.body.classList.toggle('buttons-ui', !scene);
+  const deskPin = app.pinEls?.get('desk');
+  if (deskPin && !scene) deskPin.hidden = true;
+  if (app.screen === 'title') renderTitleScene();
+  updatePinsVisibility();
+}
+
+function toggleUiButtons() {
+  if (!app.meta) return;
+  app.meta.settings = { ...(app.meta.settings || {}), uiButtons: !app.meta.settings?.uiButtons };
+  saveMeta();
+  applyUiMode();
+  if (app.modal?.type === 'settings') openSettings();
+  if (app.panelLoc) renderPanel({});
+  updateTitle(); updateHud(); updatePrompt(); updatePinsVisibility(); applyPins(); syncStageInput();
+  toastMsg(isSceneMode() ? '已回到场景实体模式：按钮收进小柜了。' : '已显示界面按钮（备选）；场景实体仍可使用。', 'info');
 }
 function updateTitleDebug() {
   const right = $('#title-foot-right');
@@ -605,6 +646,12 @@ function ensureWorldStage() {
     els.pinsLayer.classList.add('is-hidden');
     if (canvas) canvas.style.visibility = 'hidden';
     app.worldStage = app.worldStage || { ok: false, setInputEnabled() {}, setIdleMode() {}, setClock() {}, setFoundPages() {}, start() {}, stop() {}, goToLocation: async () => true, teleportTo() { return false; }, getNearby: () => null, getDebug: () => ({ fallback: true }) };
+    // v1.6：3D 浮岛起不来时，不能让人困在没有按钮、也没有场景的世界里——临时打开备选界面。
+    if (isSceneMode()) {
+      app.forceUiButtons = true;
+      applyUiMode();
+      toastMsg('3D 浮岛暂歇：已临时显示界面按钮（备选）；仍可从七窗与案头照看万卷馆。', 'info');
+    }
   } else {
     app.worldFailed = false;
     document.body.classList.remove('world-fallback');
@@ -680,6 +727,7 @@ function showEndingScreen(state) {
   closeAnyModal({ silent: true, skipAfter: true });
   setScreen('ending');
   els.endingContent.innerHTML = V.endingHTML(def, state, app.meta);
+  sceneifyLegacyActions(els.endingContent);
   saveState();
   updateSoundMood();
   if (app.sound?.isEnabled()) app.sound.chime?.('finale');
@@ -704,6 +752,24 @@ function focusableIn(root) {
   return $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', root)
     .filter((el) => !el.hidden && el.getClientRects().length > 0 && el.getAttribute('aria-hidden') !== 'true');
 }
+// v1.6：scene 模式下，把阅读纸页 / 结局 / 听风滩等遗留的 .btn 变成“纸面动作”（不删 data-action；旧按钮路径不变）。
+function sceneifyLegacyActions(root) {
+  if (!root || !isSceneMode()) return;
+  root.querySelectorAll('.btn').forEach((b, i) => {
+    const tone = b.classList.contains('btn-primary') ? 'primary' : b.classList.contains('btn-quiet') ? 'quiet' : 'glass';
+    const hero = b.classList.contains('btn-hero');
+    const small = b.classList.contains('btn-small');
+    const act = b.dataset.action || 'act';
+    b.classList.remove('btn', 'btn-primary', 'btn-glass', 'btn-quiet', 'btn-wide', 'btn-hero', 'btn-small', 'btn-disabled', 'danger-text');
+    b.classList.add('scene-paper-act');
+    if (hero) b.classList.add('is-hero');
+    if (small) b.classList.add('is-small');
+    b.dataset.paperTone = tone;
+    if (!b.dataset.entity) b.dataset.entity = `paper-${act}-${i}`;
+    if (!b.dataset.act) b.dataset.act = act;
+  });
+}
+
 function openModal({ type, label = '', html = '', node = null, wide = false, dismissible = true, backdropClose = true, className = '' }) {
   const prevReturn = app.modal?.returnFocus || document.activeElement;
   if (app.modal) closeAnyModal({ silent: true, skipAfter: true });
@@ -723,6 +789,7 @@ function openModal({ type, label = '', html = '', node = null, wide = false, dis
   const card = document.createElement('div');
   card.className = `modal-card modal-${type}`;
   if (node) card.appendChild(node); else card.innerHTML = html;
+  if (type !== 'settings') sceneifyLegacyActions(card);
   shell.appendChild(card);
   overlay.appendChild(shell);
   els.modalRoot.appendChild(overlay);
@@ -777,6 +844,7 @@ function replaceModalContent(html, { type = 'event-result', dismissible = true, 
   if (!card) return;
   card.innerHTML = html;
   mountIcons(card);
+  if (type !== 'settings') sceneifyLegacyActions(card);
   if (app.modal) { app.modal.type = type; app.modal.dismissible = dismissible; }
   const shell = card.closest('.modal-shell');
   if (shell && label) shell.setAttribute('aria-label', label);
@@ -828,6 +896,7 @@ function openCodex(initialTab = 'chapters', initialChapter = 'planet') {
     onPageAction: (action, payload) => applyPageAction(action, payload),
     onPageToast: (text, tone = 'info') => toastMsg(text, tone),
     onCollationAction: (action, payload) => applyCollationAction(action, payload),
+    scene: isSceneMode(),
   });
   app.codexView = view;
   openModal({ type: 'codex', label: '万卷图志', node: view.el, wide: true, dismissible: true, className: 'modal-codex' });
@@ -844,8 +913,15 @@ function openMenu() {
   if (!app.state) return;
   openModal({ type: 'menu', label: '听卷人的小柜', html: V.menuHTML(app.state, { paused: app.paused, soundEnabled: soundOn(), meta: app.meta, lightTide: app.lightTide }), dismissible: true, className: 'modal-menu' });
 }
+function openSettings() {
+  openModal({ type: 'settings', label: '设置', html: settingsHTML(app.meta), dismissible: true, backdropClose: true, className: 'modal-settings' });
+}
+function openDeskScene() {
+  if (!app.state || app.screen !== 'game' || app.modal || app.idle) return;
+  openPanel('desk');
+}
 function openIntro() {
-  openModal({ type: 'intro', label: '到馆帖', html: V.introHTML(app.meta), dismissible: false, backdropClose: false, className: 'modal-intro' });
+  openModal({ type: 'intro', label: '到馆帖', html: V.introHTML(app.meta, { scene: isSceneMode() }), dismissible: false, backdropClose: false, className: 'modal-intro' });
 }
 function openReturn(report) {
   openModal({ type: 'return', label: '归馆笺', html: V.returnHTML(report), dismissible: true, className: 'modal-return' });
@@ -895,6 +971,7 @@ function applyPins() {
   for (const a of app.pinAnchors) {
     const el = app.pinEls.get(a.id);
     if (!el) continue;
+    if (a.id === 'desk' && !isSceneMode()) { el.hidden = true; continue; }
     const visible = !!a.visible;
     el.hidden = !visible;
     if (visible) el.style.transform = `translate3d(${Math.round(a.x)}px, ${Math.round(a.y)}px, 0) translate(-50%, -100%)`;
@@ -903,7 +980,7 @@ function applyPins() {
 function ensurePins() {
   if (app.pinEls.size) return;
   els.pinsLayer.innerHTML = V.pinsHTML();
-  app.pinEls = new Map($$('.world-pin', els.pinsLayer).map((b) => [b.dataset.location, b]));
+  app.pinEls = new Map($$('.world-pin', els.pinsLayer).map((b) => [b.dataset.anchor || b.dataset.location, b]));
   mountIcons(els.pinsLayer);
 }
 function syncStageInput() {
@@ -999,10 +1076,13 @@ function cancelWalk() {
   updateDock(); updatePrompt();
 }
 function openPanel(id) {
-  if (!LOCATION_BY_ID[id] || !app.state || app.screen !== 'game' || app.modal || app.idle) return;
+  const pseudoDesk = id === 'desk' && isSceneMode();
+  if ((!LOCATION_BY_ID[id] && !pseudoDesk) || !app.state || app.screen !== 'game' || app.modal || app.idle) return;
   if (app.state.activeEvent) { maybeOpenEvent(); return; }
   app.panelReturn = document.activeElement;
   app.panelLoc = id;
+  app.scenePick = null;
+  app.sceneArmed = null;
   if (id === 'heart') {
     const empty = app.state.slots.findIndex((s) => !s);
     app.slotEdit = empty >= 0 ? empty : null;
@@ -1021,6 +1101,8 @@ function closePanel({ silent = false } = {}) {
   if (!app.panelLoc) return;
   const was = app.panelLoc;
   app.panelLoc = null;
+  app.scenePick = null;
+  app.sceneArmed = null;
   els.panelRoot.hidden = true;
   document.body.classList.remove('panel-open');
   syncStageInput();
@@ -1055,6 +1137,13 @@ function renderPanel({ resetScroll = false, focusKey = null, focusTitle = false 
   const scroller = els.panelContent;
   const prevScroll = resetScroll ? 0 : scroller.scrollTop;
   const activeKey = focusKey || (document.activeElement && scroller.contains(document.activeElement) ? document.activeElement.dataset?.key : null);
+  if (isSceneMode()) {
+    scroller.innerHTML = sceneFocusHTML(app.panelLoc, app.state, { slotEdit: app.slotEdit, atelierTrack: app.atelierTrack, scenePick: app.scenePick, sceneArmed: app.sceneArmed }, app.worldFailed);
+    mountIcons(scroller);
+    scroller.scrollTop = resetScroll ? 0 : prevScroll;
+    requestAnimationFrame(() => { if (focusTitle) { try { scroller.querySelector('.sf-head h2')?.focus?.({ preventScroll: true }); } catch { /* ignore */ } } });
+    return;
+  }
   scroller.innerHTML = V.panelHTML(app.panelLoc, app.state, { slotEdit: app.slotEdit, atelierTrack: app.atelierTrack }, app.worldFailed);
   mountIcons(scroller);
   scroller.scrollTop = prevScroll;
@@ -1227,6 +1316,21 @@ const ACTIONS = {
   'commission': (el) => panelMutate((s) => E.takeCommission(s), { focusKey: el.dataset.key, toast: '接下一单代工修裱。' }),
   'take-loan': (el) => panelMutate((s) => E.takeLoan(s), { focusKey: el.dataset.key, toast: '借据压在了算盘下：四潮后还 140 贝。', chime: 'warning' }),
   'repay-loan': (el) => panelMutate((s) => E.repayLoan(s), { focusKey: el.dataset.key, chime: 'success', toast: '提前还清了文脉银行的借款。' }),
+  'open-settings': () => openSettings(),
+  'toggle-ui-buttons': () => toggleUiButtons(),
+  'open-desk-scene': () => openDeskScene(),
+  'scene-pick': (el) => { app.scenePick = el.dataset.pick || null; renderPanel({ focusKey: el.dataset.key }); if (app.sound?.isEnabled()) app.sound.click?.(); },
+  'scene-pick-slot': (el) => { app.slotEdit = Number(el.dataset.slot); app.scenePick = null; renderPanel({ focusKey: el.dataset.key }); if (app.sound?.isEnabled()) app.sound.click?.(); },
+  'scene-hold-finale': () => {
+    if (!app.state || !readyForFinale(app.state)) { toastMsg('十二潮还没走完，大灯还暗着。', 'info'); return; }
+    if (app.sceneArmed !== 'finale') { app.sceneArmed = 'finale'; toastMsg('灯焰已经立起来了。再碰一下灯柄，把灯举起来。', 'info'); renderPanel({}); return; }
+    app.sceneArmed = null; doFinale();
+  },
+  'scene-close-season': () => {
+    if (!app.state || !(app.state.phase > SEASON_PHASES && app.state.flags?.finaleHeld)) { toastMsg('望潮夜还没落定；先去望潮台把这一季念给潮水听。', 'info'); return; }
+    if (app.sceneArmed !== 'close-season') { app.sceneArmed = 'close-season'; toastMsg('灯罩已经拿在手里。再碰一下，就把灯罩盖上。', 'info'); renderPanel({}); return; }
+    app.sceneArmed = null; closeAnyModal({ silent: true, skipAfter: true }); closePanel({ silent: true }); startNewRun();
+  },
   'hold-finale': () => { if (app.state && readyForFinale(app.state)) openConfirmFinale(); else toastMsg('十二潮还没走完，先让潮水再走一会儿。', 'info'); },
   'confirm-finale': () => { closeAnyModal({ silent: true, skipAfter: true }); closePanel({ silent: true }); doFinale(); },
   'enter-idle': () => enterIdle(),
@@ -1270,10 +1374,12 @@ const ACTIONS = {
 // ── 文档级事件 ──────────────────────────────────────────────────────────────
 function onDocumentClick(e) {
   const actionEl = e.target.closest('[data-action]');
-  if (!actionEl || actionEl.disabled) return;
-  const action = actionEl.dataset.action;
+  const entityEl = actionEl ? null : e.target.closest('[data-entity]');
+  const el = actionEl || entityEl;
+  if (!el || el.disabled) return;
+  const action = actionEl ? actionEl.dataset.action : entityEl.dataset.act;
   if (!action) return;
-  if (actionEl.closest('.modal-card')) {
+  if (el.closest('.modal-card')) {
     // 弹层内的动作：先确认该弹层仍在；modal-backdrop 不属于这里
   }
   const handler = ACTIONS[action];
@@ -1282,7 +1388,7 @@ function onDocumentClick(e) {
     // 轻反馈；特殊动作自己带更合适的声
     try { app.sound.click?.(); } catch { /* ignore */ }
   }
-  try { handler(actionEl, e); } catch (err) { console.error('[qilan] action failed:', action, err); toastMsg('这一步没能走通，再试一次？', 'warn'); }
+  try { handler(el, e); } catch (err) { console.error('[qilan] action failed:', action, err); toastMsg('这一步没能走通，再试一次？', 'warn'); }
 }
 function onDocumentKeydown(e) {
   if (app.modal) {
@@ -1339,7 +1445,7 @@ function onDocumentKeydown(e) {
   if (e.key === 'Escape') {
     if (app.panelLoc) { e.preventDefault(); closePanel(); return; }
     if (app.idle) { e.preventDefault(); exitIdle(); return; }
-    e.preventDefault(); openMenu(); return;
+    e.preventDefault(); if (isSceneMode()) openSettings(); else openMenu(); return;
   }
   if (app.idle) return;
   if (e.key === 'e' || e.key === 'E') {
@@ -1365,6 +1471,7 @@ function enterIdle() {
   app.walkToken++;
   app.walkingTo = null;
   updateDock(); updatePrompt();
+  sceneifyLegacyActions(els.idleHud);
   els.idleHud.hidden = false;
   document.body.classList.add('idle-mode');
   app.worldStage?.setIdleMode?.(true);
@@ -1599,7 +1706,7 @@ function hideBoot() {
 function cacheEls() {
   const ids = [
     'title-screen', 'game-screen', 'ending-screen', 'ending-content', 'title-canvas', 'title-fallback', 'title-ending-count',
-    'title-sound-label', 'btn-primary', 'btn-primary-label', 'btn-secondary', 'title-save-hint', 'title-foot-right',
+    'title-sound-label', 'btn-primary', 'btn-primary-label', 'btn-secondary', 'title-save-hint', 'title-foot-right', 'title-scene-layer',
     'world-canvas', 'world-fallback', 'pins-layer', 'hud-clock', 'clock-icon', 'clock-phase', 'clock-tide', 'clock-remain',
     'clock-bar-fill', 'clock-sub', 'clock-weather', 'hud-resources', 'res-pages', 'res-insight', 'res-readers', 'res-cash',
     'btn-desk', 'btn-sound', 'hud-sound-label', 'desk-badge', 'side-status', 'interaction-prompt', 'location-dock',
@@ -1635,11 +1742,13 @@ function init() {
   app.lightTide = readLightPref();
   document.body.classList.toggle('light-tide', app.lightTide);
   app.meta = loadMeta();
+  try { if (new URLSearchParams(location.search).get('ui') === 'buttons') app.meta.settings.uiButtons = true; } catch { /* ignore */ }
   app.state = loadSaved();
   mountIcons(document);
   // 动态骨架
   els.locationDock.innerHTML = V.dockHTML();
   ensurePins();
+  applyUiMode();
   els.hudClock.addEventListener('click', () => { if (app.screen === 'game' && !app.modal) togglePause(); });
   els.hudClock.setAttribute('role', 'button');
   els.hudClock.setAttribute('tabindex', '0');

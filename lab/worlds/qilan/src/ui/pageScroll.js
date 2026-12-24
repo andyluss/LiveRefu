@@ -177,8 +177,9 @@ export function pageScrollHTML(state, meta = {}, ui = {}) {
           <div class="ps-panel-head"><div><div class="ps-kicker">YOUR PAGES</div><h3>手中的页片</h3></div><small>点选 · <kbd>R</kbd> 旋转</small></div>
           ${handHTML(ps, sel, rot)}
           <div class="ps-actions">
-            <button class="btn btn-primary btn-small" type="button" data-page-action="rotate" ${sel === null ? 'disabled' : ''}>旋转 ↻</button>
-            <button class="btn btn-glass btn-small" type="button" data-page-action="leave-blank" ${ps.ink <= 0 ? 'disabled' : ''}>留白 · 本潮不落页</button>
+            ${ui.scene
+              ? `<button class="ps-entity-btn ps-entity-rotate" type="button" data-entity="page-rotate" data-page-action="rotate" ${sel === null ? 'disabled' : ''}><i>转</i><span>把页片转个面</span></button><button class="ps-entity-btn ps-entity-blank" type="button" data-entity="page-leave-blank" data-page-action="leave-blank" ${ps.ink <= 0 ? 'disabled' : ''}><i>白</i><span>放进留白匣</span></button>`
+              : `<button class="btn btn-primary btn-small" type="button" data-page-action="rotate" ${sel === null ? 'disabled' : ''}>旋转 ↻</button><button class="btn btn-glass btn-small" type="button" data-page-action="leave-blank" ${ps.ink <= 0 ? 'disabled' : ''}>留白 · 本潮不落页</button>`}
           </div>
         </section>
         <section class="ps-panel" aria-label="互文录">

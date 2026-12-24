@@ -1,6 +1,6 @@
 # 平衡笔记 · 最终数值与馆运路线
 
-> 适用版本：v1.5.0（2026-12-23；v1.0.0 的阈值与数值未改，新增见 §9–§14）  
+> 适用版本：v1.6.0（2026-12-24；v1.0.0 的阈值与数值未改，新增见 §9–§15）  
 > 唯一事实来源：`src/content/world.js`（常量）、`src/sim/selectors.js`（速率与账本）、`src/sim/engine.js`（结算）、`src/sim/ending.js`（馆运）、`src/sim/offline.js`（潮息）。  
 > `docs/build-contract.md` 是首版施工契约，其中旧数值已被本文与代码覆盖。改动平衡后必须同步更新 `tests/sim.test.mjs`、`tests/playtest.test.mjs` 与本文。
 
@@ -278,3 +278,14 @@ cash = round2(cash + 净)
 - **换潮**：每新潮 `care` 回 2；第 13 潮 `finished=true`、care 0（入冬），不再响应照料；新季 `createRun` 新池。`present` 由 env 重算；`everMet` 只增。
 - **归档**：`meta.tidePools` 最近 24 季（`start` 幂等）；`showEndingScreen` 写入；`ending-tidepool` / `gallery-tidepools` 展示。
 - **验证**：`tests/tidePool.test.mjs` 4 项；QA 140/140（+8）；playtest 8/8；`npm run check` 通过。
+
+
+---
+
+## 15. v1.6 场景实体交互的数值边界
+
+> 交互层重构（默认 scene、按钮进设置备选）**不增删任何数值与规则**：产出、消耗、8 馆运阈值、三条主线、存档版本均同 v1.5.0。
+
+- `meta.settings.uiButtons` 是纯偏好开关（默认 false）；`?ui=buttons` 只读切换旧路径，不写存档；`forceUiButtons` 仅当前会话在 3D 世界失败时生效。
+- 场景层的 `scenePick` / `sceneArmed` 是视图选择 / 两步确认状态，不参与模拟；`data-entity` 动作最终仍调 v1.5 的同一 ACTIONS / 引擎函数（沿用原 `slot-track`、`curate` 等 handler）。
+- 场景 QA 35 项 / 旧 QA 140 项 / 单测 49 项 / playtest 8 条通关全部通过；无新货币、无新产出；`npm run playtest` 8 / 8。

@@ -2354,6 +2354,8 @@ export function createWorldArt(scene, { renderer = null, camera = null, reducedM
   }
 
   const pinAnchors = LOCATIONS.map((l) => ({ id: l.id, pos: new THREE.Vector3(l.x, l.pinY, l.z) }));
+  // v1.6 场景实体：听潮埠旧木案（码头旁）也有一枚可走近/点击的锚点。
+  pinAnchors.push({ id: 'desk', pos: new THREE.Vector3(DOCK.x - 1.3, 2.9, DOCK.z - 2.0) });
   const tempTarget = new THREE.Vector3();
   let moodTone = null;
   // 潮心树四季（v1.2）：只调树冠叶色与一点自发光，不动任何产出数值。

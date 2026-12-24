@@ -26,7 +26,7 @@ async function shot(name) { const s = await send('Page.captureScreenshot', { for
 let server = null, chrome = null;
 try {
   server = spawn(process.execPath, ['serve.mjs', String(PORT)], { cwd: ROOT, stdio: 'ignore' });
-  for (let i = 0; i < 80; i++) { try { const r = await fetch(`http://127.0.0.1:${PORT}/`); if (r.ok) break; } catch { /* retry */ } await sleep(120); }
+  for (let i = 0; i < 80; i++) { try { const r = await fetch(`http://127.0.0.1:${PORT}/?ui=buttons`); if (r.ok) break; } catch { /* retry */ } await sleep(120); }
   chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--hide-scrollbars', '--no-first-run', '--disable-background-networking', '--disable-sync', '--disable-extensions', '--force-color-profile=srgb', '--enable-unsafe-swiftshader', '--mute-audio', `--remote-debugging-port=${cdpPort}`, `--user-data-dir=${profile}`, '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   let info; for (let i = 0; i < 100; i++) { try { info = await (await fetch(`http://127.0.0.1:${cdpPort}/json/version`)).json(); break; } catch { await sleep(150); } }
   if (!info) throw new Error('Chrome 未启动');
@@ -42,7 +42,7 @@ try {
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const o = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { if (/webgl/i.test(String(t))) return null; return o.call(this, t, ...a); }; })();` });
-  await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
+  await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/?ui=buttons` });
   await waitFor('window.__QILAN__ && window.__QILAN__.screen === "title"'); await sleep(2300);
   check('WebGL 被禁时标题仍显示（CSS 场景 fallback 可见）', await q('!document.querySelector("#title-fallback").hidden && document.body.classList.contains("no-title-webgl") && window.__QILAN__.titleInfo && window.__QILAN__.titleInfo.ok === false'));
   check('启动幕已退场；标题主按钮/导航可点', await q('document.querySelector("#boot-veil").hidden && document.querySelector("#btn-primary").getBoundingClientRect().width > 50'));

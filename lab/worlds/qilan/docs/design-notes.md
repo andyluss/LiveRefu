@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.5.0 · 2026-12-23  
+> v1.6.0 · 2026-12-24  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -273,3 +273,21 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **UI** `src/ui/tidePool.js`：`tidePoolHTML(state)` → 浮根圃 section（水池小景 `.tp-pond` 显示 present 小徽章，五环境条，7 个照料按钮，7 张邻居条件卡，池边记事，规则）；`tidePoolEndingHTML(state)` → 望潮夜 `.ending-tidepool`；`tidePoolGalleryHTML(meta)` → 馆运簿 `.gallery-tidepools`；`views.js` 接入 garden / ending / gallery / howto；`main.js` ACTIONS `'tide-pool'` → `panelMutate(E.tidePoolAct(...))`，`showEndingScreen` 调 `withTidePoolArchive`；`loadMeta` 归一化 `meta.tidePools`。
 - **验证**：`tests/tidePool.test.mjs` 4 项（总 49）；QA 140/140、主流程 54 张 + fallback 2 = 56、新增 `56-tide-pool.png`；`playtest` 8/8（未使用潮池）不变。QA：7 邻居 / 7 照料 / 初始 2 位 → 添石白扣来 → 让光灰弦来红碗走 → 换潮 care 2 → 望潮夜潮池卡 / 馆运簿 / 读档 / 新季重置。
 - **边界**：QA UI 只走两次照料；七位全来过由单测（7 次照料 + 3 次换潮）覆盖；`present` 由 env 重算；第 13 潮入冬后不能照料；旧长潮档本季无池、下一季再开；无喂食 / 捕捉 / 产出。
+
+
+---
+
+### 16. v1.6 场景实体优先交互（「回到场景里」首程）
+
+**定位**：按 [`06-scene-first-interaction.md`](proposals/06-scene-first-interaction.md) 的推荐落地；默认 scene 模式，旧 HUD / 底栏 / 图钉 / 七窗面板按钮收进设置备选（`meta.settings.uiButtons=false`，`?ui=buttons` 可回旧路径）。**不改规则、数值、8 馆运、三条主线、存档版本。**
+
+- **模式**：`body[data-ui-mode="scene" | "buttons"]`；scene 下隐藏 `.hud-left/.hud-right/.hud-actions/.hud-resources/.side-status/.location-dock/.idle-btn/.title-nav/.title-actions`；保留潮钟、`#scene-settings-seal`（「设」印）、`.scene-world-hint`。`applyUiMode()` / `isSceneMode()` / `toggleUiButtons()`；`app.forceUiButtons` 在 WebGL 世界起不来时临时打开备选界面。
+- **标题** `titleSceneHTML`：铜环（`data-entity="title-ring"` → primary）、大书（open-codex）、铜册（open-endings）、木牌（open-howto）、风铃（toggle-sound）、可选的另开新季；`#title-scene-layer` 位于 `.title-actions` 之后；scene 隐藏旧 `.title-nav` / `.title-actions`。
+- **世界**：`pinsHTML()` 七窗改为 `data-entity` + `data-act="go-location"`；加 `world-pin-desk`（`data-act="open-desk-scene"`、`data-anchor="desk"`）；`worldArt.pinAnchors` 加 desk（码头旁 `DOCK.x-1.3, 2.9, DOCK.z-2.0`）；fallback 模式 `applyPins` 强制隐藏 desk 牌。点击木牌走 `goLocation` 原自动寻路 → `openPanel(id)` → scene 渲染。
+- **近景** `src/ui/sceneViews.js`（约 600 行）：`sceneFocusHTML(locId,state,ui,worldFailed)`；潮心馆 / 育才院 / 织卷坊 / 青芷账房 / 缄默库 / 浮根圃 / 望潮台 + `desk` 案头；`settingsHTML`；`titleSceneHTML`。全部实体为 `<button data-entity="..." data-act="...">`，沿用 `data-slot/track/mode/app/method/volume/edition/id/robot/pool-action`；`data-key` 保焦点。`app.scenePick` 选择实体（`scene-pick` / `scene-pick-slot`）；`app.sceneArmed` 用于望潮台大灯 / 灯罩两步确认（`scene-hold-finale` / `scene-close-season`）。
+- **面板复用**：`renderPanel` 在 scene 下渲染 `sceneFocusHTML` 到原 `#panel-content`；`#side-panel` 由 CSS 改为全屏（`.scene-focus`）；`app.panelLoc='desk'` 作为伪窗（`openPanel` 放行）；`panelMutate` / `refreshAll` / 潮钟暂停（`app.panelLoc`）不变。`closePanel` 清 `scenePick` / `sceneArmed`。
+- **场景变体**：`tidePoolHTML(state,{scene:true})` 7 个 `tp-action tp-obj` + `data-entity="tide-pool-*"`；`pageScrollHTML(...,{scene})` 的 rotate / leave-blank 变 `.ps-entity-btn`；`collationHTML(...,{scene})` 的 path / start / end-turn / skip 变 `.cl-scene-ribbon` / `.cl-scene-link`；`codex.js` `createCodexView({scene})`；图志 tab 加 `data-entity="codex-bookmark-*"`；intro `introHTML(meta,{scene})` 把 `intro-done` 换成 `.scene-intro-ring[data-entity="intro-ring"]`。
+- **设置**：`openSettings`（type=settings，`settingsHTML`）；`toggleUiButtons` 立即应用、保存、重渲染面板；`Esc` 在无面板的 scene 下打开设置；`settingsHTML` 是唯一保留常规 `.btn` 的系统页。
+- **QA**：`scripts/qa-scene.mjs`（端口 8847，独立 profile）38 项、8 张截图 `57–64`、`docs/qa-scene-results.json`；旧 `qa.mjs` / `qa-fallback.mjs` 改用 `?ui=buttons`。`npm run check` 需 `screenshots ≥ 64` 与 scene 产物。
+- **纸面动作**：`sceneifyLegacyActions(root)` 在 scene 下把阅读纸页 / 结局 / 听风滩 / 守夜 / 留馆里遗留的 `.btn` 转为 `.scene-paper-act`（保留 `data-action`、`data-entity` 与无障碍），旧 `?ui=buttons` 不转换。scene QA 已覆盖 `setPhase(13) → 望潮台大灯两步举灯 → ending`（64-ending-scene）。
+- **已知边界**：来笺选项 / 听风滩 / 留馆 / 守夜整屏仍保留纸面动作，尚未完全实体化；scene QA 未跑完整一季（旧 QA 覆盖全季）；未做 2D 实体世界 fallback。后续按提案 §12.2 继续。

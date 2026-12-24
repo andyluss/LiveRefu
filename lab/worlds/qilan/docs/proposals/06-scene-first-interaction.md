@@ -2,7 +2,7 @@
 
 ## 让手先碰到东西，把按钮收进抽屉
 
-**方向提案 v0.1 · 2026-12-24 · 待拍板**  
+**方向提案 v0.1 · 2026-12-24 · 已拍板（“按推荐做”）· v1.6.0 首程落地**  
 当前基线：v1.5.0（七窗 · 图志 8 页签 · 补页成图 · 校书有灵 · 一池一世界 · 望潮夜 · 潮间带）  
 关联：[`docs/design-notes.md`](../design-notes.md) · [`docs/proposals/01-new-naturalism-improvement.md`](01-new-naturalism-improvement.md) · [`docs/proposals/02-mainline-gameplay-directions.md`](02-mainline-gameplay-directions.md)
 
@@ -326,3 +326,31 @@
 > 岛已经有潮、树、灯、纸、机器、学徒和池水；现在让它们自己成为入口。按钮不消失——它们只是回到抽屉里，等需要的人打开。
 
 *本提案只改交互与呈现，不改数值、内容与主线；具体实现与数值以 `docs/design-notes.md` / `docs/balance-notes.md` 为准。*
+
+
+---
+
+## 12. v1.6.0 首程实施回执（2026-12-24）
+
+**用户拍板：按推荐做。** 推荐项全部按原案推进：3D 浮岛 + 每窗全屏纸面近景；静默 HUD；标题 / 七窗 / 图志（补页·校书）/ 潮池 / 到馆帖实体化；先做浮根圃 + 潮池切片；最终默认 scene、按钮进设置备选。首程已落地的范围与边界如下。
+
+### 12.1 已落地
+
+- **默认 scene**：`body[data-ui-mode="scene"]`，由 `meta.settings.uiButtons`（默认 `false`）决定；**没有删除任何旧代码**——`?ui=buttons` 或设置开关即可完整走回旧 HUD / 底栏 / 图钉 / 七窗面板（旧 QA 140 / 140 仍通过）。
+- **标题**：`titleSceneHTML` —— 听卷铜环（新季 / 续守）、大书、铜册、木牌、风铃；右上角「设」印。`title-nav` / `title-actions` 在 scene 模式隐藏；旧导航仍在 `?ui=buttons`。
+- **世界**：HUD 左侧 / 资源 / 动作条 / 底栏 / 馆势侧栏隐藏，只留潮钟 + 一句场景提示；七窗木牌 + 新增 **听潮埠案头** 牌（`worldArt.pinAnchors` 新 desk 锚点，`world-pin-desk` 仅在 scene 显示）；走近 / 点木牌自动走。
+- **七窗近景** `src/ui/sceneViews.js`：潮心馆（石座 / 卷种石 / 读法签 / 水镜数值）、育才院（人 / 教法物 / 答辩铃）、织卷坊（书架书签 / 书脊 / 装帧样本 / 受潮旧书）、青芷账房（阅览牌 / 用度壶 / 募捐匣 / 工单 / 借据 / 账本）、缄默库（政策印 / 机器 / 限位 / 轮休 / 日志）、浮根圃（口述石 / 下滩石阶 / 石臼 / 潮池）、望潮台（大灯 / 铜册 / 长椅 / 夜灯石 / 灯罩 / 船）。**案头**：10 件实体（图志、馆运簿、馆势碑、须知、便笺、风铃、听树、留馆、小柜、回标题）。
+- **场景动作层**：`[data-entity]` + `data-act` 统一派发到既有 ACTIONS；新增 `scene-pick` / `scene-pick-slot` / `scene-hold-finale` / `scene-close-season` / `open-desk-scene` / `open-settings` / `toggle-ui-buttons`；`app.scenePick`、`app.sceneArmed`（举灯 / 盖灯罩两步确认）。
+- **主线**：图志 8 页签作为书签（`data-entity`）；`pageScrollHTML(..., { scene })` 的「转面 / 留白」改为纸签；`collationHTML(..., { scene })` 的选路 / 开卷 / 沙漏 / 不取牌改为书函 / 纸签；潮池 7 照料为池边实体（`tidePoolHTML(state,{scene:true})`）；到馆帖按钮为铜环实体（`intro-ring`）。图志、案头、馆运簿仍保留纸面阅读层。
+- **设置**：`settingsHTML` + `toggleUiButtons`；「显示界面按钮（备选）」默认关；`meta.settings` 跨季保存；说明切换立即生效；**设置入口**：小柜 /「设」印 / `Esc`（无面板时）。
+- **WebGL 不可用**：`ensureWorldStage` 失败时，如果当前是 scene 模式，**临时 `forceUiButtons` + `applyUiMode()` + toast**，自动把备选界面露出来，不让人困在无按钮也无场景的世界（`?ui=buttons` 仍走原 fallback QA）。
+- **QA**：`scripts/qa-scene.mjs` 38 项（`docs/qa-scene-results.json`）、8 张截图 `57–64`；旧 `npm run qa` 140 / 140（`?ui=buttons`）；`qa:fallback` 6 / 6；单测 49 / 49；playtest 8 / 8；截图 64。
+
+### 12.2 首程边界（未在本次完成，后续接着做）
+
+1. **阅读纸页**：图志内文、馆运簿、到馆帖正文、来笺正文 / 落笔结果、Ending 纸面、`案头便笺`、`入馆须知` 等仍是纸面阅读层；scene 下 `sceneifyLegacyActions` 把它们从 `.btn` 转成 `.scene-paper-act` 纸面动作（保留 `data-action` 与无障碍），但未全部换为场景实体。
+2. **整屏模式**：听风滩（`shore.js`）、留馆（`idleHud`，在 index.html 顶部）、守夜（`nightWatchHTML`）仍是原有整屏，不显示旧 HUD 但在纸面里有 `.btn`；`shoreEntryHTML` 在 scene 的 garden 里已由石阶实体替代。
+3. **确认 / 来笺**：`confirm-new` / `confirm-close-season` / `confirm-finale` 弹层只在备选路径或旧路径出现；scene 的举灯 / 收灯已走两步实体；`new-game` 的「另开新季」仍在标题 scene 触发旧确认弹层。
+4. **WebGL 不可用的 2D 实体世界**：目前自动切备选界面（推荐项 6 的默认做法），未做纸面岛屿 fallback。
+5. **Scene QA 覆盖到望潮夜 / 结局**：`setPhase(13) → 望潮台大灯 → 两步举灯 → ending` 已自动验证（64-ending-scene）；但没有场景 QA 的完整一季全分支（旧 QA 全季路径走备选界面）。
+6. **细部手感**：未见明显布局溢出（1440 / 390 均通过）；文字偏小 / 空间留白仍可打磨；标题拖拽自动化有一次时序 flake，重跑通过。下一步优先补「结局 + 来笺 + 听风滩」的实体化与场景全季 QA。
