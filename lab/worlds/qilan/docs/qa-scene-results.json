@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T05:18:36.218Z",
+  "ranAt": "2026-12-24T05:21:43.746Z",
   "mode": "scene",
   "viewport": {
     "desktop": [
@@ -62,6 +62,26 @@
     },
     {
       "name": "再关备选界面：回到 scene；uiButtons=false",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "第 2 潮来信：不自动弹层，场景里浮出「未拆的来信」实体（潮钟暂歇）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "碰一碰来信 → 打开夜校来信（3 个回笺选项）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "选一张回笺 → 落笔结果笺；「收好这封笺」是纸面动作（.scene-paper-act / .btn=0）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "收好来信 → 事件入账、潮钟恢复、未拆来信实体消失",
       "ok": true,
       "detail": ""
     },
@@ -212,6 +232,7 @@
   "screenshots": [
     "57-title-scene.png",
     "58-world-scene.png",
+    "65-event-letter-scene.png",
     "59-desk-scene.png",
     "60-codex-pages-scene.png",
     "61-garden-scene.png",

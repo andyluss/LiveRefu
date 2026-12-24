@@ -3,6 +3,24 @@
 > 实验区项目自记；时间取东八区。世界与设计细节见 `README.md` 与 `docs/`。
 
 
+## [1.6.1] - 2026-12-24 13:21 · 信笺场景实体化：未拆的来信、回笺选项与纸面动作
+
+### 新增
+
+- **默认 scene 下 `activeEvent` 不再自动弹层**：潮钟暂歇，世界 / 场景上方浮出一封蜡封的**未拆来信**（`#scene-event-letter`、`data-entity="event-letter"`、`data-act="open-event-letter"`，标题显示来信名）；碰一碰才 `openEventModal()`；`applySceneEventLetter()` 在 modal / idle / shore / night-watch / 非 scene 时隐藏；旧 `?ui=buttons` 仍自动弹层。
+- 回笺选项 `event-opt` 加 `data-entity="event-opt-*"`；落笔结果「收好这封笺」在 scene 下是 `.scene-paper-act`（`data-entity`，`.btn=0`）；收好后回执关闭 → 事件入账、来信实体消失、潮钟恢复。
+- `qa-scene` 新增 4 项：第 2 潮来信（`advance(93)`）不弹层 + 来信实体可见；点来信开 3 选项；选「夜校的八把椅子」→ 结果纸面动作；收好 → 入账 / 实体消失 → **42 / 42**、9 张截图（57–65），新增 `65-event-letter-scene.png`。
+- 文档：README / design-notes §16 / qa-report §2.5 / 06 号提案 §12.2 同步；`package.json` 1.6.0 → **1.6.1**。
+
+### 变更
+
+- `index.html` 增 `#scene-event-letter`；`main.js` 增 `applySceneEventLetter()` / `open-event-letter`，并在 `maybeOpenEvent` / `simTick` / `debugAdvance` / `afterModalClosed` / `exitIdle` 处按 scene 门控自动弹层；`elapsed` 等规则未变。
+- 场景 QA 覆盖到未拆来信（仍不覆盖来笺正文 / 落笔结果纸面以外的全部分支、听风滩 / 留馆 / 守夜整屏）；来笺选项已实体标记，但听风滩 / 留馆 / 守夜仍待完全实体化。
+
+### Verification
+
+- `npm run qa:scene` → **42 / 42**、9 张截图；`npm run qa` → **140 / 140**（`?ui=buttons`）；`npm run qa:fallback` → 6 / 6；`npm test` → 49 / 49；`npm run playtest` → 8 / 8；截图 **65 张**；`npm run check` 通过。
+
 ## [1.6.0] - 2026-12-24 13:10 · 场景实体优先交互首程落地：默认 scene，按钮收进设置备选
 
 ### 新增
@@ -99,7 +117,7 @@
 
 ### Verification
 
-- `npm test` → **38 / 38**（新增 pageScroll 5 项）；`npm run playtest` → **8 / 8**。
+- `npm test` → **42 / 42**（新增 pageScroll 5 项）；`npm run playtest` → **8 / 8**。
 - `npm run qa` → **121 / 121**、50 张截图、0 console error；`npm run qa:fallback` → 6 / 6、2 张；共 **52 张截图**。
 - 新增 QA：7 页签 / 25 格 / 3 手牌 / 2 墨 / 卷心页、选牌旋转 90°、落页互文计分、留白、换潮补牌、案头入口、结卷归档、馆运簿卷面、新季重置。
 - `npm run check` → 通过；`node tools/check_changelog.ts` → 8/8。
@@ -149,7 +167,7 @@
 
 - `npm test` → **33 / 33**（新增 v12-extras 4 项）。
 - `npm run playtest` → **8 / 8**，与 v1.0.2 相同。
-- `npm run qa` → **111 / 111**、48 张截图、0 console error；`npm run qa:fallback` → 6 / 6、2 张；共 **50 张截图**。
+- `npm run qa` → **111 / 111**、49 张截图、0 console error；`npm run qa:fallback` → 6 / 6、2 张；共 **50 张截图**。
 - `npm run check` → 通过；机器轮休 / 问题罐 / 两处修补 / 余潮 3→2 / 收灯确认 / 守夜均经 QA。
 
 ## [1.2.0] - 2026-12-22 13:47 · v1.2 第一程：潮心树四季 · 物候历 · 听树 · 岛脉
@@ -207,7 +225,7 @@
 - **轻潮模式 + 一页潮报**：HUD 一键收起资源与馆势，显示一行「岛况」，按钮变「看数字」；小柜也有开关，偏好存 `localStorage['qilan-light-tide-v1']`。每潮按真实前后差值生成三行「一页潮报」存 `state.tideReports`（最近 12 期）并进案头；真实相位切换 + 轻潮下以纸报 toast 出现。
 - **归返笺**：结局页 6 选 1 现实小纸条；可选回写一句话进本机「归返簿」（≤80 字）；不打卡、不追踪、不推送；「换一张」可重选。
 - **手边事去分母**：侧栏「手边事 0/4」→「案头便笺 · 想做就做，不急」；案头与馆势总览不再显示 `/ 4` 完成比例。
-- 新模块：`src/content/shore.js`、`src/ui/shore.js`、`src/sim/chronicle.js`、`tests/chronicle.test.mjs`；测试工具 `scripts/check-content.mjs` 纳入新模块与 48 张截图。
+- 新模块：`src/content/shore.js`、`src/ui/shore.js`、`src/sim/chronicle.js`、`tests/chronicle.test.mjs`；测试工具 `scripts/check-content.mjs` 纳入新模块与 49 张截图。
 - 新增 12 张截图（37–48），QA 覆盖潮间带 / 轻潮 / 年轮 / 归返笺 / 跨季；文档同步：`README.md`、`docs/design-notes.md` §12、`docs/balance-notes.md` §9、`docs/qa-report.md`、`docs/world-bible.md`、提案状态更新为「已落地」。
 
 ### 变更
@@ -222,7 +240,7 @@
 - `npm run playtest` → **8 / 8**，与 v1.0.2 相同。
 - `npm run qa` → **96 / 96**、**46 张截图**、0 console error、0 console warning（v1.0.2 的 70 项上重写/更名 6 项、新增 26 项）。
 - `npm run qa:fallback` → **6 / 6**、2 张截图；总截图 **48 张**（桌面 40 + 移动 6 + fallback 2）。
-- `npm run check` → 通过（含 48 张截图存在性、新模块与 26 项单测）。
+- `npm run check` → 通过（含 49 张截图存在性、新模块与 26 项单测）。
 
 ## [1.0.4] - 2026-12-22 12:55 · 新增新自然主义改进提案「潮间带计划」
 

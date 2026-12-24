@@ -344,13 +344,13 @@
 - **主线**：图志 8 页签作为书签（`data-entity`）；`pageScrollHTML(..., { scene })` 的「转面 / 留白」改为纸签；`collationHTML(..., { scene })` 的选路 / 开卷 / 沙漏 / 不取牌改为书函 / 纸签；潮池 7 照料为池边实体（`tidePoolHTML(state,{scene:true})`）；到馆帖按钮为铜环实体（`intro-ring`）。图志、案头、馆运簿仍保留纸面阅读层。
 - **设置**：`settingsHTML` + `toggleUiButtons`；「显示界面按钮（备选）」默认关；`meta.settings` 跨季保存；说明切换立即生效；**设置入口**：小柜 /「设」印 / `Esc`（无面板时）。
 - **WebGL 不可用**：`ensureWorldStage` 失败时，如果当前是 scene 模式，**临时 `forceUiButtons` + `applyUiMode()` + toast**，自动把备选界面露出来，不让人困在无按钮也无场景的世界（`?ui=buttons` 仍走原 fallback QA）。
-- **QA**：`scripts/qa-scene.mjs` 38 项（`docs/qa-scene-results.json`）、8 张截图 `57–64`；旧 `npm run qa` 140 / 140（`?ui=buttons`）；`qa:fallback` 6 / 6；单测 49 / 49；playtest 8 / 8；截图 64。
+- **QA**：`scripts/qa-scene.mjs` 42 项（`docs/qa-scene-results.json`）、9 张截图 `57–65`；旧 `npm run qa` 140 / 140（`?ui=buttons`）；`qa:fallback` 6 / 6；单测 49 / 49；playtest 8 / 8；截图 65。
 
 ### 12.2 首程边界（未在本次完成，后续接着做）
 
 1. **阅读纸页**：图志内文、馆运簿、到馆帖正文、来笺正文 / 落笔结果、Ending 纸面、`案头便笺`、`入馆须知` 等仍是纸面阅读层；scene 下 `sceneifyLegacyActions` 把它们从 `.btn` 转成 `.scene-paper-act` 纸面动作（保留 `data-action` 与无障碍），但未全部换为场景实体。
 2. **整屏模式**：听风滩（`shore.js`）、留馆（`idleHud`，在 index.html 顶部）、守夜（`nightWatchHTML`）仍是原有整屏，不显示旧 HUD 但在纸面里有 `.btn`；`shoreEntryHTML` 在 scene 的 garden 里已由石阶实体替代。
-3. **确认 / 来笺**：`confirm-new` / `confirm-close-season` / `confirm-finale` 弹层只在备选路径或旧路径出现；scene 的举灯 / 收灯已走两步实体；`new-game` 的「另开新季」仍在标题 scene 触发旧确认弹层。
+3. **确认 / 来笺**：`confirm-new` / `confirm-close-season` / `confirm-finale` 弹层只在备选路径或旧路径出现；scene 的举灯 / 收灯已走两步实体；`new-game` 的「另开新季」仍在标题 scene 触发旧确认弹层。**v1.6.1 起** scene 的 `activeEvent` 不再自动弹层：潮钟暂歇，`#scene-event-letter` 未拆来信实体浮出，点击才拆；回笺 3 张纸卡带 `data-entity`；结果笺「收好」是 `.scene-paper-act`。
 4. **WebGL 不可用的 2D 实体世界**：目前自动切备选界面（推荐项 6 的默认做法），未做纸面岛屿 fallback。
-5. **Scene QA 覆盖到望潮夜 / 结局**：`setPhase(13) → 望潮台大灯 → 两步举灯 → ending` 已自动验证（64-ending-scene）；但没有场景 QA 的完整一季全分支（旧 QA 全季路径走备选界面）。
+5. **Scene QA 覆盖到望潮夜 / 结局与来信**：`setPhase(13) → 望潮台大灯 → 两步举灯 → ending`（64-ending-scene）、`advance(93) → 未拆来信 → 回笺 → 结果笺 → 收好`（65-event-letter-scene）均已自动验证；但没有场景 QA 的完整一季全分支（旧 QA 全季路径走备选界面）。
 6. **细部手感**：未见明显布局溢出（1440 / 390 均通过）；文字偏小 / 空间留白仍可打磨；标题拖拽自动化有一次时序 flake，重跑通过。下一步优先补「结局 + 来笺 + 听风滩」的实体化与场景全季 QA。

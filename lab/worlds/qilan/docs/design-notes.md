@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.6.0 · 2026-12-24  
+> v1.6.1 · 2026-12-24  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -203,7 +203,7 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **邻居插画**：`shorePortrait(id)` 七枚（小钳、白扣、红碗、灰弦、小页、湿页、海玻璃），96×96 viewBox；同时用于热点圆章（58px，移动 48/42px）、手记卡头（62px）与图志条目（46px）。没有插画笔触文字说明；名字与手记仍照旧。
 - **可用性**：原有 `hide-anemone` / `hide-ray` / `hide-glass` 继续隐藏 SVG 里不该在此时的邻居；`is-night` 只影响风格。
 - **动效**：`.sh-sun-halo`、`.sh-clouds`、`.sh-wave-1`、`.sh-far-rays`、`.sh-foam`、夜景星 / 萤火在 `@media (prefers-reduced-motion: reduce)` 的全局规则下被禁用。移动端 390 / 760 断点调整圆章尺寸；不增加横向溢出。
-- **验证**：v1.1.1 重新跑 `npm test` 26/26、`playtest` 8/8、`qa` 96/96（46 张截图）、`qa:fallback` 6/6（2 张）；共 48 张截图。新截图里 42-shore（夜潮）、43-shore-observed、44-codex-shore、45-mobile-shore 为主。
+- **验证**：v1.1.1 重新跑 `npm test` 26/26、`playtest` 8/8、`qa` 96/96（46 张截图）、`qa:fallback` 6/6（2 张）；共 49 张截图。新截图里 42-shore（夜潮）、43-shore-observed、44-codex-shore、45-mobile-shore 为主。
 
 
 ### 12.6 v1.2 第一程：潮心树四季 · 岛脉（2026-12-22）
@@ -288,6 +288,7 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **面板复用**：`renderPanel` 在 scene 下渲染 `sceneFocusHTML` 到原 `#panel-content`；`#side-panel` 由 CSS 改为全屏（`.scene-focus`）；`app.panelLoc='desk'` 作为伪窗（`openPanel` 放行）；`panelMutate` / `refreshAll` / 潮钟暂停（`app.panelLoc`）不变。`closePanel` 清 `scenePick` / `sceneArmed`。
 - **场景变体**：`tidePoolHTML(state,{scene:true})` 7 个 `tp-action tp-obj` + `data-entity="tide-pool-*"`；`pageScrollHTML(...,{scene})` 的 rotate / leave-blank 变 `.ps-entity-btn`；`collationHTML(...,{scene})` 的 path / start / end-turn / skip 变 `.cl-scene-ribbon` / `.cl-scene-link`；`codex.js` `createCodexView({scene})`；图志 tab 加 `data-entity="codex-bookmark-*"`；intro `introHTML(meta,{scene})` 把 `intro-done` 换成 `.scene-intro-ring[data-entity="intro-ring"]`。
 - **设置**：`openSettings`（type=settings，`settingsHTML`）；`toggleUiButtons` 立即应用、保存、重渲染面板；`Esc` 在无面板的 scene 下打开设置；`settingsHTML` 是唯一保留常规 `.btn` 的系统页。
-- **QA**：`scripts/qa-scene.mjs`（端口 8847，独立 profile）38 项、8 张截图 `57–64`、`docs/qa-scene-results.json`；旧 `qa.mjs` / `qa-fallback.mjs` 改用 `?ui=buttons`。`npm run check` 需 `screenshots ≥ 64` 与 scene 产物。
+- **QA**：`scripts/qa-scene.mjs`（端口 8847，独立 profile）42 项、9 张截图 `57–65`、`docs/qa-scene-results.json`；旧 `qa.mjs` / `qa-fallback.mjs` 改用 `?ui=buttons`。`npm run check` 需 `screenshots ≥ 64` 与 scene 产物。
 - **纸面动作**：`sceneifyLegacyActions(root)` 在 scene 下把阅读纸页 / 结局 / 听风滩 / 守夜 / 留馆里遗留的 `.btn` 转为 `.scene-paper-act`（保留 `data-action`、`data-entity` 与无障碍），旧 `?ui=buttons` 不转换。scene QA 已覆盖 `setPhase(13) → 望潮台大灯两步举灯 → ending`（64-ending-scene）。
-- **已知边界**：来笺选项 / 听风滩 / 留馆 / 守夜整屏仍保留纸面动作，尚未完全实体化；scene QA 未跑完整一季（旧 QA 覆盖全季）；未做 2D 实体世界 fallback。后续按提案 §12.2 继续。
+- **来信实体**：scene 下 `activeEvent` 不再自动弹层；`#scene-event-letter`（`data-entity="event-letter"`、`data-act="open-event-letter"`）浮在潮钟下，点击才 `openEventModal()`；`applySceneEventLetter()` 在 modal / idle / shore / night-watch 中隐藏；`event-opt` 加 `data-entity`；旧 `?ui=buttons` 仍自动弹层。
+- **已知边界**：来笺落笔结果 / 听风滩 / 留馆 / 守夜整屏仍保留纸面动作，尚未完全实体化；scene QA 覆盖到望潮夜 / 结局与未拆来信，未跑完整一季分支（旧 QA 覆盖全季）；未做 2D 实体世界 fallback。后续按提案 §12.2 继续。

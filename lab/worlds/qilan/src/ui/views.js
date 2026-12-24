@@ -660,7 +660,7 @@ export function eventModalHTML(ev, state) {
     <div class="event-body">${(ev.body || []).map((p) => `<p>${esc(p)}</p>`).join('')}${ev.quote ? `<blockquote>“${esc(ev.quote.text)}”<cite>${esc(ev.quote.cite || '')}</cite></blockquote>` : ''}</div>
     <div class="event-options" role="group" aria-label="如何回应这封笺">${(ev.options || []).map((o, i) => {
       const auto = optionForState(o, state);
-      return `<button class="event-opt" type="button" data-action="event-option" data-option="${esc(o.id)}" data-key="event-${ev.id}-${esc(o.id)}" ${i === 0 ? 'data-autofocus' : ''}>
+      return `<button class="event-opt" type="button" data-action="event-option" data-entity="event-opt-${esc(o.id)}" data-option="${esc(o.id)}" data-key="event-${ev.id}-${esc(o.id)}" ${i === 0 ? 'data-autofocus' : ''}>
         <span class="eo-no">0${i + 1}</span>
         <span class="eo-main"><span class="eo-label">${esc(o.label)}</span><span class="eo-detail">${esc(o.detail || '')}</span><span class="eo-chips">${optionChipsHTML(o, state)}${auto ? `<span class="chip chip-auto">${esc(auto.text)}</span>` : ''}</span></span>
         <span class="eo-arrow">${icon('arrowRight', 18)}</span>

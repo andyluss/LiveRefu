@@ -119,6 +119,17 @@ async function main() {
   check('再关备选界面：回到 scene；uiButtons=false', (await q('document.body.dataset.uiMode === "scene" && getComputedStyle(document.querySelector(".hud-actions")).display === "none" && window.__QILAN__.meta.settings.uiButtons === false')));
   await clickSel('.modal-settings [data-action="close-modal"]'); await waitFor('window.__QILAN__.modal === null', 3000);
 
+  // 信笺：第 2 潮的夜校来信不再自动弹层，而是浮在案上的一封未拆来信实体
+  await ev('window.__QILAN__.advance(93)'); await sleep(900);
+  check('第 2 潮来信：不自动弹层，场景里浮出「未拆的来信」实体（潮钟暂歇）', (await q('window.__QILAN__.state.activeEvent === "night-school" && window.__QILAN__.modal === null && document.querySelector("[data-entity=event-letter]")?.hidden === false && document.body.textContent.includes("夜校的八把椅子")')));
+  await shot('65-event-letter-scene.png');
+  await clickSel('[data-entity="event-letter"]'); await waitFor('window.__QILAN__.modal === "event"', 5000); await sleep(500);
+  check('碰一碰来信 → 打开夜校来信（3 个回笺选项）', (await q('document.querySelectorAll(".event-opt").length === 3 && document.body.textContent.includes("夜校的八把椅子")')));
+  await clickSel('.event-opt[data-option="eight-chairs"]'); await sleep(700); await waitFor('window.__QILAN__.modal === "event-result"', 5000);
+  check('选一张回笺 → 落笔结果笺；「收好这封笺」是纸面动作（.scene-paper-act / .btn=0）', (await q('document.querySelectorAll(".event-result .scene-paper-act").length === 1 && ' + VIS_BTN + ' === 0')));
+  await clickSel('.event-result-foot [data-action="close-modal"]'); await waitFor('window.__QILAN__.modal === null', 5000); await sleep(400);
+  check('收好来信 → 事件入账、潮钟恢复、未拆来信实体消失', (await q('window.__QILAN__.state.seenEvents.includes("night-school") && window.__QILAN__.state.activeEvent === null && document.querySelector("[data-entity=event-letter]")?.hidden === true')));
+
   await clickSel('[data-entity="world-pin-desk"]'); await waitFor('window.__QILAN__.panel === "desk"', 4000); await sleep(450);
   check('走到听潮埠案头：全屏场景 / 10 件实体 / 零 .btn', (await q('document.querySelector(".scene-focus")?.dataset.sceneFocus === "desk" && document.querySelectorAll(".sf-dobj").length === 10 && ' + VIS_BTN + ' === 0')));
   await shot('59-desk-scene.png');

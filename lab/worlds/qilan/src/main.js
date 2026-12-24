@@ -67,6 +67,7 @@ const app = {
   scenePick: null,
   sceneArmed: null,
   forceUiButtons: false,
+  lastEventLetterKey: '',
   codexView: null,
   unread: 0,
   pendingReport: null,
@@ -334,6 +335,7 @@ function openShore() {
   document.body.classList.add('shore-open');
   renderShore();
   syncStageInput(); updatePinsVisibility(); updatePrompt(); updateDock();
+  applySceneEventLetter();
   if (app.sound?.isEnabled()) app.sound.page?.();
   return true;
 }
@@ -344,6 +346,7 @@ function closeShore({ silent = false } = {}) {
   if (els.shoreScreen) { els.shoreScreen.hidden = true; els.shoreScreen.innerHTML = ''; }
   document.body.classList.remove('shore-open');
   syncStageInput(); updatePinsVisibility(); updatePrompt(); updateDock(); updateHud();
+  applySceneEventLetter();
   const ret = app.shoreReturn;
   app.shoreReturn = null;
   if (!silent) {
@@ -497,6 +500,19 @@ function renderTitleScene() {
 }
 
 function isSceneMode() { return !app.meta?.settings?.uiButtons && !app.forceUiButtons; }
+
+function applySceneEventLetter() {
+  const el = els.sceneEventLetter;
+  if (!el) return;
+  const ev = app.screen === 'game' && app.state?.activeEvent && isSceneMode() ? E.getActiveEvent(app.state) : null;
+  const show = !!ev && !app.modal && !app.idle && !app.shoreOpen && !app.nightWatch;
+  const key = show ? `${ev.id || ev.title || ''}` : '';
+  if (app.lastEventLetterKey !== key) {
+    app.lastEventLetterKey = key;
+    if (show) setText(els.sceneEventLetterTitle, ev.title || '案头有一封信在等你');
+  }
+  if (el.hidden === show) el.hidden = !show;
+}
 
 function applyUiMode() {
   if (!app.meta) return;
@@ -803,6 +819,7 @@ function openModal({ type, label = '', html = '', node = null, wide = false, dis
     const f = card.querySelector('[data-autofocus]') || focusableIn(card)[0] || card.querySelector('.modal-card, [tabindex]') || shell;
     try { f.focus({ preventScroll: true }); } catch { /* ignore */ }
   });
+  applySceneEventLetter();
   return card;
 }
 function closeAnyModal({ silent = false, skipAfter = false } = {}) {
@@ -813,6 +830,8 @@ function closeAnyModal({ silent = false, skipAfter = false } = {}) {
   els.modalRoot.innerHTML = '';
   els.modalRoot.hidden = true;
   document.body.classList.remove('modal-open');
+  app.lastEventLetterKey = '';
+  applySceneEventLetter();
   updatePinsVisibility();
   updatePrompt();
   if (!silent) {
@@ -834,8 +853,9 @@ function afterModalClosed() {
       openReturn(r);
       return;
     }
-    if (app.state.activeEvent && !app.idle) { openEventModal(); return; }
+    if (app.state.activeEvent && !app.idle && !isSceneMode()) { openEventModal(); return; }
     if (app.state.activeEvent && app.idle) { updateIdleHud(); }
+    applySceneEventLetter();
   }
   syncStageInput();
 }
@@ -947,6 +967,7 @@ function openEventModal() {
 function maybeOpenEvent() {
   if (app.screen !== 'game' || !app.state?.activeEvent) return;
   if (app.modal || app.idle || app.panelLoc) return;
+  if (isSceneMode()) { applySceneEventLetter(); return; }
   openEventModal();
 }
 
@@ -1316,6 +1337,7 @@ const ACTIONS = {
   'commission': (el) => panelMutate((s) => E.takeCommission(s), { focusKey: el.dataset.key, toast: '接下一单代工修裱。' }),
   'take-loan': (el) => panelMutate((s) => E.takeLoan(s), { focusKey: el.dataset.key, toast: '借据压在了算盘下：四潮后还 140 贝。', chime: 'warning' }),
   'repay-loan': (el) => panelMutate((s) => E.repayLoan(s), { focusKey: el.dataset.key, chime: 'success', toast: '提前还清了文脉银行的借款。' }),
+  'open-event-letter': () => { if (!app.state?.activeEvent) return; if (app.idle) exitIdle({ silent: true }); openEventModal(); },
   'open-settings': () => openSettings(),
   'toggle-ui-buttons': () => toggleUiButtons(),
   'open-desk-scene': () => openDeskScene(),
@@ -1470,6 +1492,7 @@ function enterIdle() {
   app.idle = true;
   app.walkToken++;
   app.walkingTo = null;
+  applySceneEventLetter();
   updateDock(); updatePrompt();
   sceneifyLegacyActions(els.idleHud);
   els.idleHud.hidden = false;
@@ -1495,8 +1518,8 @@ function exitIdle({ silent = false } = {}) {
   updateSoundMood();
   syncStageInput();
   if (!silent) {
-    if (app.state?.activeEvent) openEventModal();
-    else { requestAnimationFrame(() => { try { $('#idle-btn')?.focus({ preventScroll: true }); } catch { /* ignore */ } }); }
+    if (app.state?.activeEvent && !isSceneMode()) openEventModal();
+    else if (!app.state?.activeEvent) { requestAnimationFrame(() => { try { $('#idle-btn')?.focus({ preventScroll: true }); } catch { /* ignore */ } }); }
   } else if (app.state?.activeEvent && !app.modal) {
     // 静默退出（例如从留馆里点开信）：由调用方或 afterModal 处理
   }
@@ -1568,6 +1591,7 @@ function updateHud() {
   updateIdleHud();
   const titleHas = document.body.dataset.screen === 'title';
   if (titleHas) updateTitleDebug();
+  applySceneEventLetter();
 }
 function updateSideStatus() {
   if (!app.state) return;
@@ -1630,6 +1654,7 @@ function simTick() {
     refreshAll();
     if (app.idle) { updateIdleHud(); return; }
     if (app.modal) return;
+    if (isSceneMode()) { applySceneEventLetter(); return; }
     openEventModal();
     return;
   }
@@ -1713,6 +1738,7 @@ function cacheEls() {
     'idle-btn', 'idle-hud', 'idle-clock', 'idle-sub', 'idle-resources', 'idle-ticker', 'idle-alert', 'toast-root',
     'panel-root', 'side-panel', 'panel-content', 'modal-root', 'boot-veil',
     'shore-screen', 'light-tide-line', 'light-tide-text', 'btn-light', 'hud-light-label', 'night-watch-screen',
+    'scene-event-letter', 'scene-event-letter-title',
   ];
   for (const id of ids) els[toCamel(id)] = document.getElementById(id);
   els.pinsLayer = document.getElementById('pins-layer');
@@ -1870,7 +1896,8 @@ function debugAdvance(seconds) {
   }
   saveState();
   refreshAll();
-  if (app.state.activeEvent && !app.modal && !app.idle) openEventModal();
+  if (app.state.activeEvent && !app.modal && !app.idle && !isSceneMode()) openEventModal();
+  applySceneEventLetter();
   return { ok: true, phase: app.state.phase, activeEvent: app.state.activeEvent };
 }
 function debugTeleport(id) {

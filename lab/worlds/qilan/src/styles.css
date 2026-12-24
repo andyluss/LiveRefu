@@ -2785,3 +2785,22 @@ body[data-ui-mode="scene"] .modal-codex .codex-tab.is-active { box-shadow: inset
 .scene-paper-act.is-hero { padding: 10px 20px; border-radius: 99px; font-size: 14px; letter-spacing: .04em; }
 .scene-paper-act.is-small { padding: 5px 10px; font-size: 10.5px; }
 .scene-paper-act:disabled { opacity: .45; cursor: default; }
+
+/* v1.6 · 信笺场景实体：潮钟暂停时，一封蜡封未拆的来信会浮在案上（不再是自动弹层） */
+.scene-event-letter { display: none; position: fixed; left: 50%; top: 88px; transform: translateX(-50%); z-index: 96; align-items: center; gap: 10px; padding: 7px 15px 7px 7px; border-radius: 999px; border: 1px solid #e1c68c; background: linear-gradient(160deg, #fffceb, #f4f7e3); color: #5c4a2b; box-shadow: 0 12px 28px rgba(68, 51, 21, .22), inset 0 1px 0 #fff; cursor: pointer; font-family: var(--font-display); }
+body[data-ui-mode="scene"] .scene-event-letter:not([hidden]) { display: flex; animation: sel-float 3.4s ease-in-out infinite; }
+.scene-event-letter:hover, .scene-event-letter:focus-visible { background: #fffdf2; box-shadow: 0 16px 34px rgba(68, 51, 21, .28), 0 0 0 3px rgba(224, 187, 108, .22); }
+@keyframes sel-float { 50% { transform: translateX(-50%) translateY(-4px); } }
+.sel-envelope { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 10px; background: linear-gradient(145deg, #f2dfb1, #dfbf7e); box-shadow: inset 0 0 0 2px rgba(255, 252, 227, .45); }
+.sel-envelope i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #a86049; color: #fff7e8; font-style: normal; font-size: 12px; font-weight: 700; }
+.sel-copy { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; }
+.sel-copy small { font-family: var(--font-round); font-size: 7px; letter-spacing: .13em; color: #9a8356; font-weight: 700; }
+.sel-copy b { font-size: 13.5px; letter-spacing: .03em; }
+.sel-copy span { font-family: var(--font-ui); font-size: 8px; color: #94845f; }
+body.idle-mode .scene-world-hint { display: none !important; }
+body.idle-mode .idle-alert { display: none !important; }
+@media (max-width: 780px) {
+  .scene-event-letter { top: 74px; max-width: calc(100vw - 20px); padding: 5px 11px 5px 5px; gap: 7px; }
+  .sel-envelope { width: 32px; height: 32px; }
+  .sel-copy b { font-size: 11.5px; } .sel-copy span { display: none; }
+}
