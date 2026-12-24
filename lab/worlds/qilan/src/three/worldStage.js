@@ -10,7 +10,7 @@
 
 import * as THREE from '../../vendor/three.module.js';
 import {
-  LOCATIONS, LOOSE_PAGES, SPAWN, ISLAND_BOUNDS, DOCK, PHASE_SECONDS, phaseInfo,
+  LOCATIONS, LOOSE_PAGES, SPAWN, ISLAND_BOUNDS, DOCK, PHASE_SECONDS, LAYOUT_SCALE, phaseInfo,
 } from '../content/world.js';
 import { createWorldArt } from './worldArt.js';
 
@@ -18,10 +18,11 @@ const TAU = Math.PI * 2;
 const SOLID_RADII = {
   heart: 4.1, academy: 1.9, atelier: 1.9, ledger: 1.65, quiet: 1.8, garden: 1.65, terrace: 1.1,
 };
+const GARDEN_LOC = LOCATIONS.find((l) => l.id === 'garden');
 const EXTRA_SOLIDS = [
-  { id: 'pond', x: -11.9, z: 9.8, r: 1.05 },
-  { id: 'stall', x: 5.92, z: 8.92, r: 1.2 },
-  { id: 'wind-tower', x: 7.2, z: -9.3, r: 0.95 },
+  { id: 'pond', x: GARDEN_LOC.x - 2.45, z: GARDEN_LOC.z + 1.05, r: 1.05 },
+  { id: 'stall', x: 5.92 * LAYOUT_SCALE, z: 8.92 * LAYOUT_SCALE, r: 1.2 * LAYOUT_SCALE },
+  { id: 'wind-tower', x: 7.2 * LAYOUT_SCALE, z: -9.3 * LAYOUT_SCALE, r: 0.95 },
 ];
 const SOLIDS = [
   ...LOCATIONS.map((l) => ({ id: l.id, x: l.x, z: l.z, r: SOLID_RADII[l.id] ?? 1.8 })),
@@ -126,8 +127,8 @@ export function createWorldStage(canvas, options = {}) {
     let avatarRot = Math.PI;
     let yaw = 0;
     // v1.8.0：默认镜头再退后、抬高一些，让建筑与树错开（更开阔的鸟瞰）
-    const DEFAULT_ELEV = isNarrow ? 0.64 : 0.61;
-    const DEFAULT_DIST = isNarrow ? 25.5 : 21.5;
+    const DEFAULT_ELEV = isNarrow ? 0.66 : 0.63;
+    const DEFAULT_DIST = isNarrow ? 29.5 : 25.5;
     let elev = DEFAULT_ELEV;
     let dist = DEFAULT_DIST;
     const camPos = new THREE.Vector3();
@@ -212,9 +213,11 @@ export function createWorldStage(canvas, options = {}) {
 
     // ── A* 寻路（小网格） ───────────────────────────────────────────────────
     const STEP = 0.62;
-    const GB = { minX: -17.3, minZ: -13.2 };
-    const GCOLS = Math.ceil((17.3 - GB.minX) / STEP) + 1;
-    const GROWS = Math.ceil((12.9 - GB.minZ) / STEP) + 1;
+    // v1.9：A* 网格随岛的实际占地自适应（原为 18.2 / 14.2 时写死的 -17.3 / -13.2 等）
+    const GRID_PAD = 0.9;
+    const GB = { minX: -(ISLAND_BOUNDS.rx - GRID_PAD), minZ: ISLAND_BOUNDS.centerZ - ISLAND_BOUNDS.rz + 0.8 };
+    const GCOLS = Math.ceil((ISLAND_BOUNDS.rx - GRID_PAD - GB.minX) / STEP) + 1;
+    const GROWS = Math.ceil((ISLAND_BOUNDS.centerZ + ISLAND_BOUNDS.rz - 1.5 - GB.minZ) / STEP) + 1;
     const NODES = GCOLS * GROWS;
     function cellCenter(ix, iz) { return { x: GB.minX + ix * STEP, z: GB.minZ + iz * STEP }; }
     function nearestWalkableCell(x, z, maxRadius = 6) {
@@ -703,6 +706,7 @@ export function createWorldStage(canvas, options = {}) {
         idleMode, inputEnabled, nearby: nearby ? { type: nearby.type, id: nearby.id } : null,
         frames: frameCount, render: { calls: info.render.calls, triangles: info.render.triangles },
         phase: clockPhase, phaseT: +clockT.toFixed(2),
+        bounds: { rx: ISLAND_BOUNDS.rx, rz: ISLAND_BOUNDS.rz, cz: ISLAND_BOUNDS.centerZ }, layoutScale: LAYOUT_SCALE,
         pheno: art.getPheno?.() ?? null,
         rays: art.getRays?.() ?? 0,
       };

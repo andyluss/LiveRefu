@@ -111,6 +111,15 @@ cd lab/worlds/qilan
 - **去哪了**：望潮夜结局新增「这一季，你在灯下校了几卷」校书录；`meta.collations` 进馆运簿《往季校书录》；新一季重新选路。**没有新货币，只定本 +1 烛思，不改 8 馆运阈值**。
 - **验证**：`tests/collation.test.mjs` 7 项（总 45）；QA 新增 11 项（总 132），截图 53–55；`playtest` 8/8 不变。设计稿：[`docs/proposals/04-collation-design.md`](docs/proposals/04-collation-design.md)。
 
+### v1.9 · 岛的实际占地铺开：`×1.16` 岛面、建筑外扩、路径 / 码头 / 寻路跟随
+
+- **岛面**：`ISLAND_BOUNDS rx 18.2 → 21.1`、`rz 14.2 → 16.5`（×1.16，面积约 **+35%**）；地形 / 岸线 / 植被 / 树 / 岩石按新边界重新生成。
+- **建筑**：6 扇外圈潮窗与落脚点按岛心 `(0, 0.2)` 外扩 ×1.16（育才院 `-12.99,4.84`、织卷坊 `12.53,5.3`、账房 `12.99,-6.99`、缄默库 `-12.99,-7.22`、浮根圃 `-10.9,10.18`、望潮台 `-3.94,-12.79`）；潮心馆与中央广场还在中心，不动。
+- **配套**：`SPAWN z 11.2 → 13.0`、`DOCK 8.0 / 13.66`；入口石径与码头岔路加长；码头 / 桥 / 听澜号 / 小摊 / 潮瀑作为一组 ×1.16 外移；风铃塔、水塘、蕉叶、6 张游页与 3 个额外碰撞点同比例跟随。
+- **寻路**：`worldStage` 的 A* 网格由原本写死的 `-17.3 / -13.2 / 17.3 / 12.9` 改为从 `ISLAND_BOUNDS` 推算（`GRID_PAD=.9`），建筑碰撞半径不变；`goToLocation` / 走到木牌 / 寻路 / 图钉投影全部照常。
+- **取景**：为容纳更大的岛，默认桌面 `dist 25.5 / elev 0.63`、窄屏 `29.5 / 0.66`（滚轮上限仍 32）；海面留白与楼间空隙都更大。
+- **验证**：`qa:scene` 50 / 50（取景断言更新为 `rx 21.1 / rz 16.5 ×1.16 / dist≥25 / elev≥.62`）；旧 `qa` 140 / 140（`teleportPoint` 对齐新「码头一角」3.94,12.15）；`qa:fallback` 9 / 9；`npm test` 49 / 49；`playtest` 8 / 8；截图 **69 张**。无规则 / 数值 / 存档变化。
+
 ### v1.8 · 世界视野更开阔：取景退后抬高、植被修剪、望潮台侧移
 
 - **默认取景**：桌面 `dist 19 → 21.5`、`elev 0.45 → 0.61`（mobile `23 → 25.5`、`0.5 → 0.64`）；滚轮缩放上限 27.5 → 32。镜头更高更远，建筑/树的轮廓不再挤在一团。
@@ -248,7 +257,7 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/canon-brief.md`](docs/canon-brief.md) | 给内容作者与美术的速查简报 |
 | [`docs/design-notes.md`](docs/design-notes.md) | 设计命题、视觉 / UX / 3D / 架构决策、踩坑与已知边界 |
 | [`docs/balance-notes.md`](docs/balance-notes.md) | **最终数值**：公式、初始状态、行动、学徒、潮息、8 馆运阈值与 8 条通关证据 |
-| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：v1.8 的场景 QA 50 项 + 备选界面 QA 140 项 + 回退 9 项、49 项单测、v1.0.2 基线、缺陷修复表、残余风险 |
+| [`docs/qa-report.md`](docs/qa-report.md) | 验收报告：v1.9 的场景 QA 50 项 + 备选界面 QA 140 项 + 回退 9 项、49 项单测、v1.0.2 基线、缺陷修复表、残余风险 |
 | [`docs/qa-results.json`](docs/qa-results.json) | 最近一次 QA 的机器可读结果（逐条断言 + 截图清单） |
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
 | [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |

@@ -330,7 +330,7 @@ async function main() {
   // ── E. 游页 / 夜校来信 / 案头 / 总览 / 小柜 ──────────────────────────────────
   console.log('\nE. 游页 · 潮笺选项 · 案头 / 总览 / 小柜 · 声景');
   const pagesBeforePick = await q('window.__QILAN__.state.pages');
-  await ev('window.__QILAN__.teleportPoint(3.4, 10.5)'); await sleep(700);
+  await ev('window.__QILAN__.teleportPoint(3.94, 12.15)'); await sleep(700);
   check('靠近游页出现拾取提示', (await q('window.__QILAN__.nearby?.type === "page"')));
   await key('e', 'KeyE', 69); await sleep(500);
   check('按 E 拾起游页「码头一角」', (await q('window.__QILAN__.state.foundPages.includes("loose-dock") && window.__QILAN__.state.pages > ' + pagesBeforePick)));

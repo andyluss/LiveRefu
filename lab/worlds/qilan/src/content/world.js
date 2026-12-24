@@ -183,6 +183,9 @@ export const METHOD_BY_ID = Object.fromEntries(METHODS.map((m) => [m.id, m]));
 
 // ── 七扇潮窗 ────────────────────────────────────────────────────────────────
 // x/z 为 3D 坐标；arrive 为自动行走的落脚点；obstacle 用于寻路和碰撞。
+// v1.9：把岛的实际占地铺开（坐标 ×1.16；中心 z=0.2 保持）
+export const LAYOUT_SCALE = 1.16;
+
 export const LOCATIONS = [
   {
     id: 'heart', order: 1, name: '潮心馆', en: 'TIDAL HEART', glyph: '心', color: '#2e9da8',
@@ -200,7 +203,7 @@ export const LOCATIONS = [
     desc: '半开的圆形讲堂，檐下挂着六盏风灯。三位学徒在这里跟读、下田、立卷。带读一程要花时间，也可能改变她们的去处：出师那天，她们要在你面前答辩，再决定自己要去哪里。',
     action: '进育才院', prompt: '去育才院，看看三位学徒',
     quote: '学会一件事，就是多一双能替别人看路的手。', quoteBy: '——青芷，育才院奠基辞',
-    x: -11.2, z: 4.2, arrive: { x: -8.6, z: 4.8 }, obstacle: 2.75, pinY: 5.5,
+    x: -12.99, z: 4.84, arrive: { x: -9.98, z: 5.54 }, obstacle: 2.75, pinY: 5.5,
   },
   {
     id: 'atelier', order: 3, name: '织卷坊', en: 'THE BINDERY', glyph: '织', color: '#d6a14d',
@@ -209,7 +212,7 @@ export const LOCATIONS = [
     desc: '晒纸、校勘、穿线、压平。织卷坊把潮眼长出的活页做成可以上架的藏卷：精校本留给时间，流通本去读者手里，共读本给夜校的灯。每入藏一卷，同卷种的潮眼就更有底气。',
     action: '上织卷台', prompt: '去织卷坊，校勘一卷',
     quote: '好纸不怕翻，好书不怕问。', quoteBy: '——阿绫',
-    x: 10.8, z: 4.6, arrive: { x: 8.4, z: 4.8 }, obstacle: 2.75, pinY: 5.6,
+    x: 12.53, z: 5.3, arrive: { x: 9.74, z: 5.54 }, obstacle: 2.75, pinY: 5.6,
   },
   {
     id: 'ledger', order: 4, name: '青芷账房', en: 'THE QINGZHI LEDGER', glyph: '账', color: '#b285c9',
@@ -218,7 +221,7 @@ export const LOCATIONS = [
     desc: '共阅方案、每潮用度、文脉信托的定补、灯油与修缮，都记在这里。账面健康与否，会直接改写入夜后每一盏灯的亮度；但只盯着账本，也会把馆心算薄。',
     action: '翻馆务账本', prompt: '去青芷账房，翻翻账本',
     quote: '慢要有慢的证据，热也要有热的算法。', quoteBy: '——白鹭',
-    x: 11.2, z: -6.0, arrive: { x: 8.9, z: -5.2 }, obstacle: 2.75, pinY: 5.6,
+    x: 12.99, z: -6.99, arrive: { x: 10.32, z: -6.06 }, obstacle: 2.75, pinY: 5.6,
   },
   {
     id: 'quiet', order: 5, name: '缄默库', en: 'THE QUIET VAULT', glyph: '缄', color: '#5a8fd0',
@@ -227,7 +230,7 @@ export const LOCATIONS = [
     desc: '三台受控的缄默机在这里充电、归架、补纸、检索。它们只做窄任务，每一条日志都要人复核。三缄——不代答、不擅断、不越夜——不是捆住机器的绳，是递给人的扶手。',
     action: '进缄默库', prompt: '去缄默库，看看三台缄默机',
     quote: '界线不是墙，是扶手。', quoteBy: '——闻砚，缄默库门楣',
-    x: -11.2, z: -6.2, arrive: { x: -8.9, z: -5.4 }, obstacle: 3.0, pinY: 5.6,
+    x: -12.99, z: -7.22, arrive: { x: -10.32, z: -6.3 }, obstacle: 3.0, pinY: 5.6,
   },
   {
     id: 'garden', order: 6, name: '浮根圃', en: 'THE ROOT GARDEN', glyph: '根', color: '#3fae7c',
@@ -236,7 +239,7 @@ export const LOCATIONS = [
     desc: '万卷岛最老的一片园子。纸蕨、育字苔、会发光的大根在这里慢慢长；岛民的口述、歌谣、菜谱与忌讳也在这里被收下。走累了，可以来听一段潮声——或者，拾一张被风落下的游页。',
     action: '听一段口述', prompt: '去浮根圃，听一听岛上的旧事',
     quote: '一棵草的名字被人叫对了，它就不算白长。', quoteBy: '——苔婆',
-    x: -9.4, z: 8.8, arrive: { x: -7.2, z: 8.8 }, obstacle: 2.6, pinY: 5.5,
+    x: -10.9, z: 10.18, arrive: { x: -8.35, z: 10.18 }, obstacle: 2.6, pinY: 5.5,
   },
   {
     id: 'terrace', order: 7, name: '望潮台', en: 'THE TIDE-WATCH TERRACE', glyph: '望', color: '#e1a25d',
@@ -245,22 +248,22 @@ export const LOCATIONS = [
     desc: '岛的最北端，半圈白栏伸向海面。站在这里能看见潮水在岛下换气。大潮季满十二潮后，你要在这里主持望潮夜：把这一季的账、人和书，面向潮水念一遍，馆运便有了名字。也可以只是来坐一会儿，看页鲼回家。',
     action: '上望潮台', prompt: '去望潮台，望一望潮',
     quote: '潮水不催人，它只是按时回来。', quoteBy: '——闻溪',
-    x: -3.4, z: -11.0, arrive: { x: -3.4, z: -8.35 }, obstacle: 2.35, pinY: 5.2,
+    x: -3.94, z: -12.79, arrive: { x: -3.94, z: -9.72 }, obstacle: 2.35, pinY: 5.2,
   },
 ];
 export const LOCATION_BY_ID = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));
-export const SPAWN = { x: 0, z: 11.2, yaw: 0 };
-export const ISLAND_BOUNDS = { rx: 18.2, rz: 14.2, centerX: 0, centerZ: 0.2 };
-export const DOCK = { x: 6.9, z: 11.8, name: '听潮埠', boatX: 9.8, boatZ: 13.0 };
+export const SPAWN = { x: 0, z: 13.0, yaw: 0 };
+export const ISLAND_BOUNDS = { rx: 21.1, rz: 16.5, centerX: 0, centerZ: 0.2 };
+export const DOCK = { x: 8.0, z: 13.66, name: '听潮埠', boatX: 11.37, boatZ: 15.05 };
 
 // ── 游页（探索收集） ────────────────────────────────────────────────────────
 export const LOOSE_PAGES = [
-  { id: 'loose-dock', title: '码头风里的一页', x: 3.4, z: 10.5, reward: 4, text: '“潮水退下去的时候，字会留在湿润的岸上。像谁来过，又没舍得走。”纸角被盐风卷起，像一只停下来的小翅膀。', kind: 'page' },
-  { id: 'loose-grove', title: '林荫下的一页', x: 7.6, z: 7.6, reward: 4, text: '一页没写完的观察笔记：半只寄居蟹换壳的时辰，被谁用铅笔认真记了两个小时。页边画着一只歪歪的耳朵。', kind: 'note' },
-  { id: 'loose-stream', title: '瀑布边的一页', x: 2.9, z: -8.8, reward: 5, text: '“慢不是不动。慢是把每一寸路都走成自己的。”纸背有细细的水痕，像一句还没干透的话。', kind: 'page' },
-  { id: 'loose-west', title: '西坡草里的一页', x: -13.4, z: 0.8, reward: 5, text: '一段抄了一半的旧童谣，旁边有人用另一种颜色的墨水补了一句：“唱到这里要停一拍，等风。”', kind: 'song' },
-  { id: 'loose-north', title: '石阶缝里的一页', x: -5.7, z: -7.4, reward: 5, text: '“机器可以替我们记住所有答案。但总要有人记得，问题是从哪里长出来的。”落款只画了一枚小小的铜环。', kind: 'note' },
-  { id: 'loose-ledger', title: '账房廊下的一页', x: 8.0, z: -2.4, reward: 6, text: '一张旧借阅条，借的是《潮间带手记》，借阅人栏里写着：“替全岛的人借的。会还，连本带利息——利息是一壶桂花茶。”', kind: 'slip' },
+  { id: 'loose-dock', title: '码头风里的一页', x: 3.94, z: 12.15, reward: 4, text: '“潮水退下去的时候，字会留在湿润的岸上。像谁来过，又没舍得走。”纸角被盐风卷起，像一只停下来的小翅膀。', kind: 'page' },
+  { id: 'loose-grove', title: '林荫下的一页', x: 8.82, z: 8.78, reward: 4, text: '一页没写完的观察笔记：半只寄居蟹换壳的时辰，被谁用铅笔认真记了两个小时。页边画着一只歪歪的耳朵。', kind: 'note' },
+  { id: 'loose-stream', title: '瀑布边的一页', x: 3.36, z: -10.24, reward: 5, text: '“慢不是不动。慢是把每一寸路都走成自己的。”纸背有细细的水痕，像一句还没干透的话。', kind: 'page' },
+  { id: 'loose-west', title: '西坡草里的一页', x: -15.54, z: 0.9, reward: 5, text: '一段抄了一半的旧童谣，旁边有人用另一种颜色的墨水补了一句：“唱到这里要停一拍，等风。”', kind: 'song' },
+  { id: 'loose-north', title: '石阶缝里的一页', x: -6.61, z: -8.62, reward: 5, text: '“机器可以替我们记住所有答案。但总要有人记得，问题是从哪里长出来的。”落款只画了一枚小小的铜环。', kind: 'note' },
+  { id: 'loose-ledger', title: '账房廊下的一页', x: 9.28, z: -2.82, reward: 6, text: '一张旧借阅条，借的是《潮间带手记》，借阅人栏里写着：“替全岛的人借的。会还，连本带利息——利息是一壶桂花茶。”', kind: 'slip' },
 ];
 export const LOOSE_PAGE_BY_ID = Object.fromEntries(LOOSE_PAGES.map((p) => [p.id, p]));
 

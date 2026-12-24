@@ -4,7 +4,7 @@
 
 import * as THREE from '../../vendor/three.module.js';
 import {
-  LOCATIONS, LOOSE_PAGES, SPAWN, ISLAND_BOUNDS, DOCK, PHASE_SECONDS,
+  LOCATIONS, LOOSE_PAGES, SPAWN, ISLAND_BOUNDS, DOCK, PHASE_SECONDS, LAYOUT_SCALE,
 } from '../content/world.js';
 import { createAvatar, createNpc, PALETTES } from './avatar.js';
 
@@ -721,8 +721,8 @@ function buildPaths(root) {
   addRibbon(ringPts, 1.7, { closed: true, accent: false });
 
   // 南入口与码头岔路
-  addRibbon([[0, 11.4], [0.28, 9.5], [0.05, 7.5], [0, 5.45]], 1.95);
-  addRibbon([[1.9, 9.8], [4.4, 10.65], [7.15, 11.55]], 1.25);
+  addRibbon([[0, 13.2], [0.3, 11.3], [0.05, 8.5], [0, 5.45]], 1.95);
+  addRibbon([[2.2, 11.37], [5.1, 12.35], [8.4, 13.45]], 1.25);
 
   // 各潮窗支路：从环线上对应方位出发，弯到落脚点
   const locById = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));
@@ -1703,6 +1703,7 @@ function buildTerrace(atmo, anims) {
 function buildDockAndWaterfall(atmo, anims) {
   const g = new THREE.Group();
   g.name = 'tide-landing';
+  g.scale.setScalar(LAYOUT_SCALE); // v1.9: 岛占地铺开后，码头 / 书舟 / 潮瀑一起外移并放大 16%
   const white = std('#fbfffa', { roughness: 0.42 });
   const wood = std('#ca9c6d', { roughness: 0.78 });
   const woodDark = std('#946f50', { roughness: 0.82 });
@@ -1881,7 +1882,7 @@ function buildDockAndWaterfall(atmo, anims) {
 function buildWindChimeTower(atmo, anims) {
   const g = new THREE.Group();
   g.name = 'wind-chime-tower';
-  g.position.set(7.2, 0, -9.3);
+  g.position.set(7.2 * LAYOUT_SCALE, 0, -9.3 * LAYOUT_SCALE);
   const white = std('#fbfffa', { roughness: 0.38 });
   const gold = std('#e9bd67', { roughness: 0.34, metalness: 0.58 });
   const teal = std('#55bdb3', { roughness: 0.5 });
@@ -1920,7 +1921,8 @@ function buildVegetation(root, paths, atmo) {
   const group = new THREE.Group();
   group.name = 'vegetation';
   root.add(group);
-  const obstacles = LOCATIONS.map((l) => ({ x: l.x, z: l.z, r: l.obstacle })).concat([{ x: -11.9, z: 9.8, r: 1.1 }]);
+  const gardenLoc = LOCATIONS.find((l) => l.id === 'garden');
+  const obstacles = LOCATIONS.map((l) => ({ x: l.x, z: l.z, r: l.obstacle })).concat([{ x: gardenLoc.x - 2.45, z: gardenLoc.z + 1.05, r: 1.1 }]);
   const samples = paths.samples;
   const rng = seeded(20261220);
   const rand = (a, b) => a + (b - a) * rng();
@@ -2112,7 +2114,7 @@ function buildVegetation(root, paths, atmo) {
     [-12.65, 7.45, 1.25], [-5.75, 10.7, 0.9], [-12.9, 2.0, 1.15], [6.7, 8.25, 0.95],
     [12.9, 8.6, 1.2], [-5.15, -8.15, 1.15], [7.2, -7.9, 0.95],
     [14.0, -2.8, 1.05], [-14.35, -2.3, 1.05], [4.2, -8.9, 0.95],
-  ];
+  ].map(([x, z, sc]) => [x * LAYOUT_SCALE, 0.2 + (z - 0.2) * LAYOUT_SCALE, sc]);
   for (const [bx, bz, sc] of bigLeaves) {
     const p = new THREE.Group(); p.position.set(bx, 0, bz);
     const rng2 = seeded(Math.round(bx * 31 + bz * 17 + 99));

@@ -2,7 +2,7 @@
 
 ## 让手先碰到东西，把按钮收进抽屉
 
-**方向提案 v0.1 · 2026-12-24 · 已拍板（“按推荐做”）· v1.7.0 场景收尾落地**  
+**方向提案 v0.1 · 2026-12-24 · 已拍板（“按推荐做”）· v1.7.0 场景收尾 / v1.9.0 岛面铺开**  
 当前基线：v1.5.0（七窗 · 图志 8 页签 · 补页成图 · 校书有灵 · 一池一世界 · 望潮夜 · 潮间带）  
 关联：[`docs/design-notes.md`](../design-notes.md) · [`docs/proposals/01-new-naturalism-improvement.md`](01-new-naturalism-improvement.md) · [`docs/proposals/02-mainline-gameplay-directions.md`](02-mainline-gameplay-directions.md)
 

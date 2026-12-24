@@ -1,6 +1,6 @@
 # 平衡笔记 · 最终数值与馆运路线
 
-> 适用版本：v1.8.0（2026-12-24；v1.0.0 的阈值与数值未改，新增见 §9–§15；v1.7 / v1.8 只收尾交互与视野，无数值变化）  
+> 适用版本：v1.9.0（2026-12-24；v1.0.0 的阈值与数值未改，新增见 §9–§15；v1.7–v1.9 只收尾交互 / 视野 / 岛面，无数值变化）  
 > 唯一事实来源：`src/content/world.js`（常量）、`src/sim/selectors.js`（速率与账本）、`src/sim/engine.js`（结算）、`src/sim/ending.js`（馆运）、`src/sim/offline.js`（潮息）。  
 > `docs/build-contract.md` 是首版施工契约，其中旧数值已被本文与代码覆盖。改动平衡后必须同步更新 `tests/sim.test.mjs`、`tests/playtest.test.mjs` 与本文。
 
