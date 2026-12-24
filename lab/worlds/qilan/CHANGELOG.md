@@ -7,7 +7,7 @@
 
 ### 新增
 
-- 新增 `docs/proposals/scene-first-interaction.md`（方向提案 v0.1，待拍板）：针对“交互过于 UI 化”，提出**默认所有交互从场景实体进入；现有 UI 按钮收进「设置 → 备选界面」，默认关闭、开启后恢复**。
+- 新增 `docs/proposals/06-scene-first-interaction.md`（方向提案 v0.1，待拍板）：针对“交互过于 UI 化”，提出**默认所有交互从场景实体进入；现有 UI 按钮收进「设置 → 备选界面」，默认关闭、开启后恢复**。
 - 内容：现状诊断（当前约 61 个唯一 `data-action`，另有 `data-page-*` / `data-collation-*` / `data-pool-action` 等）；三条原则与不做什么；**世界层 3D 浮岛 + 每窗全屏纸面近景**的混合场景模型；七种实体手势；标题 / 七窗 / 图志 8 页签 / 补页 / 校书 / 潮池 / 信笺 / 结局的**实体映射清单**；备选界面开关与三条例外（设置、文字输入、阅读纸页）；无障碍底线；Intent Registry / 场景实体层 / 状态绑定 / 双路径 QA 技术方案；S0–S4 分期与首刀建议（**浮根圃 + 后园潮池**）；硬 / 软验收、风险表与 6 个待拍板问题。
 - README 文档索引加入入口；`package.json` 1.5.0 → **1.5.1**。纯方向提案，不改游戏代码、数值、存档或 QA；当前基线仍为 v1.5.0（B→A→D 已全部落地）。
 
@@ -25,7 +25,7 @@
 ### 变更
 
 - `package.json` 1.4.0 → **1.5.0**；`SAVE_VERSION` 不变；`hydrateRun` 清洗 `tidePool`；`finishPhase` 增加 `advanceTidePoolForPhase`；`holdFinale` 兜底入冬。
-- 文档：新增 `docs/proposals/tide-pool-design.md`；README / design-notes §15 / balance-notes §14 / world-bible / qa-report / 主线决策记录同步；**B → A → D 三条主线全部落地**。
+- 文档：新增 `docs/proposals/05-tide-pool-design.md`；README / design-notes §15 / balance-notes §14 / world-bible / qa-report / 主线决策记录同步；**B → A → D 三条主线全部落地**。
 - QA 的一处稳健性修正：校书「出牌」断言不再假设手牌一定 −1 / 灯油不升（遇「留白」等抽牌 / 回油牌也成立）。
 
 ### Verification
@@ -48,7 +48,7 @@
 
 - 图志 8 页签（新增「校书」）；小柜新增「校书 · 万卷图志」入口；howto 提到补页 / 校书；`package.json` 1.3.0 → **1.4.0**；`SAVE_VERSION` 仍为 1；`hydrateRun` 清洗 `collation`，旧档回退空校书录，坏进行中局丢弃。
 - 主数值只增一处：定本 +1 烛思（每卷每季一次，最多 +6/季）；无新货币、不改 8 馆运阈值；`playtest` 8/8 不变。
-- 文档：新增 `docs/proposals/collation-design.md`；README / design-notes §14 / balance-notes §13 / world-bible / qa-report / 主线决策记录同步。
+- 文档：新增 `docs/proposals/04-collation-design.md`；README / design-notes §14 / balance-notes §13 / world-bible / qa-report / 主线决策记录同步。
 
 ### Verification
 
@@ -70,7 +70,7 @@
 
 - 图志 6 → 7 页签（新增「补页」）；案头 / 小柜 / howto 加入口；`meta` 新增 `pageScrolls`（最近 24 卷）。
 - `package.json` 1.2.3 → **1.3.0**；`SAVE_VERSION` 不变；`hydrateRun` 清洗 `pageScroll`——旧档缺页时十二潮内以当前潮起一卷，长潮旧档为 null，下一季再开。
-- `docs/proposals/buye-design.md` 增加 v1.3 接入回执；`mainline-gameplay-directions.md` 记录 B 落地；README / design-notes §13 / balance-notes §12 / world-bible / qa-report 同步。
+- `docs/proposals/03-buye-design.md` 增加 v1.3 接入回执；`02-mainline-gameplay-directions.md` 记录 B 落地；README / design-notes §13 / balance-notes §12 / world-bible / qa-report 同步。
 - 与原型差异：游戏内没有“结束本潮”，「留白 · 本潮不落页」只锁本潮落页、潮钟照走；余墨不按也会在换潮时自动留白。其余规则一致。
 
 ### Verification
@@ -84,8 +84,8 @@
 
 ### 新增
 
-- 记录选型：**B《补页成图》先行验证 → A《校书有灵》再上牌组；D《一池一世界》作为第二主线；C / E 及其他小玩法保留为以后备选**（`docs/proposals/mainline-gameplay-directions.md` 顶部决策记录）。
-- 新增 `docs/proposals/buye-design.md`（玩法设计稿 v0.1）：核心体验、5×5 卷面 / 十二潮 / 每潮两点墨 / 手牌 3 张 / 旋转 / 接页 / 合页 / 10 套互文 / 留白与卷评规则、页面与文案、新自然主义落点、接入现有图志与潮钟的状态草案、奖励建议、风险、验证门槛与待确认问题。
+- 记录选型：**B《补页成图》先行验证 → A《校书有灵》再上牌组；D《一池一世界》作为第二主线；C / E 及其他小玩法保留为以后备选**（`docs/proposals/02-mainline-gameplay-directions.md` 顶部决策记录）。
+- 新增 `docs/proposals/03-buye-design.md`（玩法设计稿 v0.1）：核心体验、5×5 卷面 / 十二潮 / 每潮两点墨 / 手牌 3 张 / 旋转 / 接页 / 合页 / 10 套互文 / 留白与卷评规则、页面与文案、新自然主义落点、接入现有图志与潮钟的状态草案、奖励建议、风险、验证门槛与待确认问题。
 - 新增 `docs/prototypes/buye-prototype.html`：零依赖单文件可点击原型（5×5 卷面、中心卷心页、40 张页片、3 手牌、2 墨、旋转 / 落页 / 留白 / 合页 / 互文录 / 卷评 / 重开；R-016 系统 / 浅色 / 深色三态）；预览 `docs/prototypes/buye-preview.png`、`docs/prototypes/buye-finish.png`。
 - 原型自测：DOM 点击选牌落页通过；固定种子自动走满 12 潮（落页 24/24、互文录 8/10、卷评「万卷潮生」、卷面分 82）；留白余墨转 2 留白 / 余韵 +4 并进入下一潮；390 px 无横向溢出；浅 / 深主题切换正常；`check_html_theme.ts` 通过。**真人试玩尚未进行**。
 
@@ -97,13 +97,13 @@
 
 ### 新增
 
-- 新增 `docs/proposals/mainline-gameplay-directions.md`（方向决策稿 v0.1，约 1.2 万字符）：针对「框架已好、可玩性还不够」的问题，提出五个低实时操作、短局、匹配新自然主义与万卷馆世界观的主线玩法方向——
+- 新增 `docs/proposals/02-mainline-gameplay-directions.md`（方向决策稿 v0.1，约 1.2 万字符）：针对「框架已好、可玩性还不够」的问题，提出五个低实时操作、短局、匹配新自然主义与万卷馆世界观的主线玩法方向——
   **A《校书有灵》**（校勘牌组构筑，首推）、**B《补页成图》**（页片拼图 / 织图，稳推）、**C《错页疑云》**（轻推理校勘，内容向首推）、**D《一池一世界》**（潮池生态缸，第二主线）、**E《万卷茶席》**（茶会配对叙事，叙事备选）。
 - 每个方向含：一局怎么玩、好玩在哪、如何接进现有七窗 / 潮汐 / 图志 / 学徒 / 机器 / 数值、代价与风险、首版 MVP；另附横向对比表、推荐排序、组合方案、纸面原型验证法与拍板选项。
 - `README.md` 文档索引加入入口，并更新潮间带计划为 v1.1 + v1.2 已全部落地；`package.json` → `1.2.2`。
 - 纯方向文档，不改任何游戏代码 / 数值 / 存档；待用户选型后再写详细设计稿与原型。
 
-**验证**：`node tools/check_changelog.ts --file lab/worlds/qilan/CHANGELOG.md` 通过；新增文档无外链，相对链接 `../theory/new-naturalism.md` / `new-naturalism-improvement.md` 可解析；未运行 QA（无代码改动）。
+**验证**：`node tools/check_changelog.ts --file lab/worlds/qilan/CHANGELOG.md` 通过；新增文档无外链，相对链接 `../theory/new-naturalism.md` / `01-new-naturalism-improvement.md` 可解析；未运行 QA（无代码改动）。
 
 ## [1.2.1] - 2026-12-22 14:02 · v1.2 完成：机器年轮 · 余潮与守夜 · 残页回浆
 
@@ -204,7 +204,7 @@
 
 ### 新增
 
-- 新增 `docs/proposals/new-naturalism-improvement.md`（v0.1，待评审，约 1.5 万字符）：以《新自然主义》七维量表自查栖澜（自评 17/28），提出三个设计线、八个动作、两批路线——v1.1「潮间带与年轮」（潮间带·听风滩、年轮与回声、轻潮模式 + 一页潮报、归返笺）与 v1.2「共生」（潮心树四季、收灯与余潮、机器年轮、代谢一页）；含数据接口、工作量粗估、玩家测试标准、风险与三项待拍板决策。
+- 新增 `docs/proposals/01-new-naturalism-improvement.md`（v0.1，待评审，约 1.5 万字符）：以《新自然主义》七维量表自查栖澜（自评 17/28），提出三个设计线、八个动作、两批路线——v1.1「潮间带与年轮」（潮间带·听风滩、年轮与回声、轻潮模式 + 一页潮报、归返笺）与 v1.2「共生」（潮心树四季、收灯与余潮、机器年轮、代谢一页）；含数据接口、工作量粗估、玩家测试标准、风险与三项待拍板决策。
 - `README.md` 文档索引加入提案入口；`package.json` 版本 → `1.0.4`。
 - 仅提案文档与索引，不改任何运行时代码 / 玩法数值；待评审确认后再拆实现任务。
 

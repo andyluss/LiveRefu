@@ -132,7 +132,7 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 
 ## 12. v1.1 新自然主义：潮间带计划的实现笔记
 
-> 2026-12-22 · 依据 [`docs/theory/new-naturalism.md`](theory/new-naturalism.md) 与 [`docs/proposals/new-naturalism-improvement.md`](proposals/new-naturalism-improvement.md) 落地。  
+> 2026-12-22 · 依据 [`docs/theory/new-naturalism.md`](theory/new-naturalism.md) 与 [`docs/proposals/01-new-naturalism-improvement.md`](proposals/01-new-naturalism-improvement.md) 落地。  
 > 核心约束：**不加新货币、不加第八扇窗、不改变 8 馆运阈值与大多数原有数值**；v1.1 只在潮间带给一点点烛思（见 `balance-notes` §9）。
 
 ### 12.1 落地的四件事
@@ -233,7 +233,7 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 
 ### 13. v1.3 主线玩法 B《补页成图》接入（2026-12-23）
 
-**定位**：设计稿 `docs/proposals/buye-design.md` 的 v0.1 规则；用户试玩原型后按推荐确认（保留旋转 / 4 类页心 / 留白 2 分 / 奖励只做图志与卷评）并接入。**没有新货币、馆心或公信奖励，不改 8 馆运阈值**。
+**定位**：设计稿 `docs/proposals/03-buye-design.md` 的 v0.1 规则；用户试玩原型后按推荐确认（保留旋转 / 4 类页心 / 留白 2 分 / 奖励只做图志与卷评）并接入。**没有新货币、馆心或公信奖励，不改 8 馆运阈值**。
 
 - **内容层** `src/content/pageScroll.js`：`PAGE_THEMES`（潮 / 根 / 字 / 灯）、`PAGE_RECIPES`（10 套互文 + 一句页下注）、`PAGE_GRADES`（万卷潮生 / 留白见月 / 半卷云烟 / 一页初生）；`buildPageDeck(seed)` 40 张页片（每种页心 10 张，边纹两枚本页心 + 两枚随机，洗匀）；`newPageScroll(seed, phase)`、`rotatePageEdges`、`pageRecipeFor`、`pageGradeFor`、`pageScore`、`finalizePageScroll`、`sanitizePageScroll`、`buildPageArchive` / `withPageScrollEntry` / `normalizePageScrolls`。种子由 `pageSeedFromRun(startedAt)` 派生（同一起点同袋）。
 - **状态** `state.pageScroll = { seed, tide, ink, board[25], hand[3], bag, placed, edgeHits, joint, recipeHits, recipeNames, blanks, blankPoints, score, finished, grade, log }`。`createRun` 新建（第 1 潮）；`hydrateRun` 清洗，旧档缺 `pageScroll`：`phase<=12` 以当前潮启一卷、长潮旧档为 `null`（下一季再开）。

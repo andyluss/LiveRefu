@@ -4,7 +4,7 @@
 
 **方向提案 v0.1 · 2026-12-24 · 待拍板**  
 当前基线：v1.5.0（七窗 · 图志 8 页签 · 补页成图 · 校书有灵 · 一池一世界 · 望潮夜 · 潮间带）  
-关联：[`docs/design-notes.md`](../design-notes.md) · [`docs/proposals/new-naturalism-improvement.md`](new-naturalism-improvement.md) · [`docs/proposals/mainline-gameplay-directions.md`](mainline-gameplay-directions.md)
+关联：[`docs/design-notes.md`](../design-notes.md) · [`docs/proposals/01-new-naturalism-improvement.md`](01-new-naturalism-improvement.md) · [`docs/proposals/02-mainline-gameplay-directions.md`](02-mainline-gameplay-directions.md)
 
 ---
 

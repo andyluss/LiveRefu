@@ -3,7 +3,7 @@
 ## 主线 D · 后园的一池潮水，七位自己来的邻居
 
 **设计稿 v0.1 · 2026-12-23 · v1.5.0 已接入**  
-上游决策：[主线玩法方向提案 · B → A → D](mainline-gameplay-directions.md)（B v1.3.0、A v1.4.0 已落地；D 本程）
+上游决策：[主线玩法方向提案 · B → A → D](02-mainline-gameplay-directions.md)（B v1.3.0、A v1.4.0 已落地；D 本程）
 
 ---
 

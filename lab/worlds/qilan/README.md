@@ -75,7 +75,7 @@ cd lab/worlds/qilan
 
 ### v1.1 新自然主义 · 潮间带计划
 
-以 [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) 为理论依据、[`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) 为提案的第一轮改进：
+以 [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) 为理论依据、[`docs/proposals/01-new-naturalism-improvement.md`](docs/proposals/01-new-naturalism-improvement.md) 为提案的第一轮改进：
 
 - **潮间带 · 听风滩**：午潮 / 夜潮的低潮时，从浮根圃石阶下滩。5 位非人邻居（小钳、白扣、红碗、灰弦、小页）与 2 件潮水送来的东西；**不捕捉、不投喂、不采集**，只看、等、轻轻帮一下。每季第一眼看邻居各得 1 烛思（上限 5）；共 12 页《潮间手记》进《万卷图志》「滩上」页签并跨季保留。潮水涨起时自动回岸。
 - **年轮与回声**：望潮夜后，把这一季真实发生的事刻成「年轮卡」；可以给下一季留一封最多 120 字的信（仅本机）；下一季开头，这封信与 1–2 条「旧物回声」会回到案头与「回声」区。馆运簿新增「年轮与回声」。
@@ -92,7 +92,7 @@ cd lab/worlds/qilan
 
 ### v1.3 · 主线玩法 B《补页成图》
 
-> 从主线玩法方向提案里选定：**B 先行验证 → A 再上牌组 → D 第二主线**。B 已完整接入（设计稿见 [`docs/proposals/buye-design.md`](docs/proposals/buye-design.md)）。
+> 从主线玩法方向提案里选定：**B 先行验证 → A 再上牌组 → D 第二主线**。B 已完整接入（设计稿见 [`docs/proposals/03-buye-design.md`](docs/proposals/03-buye-design.md)）。
 
 - **图志第七页签「补页」**（也从小柜与案头进入）：一张 5×5 的《万卷图志》卷面，中心预置卷心页；一季 **12 潮、每潮 2 点墨、手中 3 张页片**（页袋 40 张，按开季时间洗牌），一潮可落 2 张、旋转 0–90–180–270°、把页片放在已有页的上下左右。
 - **接页 / 合页 / 互文**：边对边纹样相同 =「接页」+1；新页所有已填邻居的边都接上且 ≥2 个邻居 =「合页」+2；页心与邻居页心成套 =「互文」+2 并点亮互文录——10 套：**潮生、夜读、批注、照夜、传抄、灯芯、叠潮、连根、合卷、长明**（同名只录一次，重复仍得分）。
@@ -109,14 +109,14 @@ cd lab/worlds/qilan
 - **结卷**：清完所有疑点 → **定本**（+1 烛思）；四回合用完仍有疑点 → **存疑本**（不扣分）。两路都给 **3 张校勘牌三选一**（也可不取）；牌组跨卷长大（8 → 最多 14 张）。
 - **24 张校勘牌**：8 起始 + 12 奖励 + 4 同席；代表组合：`批注 → 对校`、`阙疑 → 守阙`、`覆校 + 对校`、`征文` 吃批注、`他校 / 三校 / 汇校` 打全体。
 - **去哪了**：望潮夜结局新增「这一季，你在灯下校了几卷」校书录；`meta.collations` 进馆运簿《往季校书录》；新一季重新选路。**没有新货币，只定本 +1 烛思，不改 8 馆运阈值**。
-- **验证**：`tests/collation.test.mjs` 7 项（总 45）；QA 新增 11 项（总 132），截图 53–55；`playtest` 8/8 不变。设计稿：[`docs/proposals/collation-design.md`](docs/proposals/collation-design.md)。
+- **验证**：`tests/collation.test.mjs` 7 项（总 45）；QA 新增 11 项（总 132），截图 53–55；`playtest` 8/8 不变。设计稿：[`docs/proposals/04-collation-design.md`](docs/proposals/04-collation-design.md)。
 
 ### v1.5 · 主线玩法 D《一池一世界》——后园潮池生态缸
 
 - **浮根圃 → 后园潮池**：一汪自己的潮水。每潮 **2 次照料**（添石 / 理草 / 遮荫 / 让光 / 挖深 / 填浅 / 晾旧页）；五项环境**水深 / 遮荫 / 礁石 / 海草 / 纸气**决定谁来。
 - **七位邻居自己来**：小钳、白扣、红碗、灰弦、小页、灯螺、纸蕨（后两位为潮池新增）；环境对了就来、变了可能走——**来过就记着**，不捕捉、不投喂、不采集。灰弦要开敞的光，红碗要阴凉，所以一池不会同时留下全部；可以先后都来过。
 - **没有数值奖励**：不产活页 / 烛思 / 卷贝，不改 8 馆运阈值。第 13 潮入冬，望潮夜多一张「这一季，后园留了一池潮水」潮池卡，馆运簿收《往季潮池》；新一季重新积水。状态在 `state.tidePool`，归档在 `meta.tidePools`。
-- **验证**：`tests/tidePool.test.mjs` 4 项（总 49）；QA 新增 8 项（总 140），截图 56；`playtest` 8/8 不变。设计稿：[`docs/proposals/tide-pool-design.md`](docs/proposals/tide-pool-design.md)。
+- **验证**：`tests/tidePool.test.mjs` 4 项（总 49）；QA 新增 8 项（总 140），截图 56；`playtest` 8/8 不变。设计稿：[`docs/proposals/05-tide-pool-design.md`](docs/proposals/05-tide-pool-design.md)。
 
 ### 三位学徒
 
@@ -220,12 +220,12 @@ npm run shot -- --url http://127.0.0.1:8804/ --out screenshots/x.png --width 144
 | [`docs/qa-results.json`](docs/qa-results.json) | 最近一次 QA 的机器可读结果（逐条断言 + 截图清单） |
 | [`docs/build-contract.md`](docs/build-contract.md) | 首版施工契约与数据字典；**历史数值已由 balance-notes 覆盖**（文首有说明） |
 | [`docs/theory/new-naturalism.md`](docs/theory/new-naturalism.md) | **新自然主义 · 自然与科技共生的游戏创作纲领**（理论草稿 v0.1，约 5 万字符）：定义与公理、三重自然、美学、机制、AI 伦理、评价量表、未来种子与工具箱 |
-| [`docs/proposals/new-naturalism-improvement.md`](docs/proposals/new-naturalism-improvement.md) | **《栖澜》新自然主义改进提案 · 潮间带计划**（v1.1 + v1.2 已全部落地）：潮间带听风滩、年轮与回声、轻潮、归返笺、潮心树四季、岛脉、机器年轮、收灯与余潮、残页回浆 |
-| [`docs/proposals/mainline-gameplay-directions.md`](docs/proposals/mainline-gameplay-directions.md) | **主线玩法方向提案 · 让「好玩」长在万卷馆的土里**（v0.1，**已选型 B → A → D；B v1.3.0、A v1.4.0、D v1.5.0 已全部落地**）：A《校书有灵》/ B《补页成图》/ C《错页疑云》/ D《一池一世界》/ E《万卷茶席》五个方向，对比、推荐、MVP 与拍板清单 |
-| [`docs/proposals/buye-design.md`](docs/proposals/buye-design.md) | **《补页成图》玩法设计稿 v0.1 + v1.3 接入回执**：5×5 卷面、十二潮、两点墨、10 套互文、留白、卷评、接入方案、验证标准与待确认问题 |
-| [`docs/proposals/collation-design.md`](docs/proposals/collation-design.md) | **《校书有灵》玩法设计稿 + v1.4 接入回执**：三条路、24 张校勘牌、6 卷、四回合三灯油、同席、奖励与校书录 |
-| [`docs/proposals/tide-pool-design.md`](docs/proposals/tide-pool-design.md) | **《一池一世界》玩法设计稿 + v1.5 接入回执**：五环境、七位邻居、每潮两次照料、潮池卡与馆运簿 |
-| [`docs/proposals/scene-first-interaction.md`](docs/proposals/scene-first-interaction.md) | **场景实体优先交互提案 · 回到场景里**（v0.1，待拍板）：默认全部从场景实体进入、UI 按钮收进设置备选；实体清单 / 备选界面 / 无障碍 / 技术方案 / 分期与验收 |
+| [`docs/proposals/01-new-naturalism-improvement.md`](docs/proposals/01-new-naturalism-improvement.md) | **《栖澜》新自然主义改进提案 · 潮间带计划**（v1.1 + v1.2 已全部落地）：潮间带听风滩、年轮与回声、轻潮、归返笺、潮心树四季、岛脉、机器年轮、收灯与余潮、残页回浆 |
+| [`docs/proposals/02-mainline-gameplay-directions.md`](docs/proposals/02-mainline-gameplay-directions.md) | **主线玩法方向提案 · 让「好玩」长在万卷馆的土里**（v0.1，**已选型 B → A → D；B v1.3.0、A v1.4.0、D v1.5.0 已全部落地**）：A《校书有灵》/ B《补页成图》/ C《错页疑云》/ D《一池一世界》/ E《万卷茶席》五个方向，对比、推荐、MVP 与拍板清单 |
+| [`docs/proposals/03-buye-design.md`](docs/proposals/03-buye-design.md) | **《补页成图》玩法设计稿 v0.1 + v1.3 接入回执**：5×5 卷面、十二潮、两点墨、10 套互文、留白、卷评、接入方案、验证标准与待确认问题 |
+| [`docs/proposals/04-collation-design.md`](docs/proposals/04-collation-design.md) | **《校书有灵》玩法设计稿 + v1.4 接入回执**：三条路、24 张校勘牌、6 卷、四回合三灯油、同席、奖励与校书录 |
+| [`docs/proposals/05-tide-pool-design.md`](docs/proposals/05-tide-pool-design.md) | **《一池一世界》玩法设计稿 + v1.5 接入回执**：五环境、七位邻居、每潮两次照料、潮池卡与馆运簿 |
+| [`docs/proposals/06-scene-first-interaction.md`](docs/proposals/06-scene-first-interaction.md) | **场景实体优先交互提案 · 回到场景里**（v0.1，待拍板）：默认全部从场景实体进入、UI 按钮收进设置备选；实体清单 / 备选界面 / 无障碍 / 技术方案 / 分期与验收 |
 | [`docs/prototypes/buye-prototype.html`](docs/prototypes/buye-prototype.html) | **《补页成图》可点击验证原型**（独立单页，零依赖）：系统 / 浅色 / 深色三态；预览见 [中盘](docs/prototypes/buye-preview.png) / [结卷](docs/prototypes/buye-finish.png) |
 | [`CHANGELOG.md`](CHANGELOG.md) | 交付与修订记录（当前 v1.5.1） |
 

@@ -3,7 +3,7 @@
 ## 主线 B · 一季十二潮，两点墨，二十五格一卷图
 
 **设计稿 v0.1 · 2026-12-22 · 验证原型阶段 → 已接入 v1.3.0（2026-12-23）**  
-上游决策：[主线玩法方向提案 · B → A → D](mainline-gameplay-directions.md)（2026-12-22 选定）  
+上游决策：[主线玩法方向提案 · B → A → D](02-mainline-gameplay-directions.md)（2026-12-22 选定）  
 可点击原型：[`docs/prototypes/buye-prototype.html`](../prototypes/buye-prototype.html)（独立单页，仍保留作规则对照）  
 **v1.3.0 已按本文 §4 接入游戏**：图志第 7 页签「补页」、案头卡、小柜入口；望潮夜卷面卡、馆运簿《往季卷面》与 `meta.pageScrolls`。
 
