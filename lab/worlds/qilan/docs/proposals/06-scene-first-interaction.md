@@ -344,7 +344,7 @@
 - **主线**：图志 8 页签作为书签（`data-entity`）；`pageScrollHTML(..., { scene })` 的「转面 / 留白」改为纸签；`collationHTML(..., { scene })` 的选路 / 开卷 / 沙漏 / 不取牌改为书函 / 纸签；潮池 7 照料为池边实体（`tidePoolHTML(state,{scene:true})`）；到馆帖按钮为铜环实体（`intro-ring`）。图志、案头、馆运簿仍保留纸面阅读层。
 - **设置**：`settingsHTML` + `toggleUiButtons`；「显示界面按钮（备选）」默认关；`meta.settings` 跨季保存；说明切换立即生效；**设置入口**：小柜 /「设」印 / `Esc`（无面板时）。
 - **WebGL 不可用**：`ensureWorldStage` 失败时，如果当前是 scene 模式，**临时 `forceUiButtons` + `applyUiMode()` + toast**，自动把备选界面露出来，不让人困在无按钮也无场景的世界（`?ui=buttons` 仍走原 fallback QA）。
-- **QA**：`scripts/qa-scene.mjs` **49 项**（`docs/qa-scene-results.json`）、12 张截图 `57–68`；旧 `npm run qa` 140 / 140（`?ui=buttons`）；`qa:fallback` **9 / 9**（3 张截图，含自动回退）；单测 49 / 49；playtest 8 / 8；截图 **69**。
+- **QA**：`scripts/qa-scene.mjs` **50 项**（`docs/qa-scene-results.json`）、12 张截图 `57–68`；旧 `npm run qa` 140 / 140（`?ui=buttons`）；`qa:fallback` **9 / 9**（3 张截图，含自动回退）；单测 49 / 49；playtest 8 / 8；截图 **69**。
 
 ### 12.2 首程边界（未在本次完成，后续接着做）
 
@@ -362,4 +362,4 @@
 - **留馆 / 守夜**：整屏的「回到案前 / 听树 / 回到灯下」在 scene 下为 `.scene-paper-act`（0 `.btn`）；QA 断言并截图 `67-night-watch-scene.png` / `68-idle-scene.png`。
 - **无障碍焦点**：近景 `h2` 可聚焦（`tabindex=-1`）；实体动作后焦点回同一 `data-key` 的实体（heart-track-stars 断言）；键盘 Tab 可继续。
 - **WebGL 自动回退 QA**：`qa:fallback` 第二程（默认 scene + 禁用 WebGL）验证：标题铜环实体仍在 → 进游戏自动 `forceUiButtons` / `data-ui-mode=buttons`、HUD 与 7 底栏回来、`meta.settings.uiButtons` 仍 false；`69-fallback-auto-scene.png`；`qa:fallback` 9 / 9、3 张截图。
-- **计数**：`qa:scene` 49 / 49、12 张截图（57–68）；`qa` 140 / 140；`qa:fallback` 9 / 9；`npm test` 49；`playtest` 8；截图 **69**；`npm run check` 通过。**无规则 / 数值 / 存档变化**。
+- **计数**：`qa:scene` 50 / 50、12 张截图（57–68）；`qa` 140 / 140；`qa:fallback` 9 / 9；`npm test` 49；`playtest` 8；截图 **69**；`npm run check` 通过。**无规则 / 数值 / 存档变化**。

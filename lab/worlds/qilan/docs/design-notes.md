@@ -1,6 +1,6 @@
 # 设计与工程笔记 · 栖澜为什么长这样
 
-> v1.7.0 · 2026-12-24  
+> v1.8.0 · 2026-12-24  
 > 面向维护者：读完这一篇，你应当知道每块东西为什么存在、该往哪里改、哪些坑已经踩过。数值另见 `docs/balance-notes.md`，QA 证据见 `docs/qa-report.md`。
 
 ---
@@ -306,3 +306,15 @@ screenshots/            QA 生成的 48 张最终截图（主流程 46 + fallbac
 - **WebGL 自动回退 QA**：`qa-fallback.mjs` 增加第二程（清 localStorage、默认 URL 不带 `?ui=buttons`、禁用 WebGL）：标题仍显铜环实体；进入游戏世界失败 → `forceUiButtons` 立即切 `data-ui-mode=buttons`，HUD / 底栏 7 项回来，`meta.settings.uiButtons` 仍 false；截图 `69-fallback-auto-scene.png`。`qa:fallback` 9 / 9、3 张截图。
 - **QA**：`qa-scene` 49 / 49、12 张截图 `57–68`（新增 66–68），新增 7 项：焦点 2、听风滩 3、守夜 1、留馆 1；`qa` 140 / 140；tests 49；playtest 8；截图 69。
 - **边界**：来笺正文 / 落笔结果仍是纸面；听风滩 / 留馆 / 守夜动作以纸面实体按钮承载（原生 button + data-entity，不是 3D 实物）；无 2D 实体世界 fallback。
+
+
+---
+
+### 18. v1.8 世界视野更开阔（2026-12-24）
+
+**动机**：用户反馈世界场景略拥挤，建筑与树等遮挡严重——「可以变大一些 / 视野更开阔一些」。只改呈现，不改数值、规则、存档。
+
+- **默认镜头**：`worldStage` 的 `DEFAULT_ELEV` `.45 → .61`、`DEFAULT_DIST` `19 → 21.5`（桌面）；窄屏 `.5 → .64` / `23 → 25.5`；滚轮缩放上限 `27.5 → 32`。`goToLocation` 保持只改 yaw、elev 回到默认；`resetToSpawn` 复位到新默认。结果：更俯看的鸟瞰，岛与海留白更足，前景树不再把建筑压在同一层。
+- **植被**：`buildHeart` 潮心树冠各团 `×0.84`；`buildGarden` 浮根老树冠 `×0.82` 且树整体左移 0.7；随机树 `18 → 13`，生成 margin 1.35 → 1.75、间距 3.6 → 4.2、`h 2.5–4.1 → 2.3–3.6`、`r 1.05–1.65 → .95–1.45`；灌木 36 → 28、草叶 560 → 470、花 150 → 120。仍保留 18→13 的随机树与两棵地标树，只是让开前景。
+- **望潮台**：`LOCATIONS.terrace` 从 `(0,-10.7)` 移到 `(-3.4,-11.0)`，`arrive` `(-3.4,-8.35)`；路径 branch、图钉、anchor 随 LOCATIONS 自动更新。现在从默认视角可见台面与栏杆，而不只一个牌浮在树前；仍是岛最北端。
+- **QA**：`qa-scene` 新增 1 项 `世界取景：dist ≥ 21 / elev ≥ 0.58，8 木牌全可见` → 50 / 50；旧 `qa` 140 / 140、`qa:fallback` 9 / 9；`npm test` 49、`playtest` 8；截图仍 69（`03-island-day` / `58-world-scene` 等随 QA 重拍）。

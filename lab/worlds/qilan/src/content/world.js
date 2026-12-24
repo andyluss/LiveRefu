@@ -245,7 +245,7 @@ export const LOCATIONS = [
     desc: '岛的最北端，半圈白栏伸向海面。站在这里能看见潮水在岛下换气。大潮季满十二潮后，你要在这里主持望潮夜：把这一季的账、人和书，面向潮水念一遍，馆运便有了名字。也可以只是来坐一会儿，看页鲼回家。',
     action: '上望潮台', prompt: '去望潮台，望一望潮',
     quote: '潮水不催人，它只是按时回来。', quoteBy: '——闻溪',
-    x: 0, z: -10.7, arrive: { x: 0, z: -8.05 }, obstacle: 2.35, pinY: 5.2,
+    x: -3.4, z: -11.0, arrive: { x: -3.4, z: -8.35 }, obstacle: 2.35, pinY: 5.2,
   },
 ];
 export const LOCATION_BY_ID = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));

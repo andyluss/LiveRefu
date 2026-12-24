@@ -1070,7 +1070,8 @@ function buildHeart(atmo, anims) {
   ];
   for (const [x, y, z, s, k] of blobs) {
     const m = addMesh(sway, canopyGeo, leafMats[k], x, y, z, true);
-    m.scale.set(s, s * (0.62 + (k === 'sun' ? 0.08 : 0.05)), s);
+    const ss = s * 0.84; // v1.7.1：潮心树冠收一点，让望潮台 / 潮心馆的轮廓透出来
+    m.scale.set(ss, ss * (0.62 + (k === 'sun' ? 0.08 : 0.05)), ss);
     m.rotation.set((x + z) * 0.12, y * 0.7, x * 0.2);
   }
   // 叶尖高光与花
@@ -1522,7 +1523,7 @@ function buildGarden(atmo, anims) {
   }
   // 浮根老树
   const tree = new THREE.Group();
-  tree.position.set(-0.35, 0, -0.6);
+  tree.position.set(-1.05, 0, -0.6);
   g.add(tree);
   const tc = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0.18, 1.2, 0.08), new THREE.Vector3(-0.18, 2.7, -0.05),
@@ -1552,7 +1553,8 @@ function buildGarden(atmo, anims) {
   const gblobs = [[0, 1.55, 0, 2.1, 1], [-1.75, 1.15, 0.45, 1.45, 0], [1.65, 1.3, 0.3, 1.5, 2], [0.5, 0.8, -1.35, 1.35, 3], [-0.8, 0.6, 1.35, 1.3, 2], [2.25, 0.6, -0.8, 1.05, 4], [-2.2, 0.5, -0.55, 1.0, 0], [0.4, 2.65, -0.2, 1.15, 3], [-1.2, 2.2, -0.7, 0.95, 4], [1.45, 2.1, 1.0, 0.9, 5]];
   for (const [x, y, z, s, ci] of gblobs) {
     const m = addMesh(sway, blobGeo, leafMats[ci], x, y, z, true);
-    m.scale.set(s, s * 0.7, s);
+    const ss = s * 0.82; // v1.7.1：浮根老树冠收一点，别遮住育才院
+    m.scale.set(ss, ss * 0.7, ss);
     m.rotation.set(x * 0.3, y, z * 0.2);
   }
   // 光种子果
@@ -1957,15 +1959,15 @@ function buildVegetation(root, paths, atmo) {
   const blossomTree = new Set([3, 8, 13]);
   const treePositions = [];
   let tries = 0;
-  while (treePositions.length < 18 && tries++ < 600) {
+  while (treePositions.length < 13 && tries++ < 600) {
     const a = rand(0, TAU), rad = Math.sqrt(rand(0.22, 1)) * 0.89;
     const x = Math.cos(a) * ISLAND.rx * rad, z = ISLAND.cz + Math.sin(a) * ISLAND.rz * rad;
-    if (!allowed(x, z, 1.35, 0.91)) continue;
-    if (treePositions.some(([px, pz]) => Math.hypot(px - x, pz - z) < 3.6)) continue;
+    if (!allowed(x, z, 1.75, 0.9)) continue;
+    if (treePositions.some(([px, pz]) => Math.hypot(px - x, pz - z) < 4.2)) continue;
     treePositions.push([x, z]);
   }
   treePositions.forEach(([x, z], ti) => {
-    const h = rand(2.5, 4.1), r = rand(1.05, 1.65);
+    const h = rand(2.3, 3.6), r = rand(0.95, 1.45);
     const isBlossom = blossomTree.has(ti);
     const pal = leafPalettes[ti % leafPalettes.length];
     // 树干
@@ -2006,7 +2008,7 @@ function buildVegetation(root, paths, atmo) {
   // 灌木
   const shrubData = [];
   tries = 0;
-  while (shrubData.length < 36 && tries++ < 500) {
+  while (shrubData.length < 28 && tries++ < 500) {
     const a = rand(0, TAU), rad = Math.sqrt(rand(0.1, 1)) * 0.88;
     const x = Math.cos(a) * ISLAND.rx * rad, z = ISLAND.cz + Math.sin(a) * ISLAND.rz * rad;
     if (!allowed(x, z, 0.3, 0.9)) continue;
@@ -2029,7 +2031,7 @@ function buildVegetation(root, paths, atmo) {
   const grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
   const grassData = [];
   tries = 0;
-  while (grassData.length < 560 && tries++ < 3000) {
+  while (grassData.length < 470 && tries++ < 3000) {
     const a = rand(0, TAU), rad = Math.sqrt(rand(0.02, 1)) * 0.92;
     const x = Math.cos(a) * ISLAND.rx * rad, z = ISLAND.cz + Math.sin(a) * ISLAND.rz * rad;
     if (Math.hypot(x, z + 1) < 8.75) continue;
@@ -2053,7 +2055,7 @@ function buildVegetation(root, paths, atmo) {
   const flowerCols = ['#ff9e86', '#ffe7a0', '#fff8ea', '#ffc1c6', '#8fe4dc', '#d6b3ec'];
   const flowerData = [];
   tries = 0;
-  while (flowerData.length < 150 && tries++ < 1700) {
+  while (flowerData.length < 120 && tries++ < 1700) {
     const a = rand(0, TAU), rad = Math.sqrt(rand(0.08, 1)) * 0.9;
     const x = Math.cos(a) * ISLAND.rx * rad, z = ISLAND.cz + Math.sin(a) * ISLAND.rz * rad;
     if (!allowed(x, z, 0.1, 0.91)) continue;

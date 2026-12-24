@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-24T05:41:14.867Z",
+  "ranAt": "2026-12-24T05:51:54.620Z",
   "mode": "scene",
   "viewport": {
     "desktop": [
@@ -47,6 +47,11 @@
     },
     {
       "name": "世界实体：7 块潮窗木牌 + 听潮埠案头牌 = 8；场景里没有可见 .btn / data-action",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "世界取景更开阔：默认镜头退后抬高（dist ≥ 21 / elev ≥ 0.58），8 枚木牌仍全可见",
       "ok": true,
       "detail": ""
     },

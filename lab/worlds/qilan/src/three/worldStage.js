@@ -125,8 +125,11 @@ export function createWorldStage(canvas, options = {}) {
     const vel = new THREE.Vector2(0, 0);
     let avatarRot = Math.PI;
     let yaw = 0;
-    let elev = isNarrow ? 0.5 : 0.45;
-    let dist = isNarrow ? 23.0 : 19.0;
+    // v1.8.0：默认镜头再退后、抬高一些，让建筑与树错开（更开阔的鸟瞰）
+    const DEFAULT_ELEV = isNarrow ? 0.64 : 0.61;
+    const DEFAULT_DIST = isNarrow ? 25.5 : 21.5;
+    let elev = DEFAULT_ELEV;
+    let dist = DEFAULT_DIST;
     const camPos = new THREE.Vector3();
     const camLook = new THREE.Vector3(0, 2, 0);
     let cameraInit = false;
@@ -407,7 +410,7 @@ export function createWorldStage(canvas, options = {}) {
       if (!inputEnabled || idleMode) return;
       e.preventDefault();
       const d = clamp(e.deltaY, -80, 80);
-      dist = clamp(dist + d * 0.012, 8.5, 27.5);
+      dist = clamp(dist + d * 0.012, 8.5, 32.0);
     }
     function onKeyDown(e) {
       if (!inputEnabled || idleMode) return;
@@ -659,7 +662,7 @@ export function createWorldStage(canvas, options = {}) {
       keys.clear(); vel.set(0, 0);
       pos.set(loc.arrive.x, 0.085, loc.arrive.z);
       avatarRot = Math.PI;
-      yaw = viewYawFor(loc); elev = isNarrow ? 0.5 : 0.45;
+      yaw = viewYawFor(loc); elev = DEFAULT_ELEV;
       avatar.group.position.copy(pos);
       avatar.group.rotation.y = avatarRot;
       cameraInit = false;
@@ -672,7 +675,7 @@ export function createWorldStage(canvas, options = {}) {
       keys.clear(); vel.set(0, 0); pointer.down = false; pointer.id = null;
       pos.set(SPAWN.x, 0.085, SPAWN.z);
       avatarRot = Math.PI;
-      yaw = 0; elev = isNarrow ? 0.5 : 0.45; dist = isNarrow ? 23.0 : 19.0;
+      yaw = 0; elev = DEFAULT_ELEV; dist = DEFAULT_DIST;
       avatar.group.position.copy(pos);
       avatar.group.rotation.y = avatarRot;
       cameraInit = false;
